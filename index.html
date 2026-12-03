@@ -1334,6 +1334,19 @@ a.btn{text-decoration:none;text-align:center;color:inherit}
 .hrow .m{font:700 15px var(--f-num);font-variant-numeric:tabular-nums}
 .hrow small{color:var(--muted);font-size:12px}
 .hrow .no{color:var(--warn);font-weight:600}
+/* [CG10] thẻ Sổ: 3 ô trên cùng chạm được · khung xem doanh thu theo thời gian tuỳ chọn */
+.stats button{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px;min-width:0;color:inherit;font:inherit}
+.stats button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.chips.kyc{flex-wrap:wrap;overflow:visible}   /* 9 nút xuống dòng — thấy hết, không phải trượt ngang tìm nút 📅 Chọn ngày */
+.kyten{font-size:13px;font-weight:600;color:var(--muted)}
+.kyd{background:var(--bg);padding:8px 10px}
+.kyd summary{font-size:14px}
+.kyb{display:flex;flex-direction:column;margin-top:4px}
+.kyr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;padding:6px 0;border-bottom:1px dotted var(--line)}
+.kyr:last-child{border-bottom:0}
+.kyr&gt;span:first-child{grid-column:1;grid-row:1;font-size:14px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kyr&gt;b{grid-column:2;grid-row:1;font:700 14px var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kyr&gt;span:nth-child(2){grid-column:1/3;grid-row:2;font-size:12px;color:var(--muted)}
 details{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 details summary{font-weight:600;cursor:pointer}
 details p,details li{font-size:14px;margin:6px 0}
@@ -1740,7 +1753,7 @@ function qrInfo(st,c,cf){if(!bankOK(cf))return null;var amt=qrAmt(c);if(amt&lt;=
 /* ===CORE-END=== */
 
 /* ---------- môi trường ---------- */
-var CG_VER=&#x27;2026-11-19-CG9&#x27;;
+var CG_VER=&#x27;2026-12-04-CG10&#x27;;
 /* nhận biết đang nằm trong app quy trình bằng chính thẻ khung chứa — không phụ thuộc trang chính đã chạy xong script hay chưa */
 var EMBED=false;try{EMBED=window.parent!==window&amp;&amp;!!window.frameElement&amp;&amp;window.frameElement.id===&#x27;canGaFrame&#x27;}catch(e){EMBED=false}
 var SA=!!window.CANGA_STANDALONE||EMBED, mem={}, RAW={}, FAIL={};
@@ -1790,6 +1803,330 @@ function syncIn(){
 function grp(id){for(var i=0;i&lt;state.groups.length;i++)if(state.groups[i].id===id)return state.groups[i];return null}
 /* đàn gà đã lưu bên app quy trình nuôi (chỉ đọc) */
 function loadFlocks(){try{var a=JSON.parse(localStorage.getItem(&#x27;MT_FLOCKS_V1&#x27;)||&#x27;[]&#x27;);return Array.isArray(a)?a.filter(function(f){return f&amp;&amp;f.id&amp;&amp;f.name}):[]}catch(e){return[]}}
+/* ---------- [CG10] SỔ LƯU KHÔNG GIỚI HẠN · KHO LƯU TRỮ PHIẾU CŨ (IndexedDB) ----------
+   Sổ phiếu (canga_v1_hist) nằm trong localStorage của trình duyệt: chỉ chứa được vài MB, lại dùng chung với mọi app cùng tên miền.
+   Sổ dài quá KHO_HI ký tự thì app tự chuyển phiếu CŨ NHẤT vào KHO LƯU TRỮ (IndexedDB — chỉ giới hạn theo ổ nhớ máy) cho tới khi sổ còn KHO_LO:
+   · phiếu trong kho vẫn hiện trong thẻ Sổ: tìm, xem, in, chia sẻ, sửa, xoá, tính doanh thu như cũ; tệp sao lưu có đủ;
+   · chỉ chuyển phiếu cân quá 30 ngày (sổ còn quá dài thì quá 7 ngày), KHÔNG chuyển phiếu đang mở ở thẻ Cân;
+   · ghi kho xong (giao dịch strict — đã nằm chắc trên ổ) mới bỏ khỏi sổ; bản trong kho mang dấu cho:1 cho tới khi bỏ khỏi sổ xong;
+   · máy có tài khoản ĐỒNG BỘ (khối [DB1] của Gà Nòi QT / QTC, bản chung gn_db_v1 — khối đó KHÔNG sửa dòng nào):
+     – chỉ chuyển phiếu ĐÃ đồng bộ (mã băm trong bản chung = mã băm phiếu), &quot;quên&quot; phiếu đó khỏi bản chung TRƯỚC rồi mới bỏ khỏi sổ
+       ⇒ khối đồng bộ không coi là xoá, không tải lại; phiếu vẫn nằm nguyên trên tài khoản;
+     – chờ bản chung đứng yên KHO_LANG mili-giây (khối đồng bộ không đang gửi) rồi mới làm;
+     – xoá phiếu trong kho ⇒ ghi phiếu lại vào bản chung kèm dấu xoá (soXoa) ⇒ khối đồng bộ gửi lệnh xoá sang máy khác như xoá thường;
+     – bộ nhớ đầy mà vẫn chưa đủ chỗ: phiếu CHƯA đồng bộ cũng vào kho (dấu chua:1); sổ có chỗ lại thì tự đưa về sổ để khối đồng bộ gửi lên.
+   · Kho gắn với &quot;không gian&quot; = tài khoản đồng bộ đang dùng trên máy (meta.uid; &#x27;&#x27; = chưa có): mỗi tài khoản thấy kho của mình + kho chung &#x27;&#x27;.
+   · Trình duyệt không có IndexedDB (ẩn danh…) ⇒ sổ chạy y như cũ. */
+var KHO_HI=1200000,KHO_LO=800000,KHO_LANG=40000,KHO_DB=&#x27;canga_kho&#x27;,KHO_V=&#x27;canga_v1_khov&#x27;,KHO_XEM=&#x27;canga_v1_sov&#x27;,KHO_META=&#x27;gn_db_v1&#x27;;
+var KHO={ok:null,db:null,pMo:null,ds:[],map:{},ky:&#x27;&#x27;,nap:0,dang:false,hen:0,full:{},loi:&#x27;&#x27;,ns:&#x27;&#x27;,tong:0,giu:false,vNap:&#x27;&#x27;};
+function khoOwn(o,k){return !!o&amp;&amp;Object.prototype.hasOwnProperty.call(o,k)}
+/* mã băm phiếu — CHÉP Y HỆT onDinh / bam / maPhieu của khối đồng bộ [DB1] để biết phiếu đã đồng bộ chưa */
+function khoOnDinh(v){
+  if(v===undefined)return&#x27;null&#x27;;
+  if(v===null||typeof v!==&#x27;object&#x27;)return JSON.stringify(v);
+  var i,o=[];
+  if(Array.isArray(v)){for(i=0;i&lt;v.length;i++)o.push(khoOnDinh(v[i]));return&#x27;[&#x27;+o.join(&#x27;,&#x27;)+&#x27;]&#x27;}
+  var ks=Object.keys(v).sort();
+  for(i=0;i&lt;ks.length;i++){if(v[ks[i]]===undefined)continue;o.push(JSON.stringify(ks[i])+&#x27;:&#x27;+khoOnDinh(v[ks[i]]))}
+  return&#x27;{&#x27;+o.join(&#x27;,&#x27;)+&#x27;}&#x27;;
+}
+function khoBam(s){var h=0x811c9dc5,i;for(i=0;i&lt;s.length;i++){h^=s.charCodeAt(i);h=(h+((h&lt;&lt;1)+(h&lt;&lt;4)+(h&lt;&lt;7)+(h&lt;&lt;8)+(h&lt;&lt;24)))&gt;&gt;&gt;0}return h.toString(36)+&#x27;.&#x27;+s.length.toString(36)}
+function khoMa(h){return khoBam(khoOnDinh(h))}
+/* phiếu khối đồng bộ nhận (y phieuHopLe của [DB1]) */
+function khoHopLe(h){var s=h&amp;&amp;typeof h===&#x27;object&#x27;?h.state:null;return !!h&amp;&amp;typeof h===&#x27;object&#x27;&amp;&amp;!Array.isArray(h)&amp;&amp;typeof h.id===&#x27;string&#x27;&amp;&amp;/^[A-Za-z0-9_\-]{1,64}$/.test(h.id)&amp;&amp;!!s&amp;&amp;typeof s===&#x27;object&#x27;&amp;&amp;!Array.isArray(s)&amp;&amp;Array.isArray(s.groups)&amp;&amp;s.groups.length&gt;0&amp;&amp;Array.isArray(s.entries)&amp;&amp;!!s.customer&amp;&amp;!!h.sum&amp;&amp;typeof h.sum===&#x27;object&#x27;&amp;&amp;!Array.isArray(h.sum)}
+/* bản chung của khối đồng bộ (đọc y docMeta: sai khuôn ⇒ coi như chưa có tài khoản) */
+function khoMeta(){var r=lsRaw(KHO_META);if(!r)return null;try{var m=JSON.parse(r);return m&amp;&amp;typeof m===&#x27;object&#x27;&amp;&amp;!Array.isArray(m)&amp;&amp;m.v===1&amp;&amp;m.base&amp;&amp;typeof m.base===&#x27;object&#x27;&amp;&amp;!Array.isArray(m.base)?m:null}catch(e){return null}}
+function khoNs(m){if(m===undefined)m=khoMeta();return m&amp;&amp;typeof m.uid===&#x27;string&#x27;?m.uid:&#x27;&#x27;}
+function khoBs(m){var b=m&amp;&amp;m.base?m.base.so:null;return b&amp;&amp;typeof b===&#x27;object&#x27;&amp;&amp;!Array.isArray(b)?b:null}
+function khoGhiLS(k,s){try{localStorage.setItem(k,s);return true}catch(e){return false}}
+/* báo app khác trên máy (thẻ khác, khung Cân Gà trong app Gà Nòi) là kho vừa đổi */
+function khoDau(){var cu=lsRaw(KHO_V)||&#x27;&#x27;,moi=Date.now().toString(36)+&#x27;.&#x27;+Math.random().toString(36).slice(2,6);if(khoGhiLS(KHO_V,moi)&amp;&amp;KHO.vNap===cu+&#x27;|&#x27;+KHO.ns)KHO.vNap=moi+&#x27;|&#x27;+KHO.ns}
+function khoDsLai(){var ds=[],id;for(id in KHO.map)if(khoOwn(KHO.map,id))ds.push(KHO.map[id]);KHO.ds=ds}
+/* xin trình duyệt giữ dữ liệu lâu dài (không tự dọn khi máy thiếu chỗ) — 1 lần mỗi lần mở app */
+function khoGiuLai(){if(KHO.giu)return;KHO.giu=true;try{var st=navigator.storage;if(st&amp;&amp;st.persisted&amp;&amp;st.persist)st.persisted().then(function(p){if(!p)return st.persist()}).then(null,function(){})}catch(e){}}
+
+/* ----- IndexedDB: kho &#x27;tom&#x27; = tóm tắt phiếu (để Sổ / doanh thu), kho &#x27;phieu&#x27; = phiếu đầy đủ; khoá k = không gian + &#x27;|&#x27; + mã phiếu ----- */
+function khoMo(){
+  if(KHO.db)return Promise.resolve(KHO.db);
+  if(KHO.pMo)return KHO.pMo;
+  var p=new Promise(function(res,rej){
+    var idb=null,xong=false,hg=0,rq;
+    try{idb=window.indexedDB}catch(e){idb=null}
+    if(!idb){rej(new Error(&#x27;khong-co-indexeddb&#x27;));return}
+    hg=setTimeout(function(){if(!xong){xong=true;rej(new Error(&#x27;mo-kho-qua-lau&#x27;))}},10000);
+    try{rq=idb.open(KHO_DB,1)}catch(e){xong=true;clearTimeout(hg);rej(e);return}
+    rq.onupgradeneeded=function(){try{var db=rq.result;if(!db.objectStoreNames.contains(&#x27;tom&#x27;))db.createObjectStore(&#x27;tom&#x27;,{keyPath:&#x27;k&#x27;});if(!db.objectStoreNames.contains(&#x27;phieu&#x27;))db.createObjectStore(&#x27;phieu&#x27;,{keyPath:&#x27;k&#x27;})}catch(e){}};
+    rq.onsuccess=function(){var db=rq.result;if(xong){try{db.close()}catch(e){}return}xong=true;clearTimeout(hg);
+      db.onversionchange=function(){try{db.close()}catch(e){}if(KHO.db===db){KHO.db=null;KHO.pMo=null}};
+      try{db.onclose=function(){if(KHO.db===db){KHO.db=null;KHO.pMo=null}}}catch(e){}
+      KHO.db=db;res(db)};
+    rq.onerror=function(){if(xong)return;xong=true;clearTimeout(hg);rej(rq.error||new Error(&#x27;mo-kho-loi&#x27;))};
+  });
+  KHO.pMo=p;p.then(null,function(){if(KHO.pMo===p)KHO.pMo=null});
+  return p;
+}
+function khoTx(stores,rw,fn){return khoMo().then(function(db){return new Promise(function(res,rej){
+  var tx,o={v:undefined};
+  try{tx=rw?db.transaction(stores,&#x27;readwrite&#x27;,{durability:&#x27;strict&#x27;}):db.transaction(stores,&#x27;readonly&#x27;)}
+  catch(e){try{tx=db.transaction(stores,rw?&#x27;readwrite&#x27;:&#x27;readonly&#x27;)}catch(e2){if(KHO.db===db){KHO.db=null;KHO.pMo=null}rej(e2);return}}
+  tx.oncomplete=function(){res(o.v)};
+  tx.onerror=function(){rej(tx.error||new Error(&#x27;kho-loi&#x27;))};
+  tx.onabort=function(){rej(tx.error||new Error(&#x27;kho-huy&#x27;))};
+  try{fn(tx,o)}catch(e){try{tx.abort()}catch(x){}rej(e)}
+})})}
+function khoDocTom(){return khoTx([&#x27;tom&#x27;],false,function(tx,o){var st=tx.objectStore(&#x27;tom&#x27;);o.v=[];
+  if(typeof st.getAll===&#x27;function&#x27;){var rq=st.getAll();rq.onsuccess=function(){o.v=rq.result||[]}}
+  else{var c=st.openCursor();c.onsuccess=function(){var cu=c.result;if(cu){o.v.push(cu.value);cu[&#x27;continue&#x27;]()}}}})}
+function khoDocNhieu(ks){return khoTx([&#x27;phieu&#x27;],false,function(tx,o){var st=tx.objectStore(&#x27;phieu&#x27;);o.v=[];
+  ks.forEach(function(k){var rq=st.get(k);rq.onsuccess=function(){var v=rq.result;if(v&amp;&amp;v.r&amp;&amp;typeof v.r===&#x27;object&#x27;)o.v.push(v.r)}})})}
+function khoGhi(ds){return khoTx([&#x27;tom&#x27;,&#x27;phieu&#x27;],true,function(tx){var a=tx.objectStore(&#x27;tom&#x27;),b=tx.objectStore(&#x27;phieu&#x27;);ds.forEach(function(x){b.put({k:x.tom.k,r:x.r});a.put(x.tom)})})}
+function khoBo(ks){return khoTx([&#x27;tom&#x27;,&#x27;phieu&#x27;],true,function(tx){var a=tx.objectStore(&#x27;tom&#x27;),b=tx.objectStore(&#x27;phieu&#x27;);ks.forEach(function(k){a[&#x27;delete&#x27;](k);b[&#x27;delete&#x27;](k)})})}
+/* phiếu đã rời sổ xong ⇒ cho:1 → 0 (chỉ khi bản trong kho vẫn là đúng bản đó) */
+function khoXacNhan(ds){if(!ds.length)return Promise.resolve();return khoTx([&#x27;tom&#x27;],true,function(tx){var a=tx.objectStore(&#x27;tom&#x27;);ds.forEach(function(x){var rq=a.get(x.k);rq.onsuccess=function(){var v=rq.result;if(v&amp;&amp;v.cho&amp;&amp;v.h===x.h){v.cho=0;a.put(v)}}})})}
+/* bỏ bản trong kho do CHÍNH lượt này ghi (tk trùng) — chỉ gọi khi phiếu còn nằm trong sổ nên bỏ không mất gì */
+function khoBoCuaMinh(ds,tk){if(!ds.length)return Promise.resolve();return khoTx([&#x27;tom&#x27;,&#x27;phieu&#x27;],true,function(tx){var a=tx.objectStore(&#x27;tom&#x27;),b=tx.objectStore(&#x27;phieu&#x27;);ds.forEach(function(x){var rq=a.get(x.k);rq.onsuccess=function(){var v=rq.result;if(v&amp;&amp;v.tk===tk){a[&#x27;delete&#x27;](x.k);b[&#x27;delete&#x27;](x.k)}}})})}
+/* bỏ bản của CHÍNH lượt này: ở bộ nhớ (lỡ đã nạp lúc đang chờ) + trong kho, rồi báo nơi khác nạp lại */
+function khoBoMinh(toms,tk){
+  var doi=false;toms.forEach(function(t){var x=KHO.map[t.id];if(x&amp;&amp;x.tk===tk){delete KHO.map[t.id];delete KHO.full[t.id];doi=true}});if(doi)khoDsLai();
+  if(!toms.length)return Promise.resolve();
+  return khoBoCuaMinh(toms,tk).then(function(){khoDau()},function(){});
+}
+function khoTom(ns,r,h,chua,tk,cho){var s=r.state||{},cu=s.customer||{},m=r.sum||{};
+  return{k:ns+&#x27;|&#x27;+r.id,ns:ns,id:r.id,t:tCan(s),sv:+r.savedAt||0,ten:String(cu.name==null?&#x27;&#x27;:cu.name),dt:String(cu.phone==null?&#x27;&#x27;:cu.phone),
+    sum:{kg:+m.kg||0,con:+m.con||0,goods:+m.goods||0,due:+m.due||0,paid:+m.paid||0,remain:+m.remain||0},cp:+s.costPrice||0,h:h,chua:chua?1:0,tk:tk||&#x27;&#x27;,cho:cho?1:0,at:Date.now()}}
+
+/* ----- nạp kho (phiếu của không gian đang dùng + không gian chung &#x27;&#x27;) ----- */
+function khoNap(){
+  if(KHO.ok===false)return Promise.resolve(false);
+  var lan=++KHO.nap;
+  return khoDocTom().then(function(all){
+    if(lan!==KHO.nap)return false;
+    var ns=khoNs(),map={},id,k,doi,a1=0,a2=0,n=0,v0=lsRaw(KHO_V)||&#x27;&#x27;;
+    KHO.ok=true;KHO.loi=&#x27;&#x27;;
+    (all||[]).forEach(function(x){if(!x||typeof x.id!==&#x27;string&#x27;||typeof x.k!==&#x27;string&#x27;||!x.sum||typeof x.sum!==&#x27;object&#x27;||(x.ns!==&#x27;&#x27;&amp;&amp;x.ns!==ns))return;
+      if(khoOwn(map,x.id)&amp;&amp;(+map[x.id].sv||0)&gt;=(+x.sv||0))return;map[x.id]=x});
+    for(id in map)if(khoOwn(map,id)){var hx=khoBam(map[id].k+&#x27;\u0001&#x27;+map[id].h+&#x27;\u0001&#x27;+(map[id].cho?1:0)+&#x27;\u0001&#x27;+map[id].sv);a1=(a1+parseInt(hx,36))%4294967296;a2^=parseInt(hx,36)|0;n++}
+    k=ns+&#x27;\u0002&#x27;+n+&#x27;\u0002&#x27;+a1+&#x27;\u0002&#x27;+a2;doi=k!==KHO.ky;
+    KHO.map=map;khoDsLai();KHO.ns=ns;KHO.ky=k;KHO.tong=(all||[]).length;KHO.vNap=v0+&#x27;|&#x27;+ns;
+    if(doi)KHO.full={};
+    return doi;
+  },function(e){if(lan===KHO.nap){var s=String(e&amp;&amp;(e.message||e.name)||e);KHO.loi=s.slice(0,120);
+      if(/khong-co-indexeddb/.test(s)||(e&amp;&amp;(e.name===&#x27;SecurityError&#x27;||e.name===&#x27;InvalidStateError&#x27;||e.name===&#x27;UnknownError&#x27;)))KHO.ok=false}return false});
+}
+function khoVeLai(){if(!$(&#x27;#modal&#x27;).hidden)return;if(curTab===&#x27;so&#x27;)renderSo();else if(curTab===&#x27;cai&#x27;){var el=$(&#x27;#khoTT&#x27;);if(el)el.textContent=khoTTChu()}}
+function khoNapVe(nhanh){
+  if(nhanh&amp;&amp;KHO.ok===true&amp;&amp;KHO.vNap===(lsRaw(KHO_V)||&#x27;&#x27;)+&#x27;|&#x27;+khoNs()){khoDonTrung();return Promise.resolve(false)}   /* kho không đổi từ lần nạp trước */
+  return khoNap().then(function(doi){khoDonTrung();if(doi)khoVeLai();return doi})}
+/* dọn bản thừa trong kho: phiếu đã có lại trong sổ (sổ thắng) ⇒ bỏ bản trong kho; bản cho:1 mà phiếu không còn trong sổ ⇒ xác nhận đã vào kho */
+function khoDonTrung(){
+  if(KHO.ok!==true||!KHO.ds.length)return;
+  syncHist();if(FAIL[KH])return;
+  var co={},now=Date.now(),bo=[],xn=[],b={};
+  hist.forEach(function(h){co[h.id]=1});
+  KHO.ds.forEach(function(x){if(co[x.id]){if(!x.cho||now-(+x.at||0)&gt;15*6e4)bo.push(x)}else if(x.cho)xn.push(x)});
+  if(!bo.length&amp;&amp;!xn.length)return;
+  bo.forEach(function(x){b[x.id]=1;delete KHO.map[x.id];delete KHO.full[x.id]});
+  if(bo.length)khoDsLai();
+  xn.forEach(function(x){x.cho=0});
+  (bo.length?khoBo(bo.map(function(x){return x.k})):Promise.resolve()).then(function(){return khoXacNhan(xn.map(function(x){return{k:x.k,h:x.h}}))}).then(function(){if(bo.length)khoDau()},function(){});
+}
+
+/* ----- gộp sổ + kho cho thẻ Sổ / doanh thu / nợ cũ / gợi ý tên (sổ thắng nếu trùng mã), mới nhất trước ----- */
+function soDs(){
+  var out=[],co={},i,h,s;
+  for(i=hist.length-1;i&gt;=0;i--){h=hist[i];if(!h||co[h.id])continue;co[h.id]=1;s=h.state;
+    out.push({id:h.id,t:tCan(s),ten:String(s.customer.name==null?&#x27;&#x27;:s.customer.name),dt:String(s.customer.phone==null?&#x27;&#x27;:s.customer.phone),sum:h.sum&amp;&amp;typeof h.sum===&#x27;object&#x27;?h.sum:{},cp:+s.costPrice||0,kho:0,i:i})}
+  KHO.ds.forEach(function(x){if(co[x.id])return;co[x.id]=1;out.push({id:x.id,t:+x.t||0,ten:String(x.ten||&#x27;&#x27;),dt:String(x.dt||&#x27;&#x27;),sum:x.sum,cp:+x.cp||0,kho:1,i:-1})});
+  out.sort(function(a,b){return b.t-a.t||b.i-a.i});
+  return out;
+}
+/* phiếu đầy đủ theo mã: trong sổ, hoặc bản trong kho đã mở */
+function soTim(id){var r=hist.filter(function(x){return x.id===id})[0];return r||KHO.full[id]||null}
+
+/* ----- chuyển phiếu cũ vào kho ----- */
+function khoBan(){try{var G=EMBED&amp;&amp;window.parent?window.parent.__GN_DB__:null;return !!(G&amp;&amp;G.S&amp;&amp;G.S.chay)}catch(e){return false}}
+/* chờ bản chung của khối đồng bộ đứng yên ms mili-giây (không đang gửi / nhận phiếu) — quá toiDa thì thôi */
+function khoCho(ms,toiDa){return new Promise(function(res){
+  var t0=Date.now(),cu=lsRaw(KHO_META),tl=Date.now();
+  (function lap(){var r=lsRaw(KHO_META);if(r!==cu||khoBan()){cu=r;tl=Date.now()}
+    if(Date.now()-tl&gt;=ms){res(true);return}if(Date.now()-t0&gt;=toiDa){res(false);return}
+    setTimeout(lap,Math.max(200,Math.min(1000,Math.round(ms/5))))})();   /* dò dày (≤ 1 giây, ≤ 1/5 thời gian chờ) ⇒ thời gian yên thật ≥ 80% mức yêu cầu */
+})}
+/* KHOÁ dùng chung mọi cửa sổ / app trên máy (Web Locks): mỗi lúc chỉ 1 nơi chuyển kho. Nơi khác đang giữ ⇒ bỏ lượt này (lượt sau thử lại).
+   Trình duyệt không có Web Locks ⇒ chạy luôn, dựa vào phần soát lại trong bước bỏ khỏi sổ (khoa=false ⇒ giữ bản trong kho khi phiếu đã rời sổ). */
+function khoKhoa(fn){
+  try{if(navigator.locks&amp;&amp;typeof navigator.locks.request===&#x27;function&#x27;)return navigator.locks.request(&#x27;canga_kho&#x27;,{ifAvailable:true},function(lk){return lk?fn(true):false}).then(function(v){return v},function(){return false})}catch(e){}
+  try{return Promise.resolve(fn(false))}catch(e){return Promise.resolve(false)}
+}
+function khoHen(ms){clearTimeout(KHO.hen);KHO.hen=setTimeout(function(){khoDon(false).then(function(){khoBom()},function(){})},ms==null?20000:ms)}
+/* gap = vừa lưu phiếu mà bộ nhớ trình duyệt đầy ⇒ dọn mạnh hơn để lưu được phiếu */
+function khoDon(gap){
+  if(KHO.ok!==true||KHO.dang)return Promise.resolve(false);
+  if(!gap&amp;&amp;(lsRaw(KH)||&#x27;&#x27;).length&lt;=KHO_HI)return Promise.resolve(false);
+  KHO.dang=true;
+  return khoKhoa(function(khoa){return khoDon2(gap,khoa)}).then(function(v){KHO.dang=false;return !!v},function(){KHO.dang=false;return false});
+}
+function khoDon2(gap,khoa){
+  var raw=lsRaw(KH)||&#x27;&#x27;,arr=null;
+  if(!gap&amp;&amp;raw.length&lt;=KHO_HI)return Promise.resolve(false);
+  if(FAIL[KH]){try{arr=JSON.parse(JSON.stringify(hist))}catch(e){arr=null}}
+  else{try{arr=JSON.parse(raw||&#x27;[]&#x27;)}catch(e){arr=null}}
+  if(!Array.isArray(arr)||!arr.length)return Promise.resolve(false);
+  var m=khoMeta(),ns=khoNs(m),bs=ns?khoBs(m):null,now=Date.now(),size=JSON.stringify(arr).length;
+  var dich=gap?Math.min(KHO_LO,Math.floor(size*0.6)):KHO_LO,cand=[],chon=[],da={};
+  arr.forEach(function(r,i){if(!r||typeof r!==&#x27;object&#x27;||typeof r.id!==&#x27;string&#x27;||!r.id||!validState(r.state)||!r.sum||r.id===state.id)return;cand.push({r:r,t:tCan(r.state),i:i})});
+  cand.sort(function(a,b){return a.t-b.t||a.i-b.i});
+  function qua(tuoi,choChua){
+    for(var j=0;j&lt;cand.length&amp;&amp;size&gt;dich;j++){var c=cand[j],r=c.r,h,loai=&#x27;tudo&#x27;;
+      if(da[r.id]||now-c.t&lt;tuoi)continue;
+      h=khoMa(r);
+      if(ns&amp;&amp;khoHopLe(r)){if(bs&amp;&amp;khoOwn(bs,r.id)){if(bs[r.id]!==h)continue;loai=&#x27;dong&#x27;}else{if(!choChua)continue;loai=&#x27;chua&#x27;}}
+      da[r.id]=1;chon.push({r:r,h:h,loai:loai});size-=JSON.stringify(r).length+1}}
+  qua(30*864e5,false);
+  if(gap||size&gt;KHO_HI)qua(7*864e5,false);
+  if(gap){qua(7*864e5,true);qua(0,true)}
+  if(!chon.length)return Promise.resolve(false);
+  var tk=now.toString(36)+Math.random().toString(36).slice(2,8),roi=false;
+  var items=chon.map(function(x){return{tom:khoTom(ns,x.r,x.h,x.loai===&#x27;chua&#x27;,tk,true),r:x.r}});
+  return khoGhi(items).then(function(){
+    return chon.some(function(x){return x.loai!==&#x27;tudo&#x27;})?khoCho(KHO_LANG,10*6e4):true;
+  }).then(function(yen){
+    if(!yen)throw new Error(&#x27;dong-bo-chua-dung&#x27;);
+    roi=true;return khoRoiSo(items,chon,ns,tk,khoa);
+  }).then(function(n){return n&gt;0},function(){if(!roi)khoBoMinh(items.map(function(x){return x.tom}),tk);return false});
+}
+/* bước BỎ KHỎI SỔ — chạy liền một mạch, không chờ gì: soát lại từng phiếu, quên khỏi bản chung (nếu có) rồi mới ghi sổ mới */
+function khoRoiSo(items,chon,ns,tk,khoa){
+  var m=khoMeta(),cur=null,vt={},bo={},quen=[],toms=[],thoi=[],mat=[],bs,moi,s,daFail=!!FAIL[KH];
+  function huy(){khoBoMinh(items.map(function(x){return x.tom}),tk);return Promise.resolve(0)}
+  if(khoNs(m)!==ns)return huy();
+  if(FAIL[KH])cur=hist.slice();else{try{cur=JSON.parse(lsRaw(KH)||&#x27;[]&#x27;)}catch(e){cur=null}}
+  if(!Array.isArray(cur))return huy();
+  bs=khoBs(m);
+  cur.forEach(function(r,i){if(r&amp;&amp;typeof r.id===&#x27;string&#x27;&amp;&amp;!khoOwn(vt,r.id))vt[r.id]=i});
+  chon.forEach(function(x,j){var t=items[j].tom,r;
+    if(!khoOwn(vt,x.r.id)){mat.push(t);return}                       /* không còn trong sổ: có khoá ⇒ phiếu vừa bị xoá ⇒ bỏ bản trong kho; không khoá ⇒ có thể nơi khác vừa chuyển ⇒ giữ */
+    r=cur[vt[x.r.id]];
+    if(x.r.id===state.id||khoMa(r)!==x.h){thoi.push(t);return}       /* vừa sửa / đang mở ⇒ để lại trong sổ */
+    if(x.loai===&#x27;dong&#x27;){if(!bs||bs[x.r.id]!==x.h){thoi.push(t);return}quen.push(x.r.id)}
+    else if(ns&amp;&amp;bs&amp;&amp;khoOwn(bs,x.r.id)){thoi.push(t);return}           /* vừa được đồng bộ trong lúc chờ ⇒ lượt sau */
+    bo[x.r.id]=1;toms.push(t)});
+  if(khoa){thoi=thoi.concat(mat);mat=[]}
+  if(!toms.length){khoBoMinh(thoi,tk);khoXacNhan(mat).then(null,function(){});return Promise.resolve(0)}
+  if(quen.length){
+    quen.forEach(function(id){delete bs[id];if(m.soXoa&amp;&amp;typeof m.soXoa===&#x27;object&#x27;)delete m.soXoa[id];if(m.soGiu&amp;&amp;typeof m.soGiu===&#x27;object&#x27;)delete m.soGiu[id]});
+    if(!khoGhiLS(KHO_META,JSON.stringify(m)))return huy();
+  }
+  moi=cur.filter(function(r){return !(r&amp;&amp;typeof r.id===&#x27;string&#x27;&amp;&amp;khoOwn(bo,r.id))});
+  try{s=JSON.stringify(moi)}catch(e){s=null}
+  if(s==null||!khoGhiLS(KH,s))return huy();                          /* không ghi được sổ (hiếm): phiếu vẫn trong sổ — đã quên khỏi bản chung thì khối đồng bộ gửi lại bản y hệt, vô hại */
+  RAW[KH]=s;delete FAIL[KH];hist=cleanHist(moi);mem[KH]=hist;paintFail();
+  if(daFail)toast(&#x27;✓ Đã lưu phiếu vào sổ (phiếu cũ đã vào kho lưu trữ)&#x27;);   /* phiếu lưu lúc bộ nhớ đầy nay đã nằm trong sổ */
+  toms.forEach(function(t){t.cho=0;KHO.map[t.id]=t;delete KHO.full[t.id]});khoDsLai();
+  khoGiuLai();
+  thoi.forEach(function(t){var x=KHO.map[t.id];if(x&amp;&amp;x.tk===tk){delete KHO.map[t.id];delete KHO.full[t.id]}});khoDsLai();
+  return khoXacNhan(toms.concat(mat)).then(function(){return khoBoMinh(thoi,tk)}).then(function(){khoDau();return toms.length},function(){khoDau();return toms.length});
+}
+/* bộ nhớ đầy lúc Lưu phiếu vào sổ ⇒ chuyển phiếu cũ vào kho rồi lưu lại */
+function khoCuu(){
+  if(KHO.ok!==true){toast(&#x27;⚠ KHÔNG lưu được phiếu vào máy. Hãy sao lưu ngay.&#x27;);return}
+  toast(&#x27;⚠ Bộ nhớ trình duyệt đầy — đang chuyển phiếu cũ vào kho lưu trữ để lưu phiếu này…&#x27;);
+  khoDon(true).then(function(){
+    if(FAIL[KH])saveHist();
+    if(!FAIL[KH]){toast(&#x27;✓ Đã lưu phiếu vào sổ (phiếu cũ đã vào kho lưu trữ)&#x27;);if(curTab===&#x27;so&#x27;&amp;&amp;$(&#x27;#modal&#x27;).hidden)renderSo()}
+    else toast(&#x27;⚠ KHÔNG lưu được phiếu vào máy. Hãy sao lưu ngay.&#x27;);
+  });
+}
+/* vừa lưu xong phiếu vào sổ: phiếu mở lại từ kho để sửa ⇒ bản trong kho thừa, bỏ đi; hẹn soát độ dài sổ */
+function khoSauLuu(id){
+  var x=KHO.map[id];
+  if(x&amp;&amp;KHO.ok===true&amp;&amp;!FAIL[KH]){delete KHO.map[id];delete KHO.full[id];khoDsLai();khoBo([x.k]).then(khoDau,function(){})}
+  khoHen(30000);
+}
+function khoGoiDB(){try{var G=EMBED&amp;&amp;window.parent?window.parent.__GN_DB__:null;if(G&amp;&amp;typeof G.dongBo===&#x27;function&#x27;)G.dongBo(&#x27;kho-xoa&#x27;)}catch(e){}}
+/* xoá phiếu nằm trong kho. coLS = phiếu cũng có trong sổ (đã xoá ở sổ) ⇒ chỉ bỏ bản trong kho */
+function khoXoaPhieu(id,coLS){
+  var x=KHO.map[id],m=null,bs,sua=false;
+  if(!x||KHO.ok!==true)return Promise.resolve(false);
+  if(!coLS&amp;&amp;x.ns&amp;&amp;!x.chua){m=khoMeta();
+    if(m&amp;&amp;khoNs(m)===x.ns){bs=khoBs(m);if(!bs){bs={};m.base.so=bs}
+      bs[id]=x.h||&#x27;kho&#x27;;if(!m.soXoa||typeof m.soXoa!==&#x27;object&#x27;||Array.isArray(m.soXoa))m.soXoa={};m.soXoa[id]=1;
+      if(m.soGiu&amp;&amp;typeof m.soGiu===&#x27;object&#x27;)delete m.soGiu[id];
+      if(!khoGhiLS(KHO_META,JSON.stringify(m))){toast(&#x27;⚠ Bộ nhớ trình duyệt đầy — chưa xoá được phiếu này&#x27;);return Promise.resolve(false)}
+      sua=true}}
+  delete KHO.map[id];delete KHO.full[id];khoDsLai();
+  return khoBo([x.k]).then(function(){khoDau();if(sua)khoGoiDB();return true},function(){
+    if(sua){var m2=khoMeta(),b2;if(m2&amp;&amp;khoNs(m2)===x.ns){b2=khoBs(m2);if(b2&amp;&amp;b2[id]===(x.h||&#x27;kho&#x27;))delete b2[id];if(m2.soXoa&amp;&amp;typeof m2.soXoa===&#x27;object&#x27;)delete m2.soXoa[id];khoGhiLS(KHO_META,JSON.stringify(m2))}}
+    KHO.map[id]=x;khoDsLai();toast(&#x27;⚠ Chưa xoá được phiếu trong kho lưu trữ — thử lại&#x27;);return false});
+}
+/* sổ có chỗ lại ⇒ đưa phiếu CHƯA đồng bộ (vào kho lúc bộ nhớ đầy) về sổ để khối đồng bộ gửi lên tài khoản */
+function khoBom(){
+  var ns=khoNs(),raw,ds,tong=0,i,k;
+  if(KHO.ok!==true||KHO.dang||!ns||FAIL[KH])return;
+  raw=lsRaw(KH)||&#x27;[]&#x27;;if(raw.length&gt;KHO_LO*0.5)return;
+  ds=KHO.ds.filter(function(x){return x.chua&amp;&amp;x.ns===ns&amp;&amp;!x.cho});if(!ds.length)return;
+  try{for(i=0;i&lt;localStorage.length;i++){k=localStorage.key(i)||&#x27;&#x27;;tong+=k.length+(localStorage.getItem(k)||&#x27;&#x27;).length}}catch(e){return}
+  if(tong&gt;2500000)return;
+  ds.sort(function(a,b){return a.t-b.t});
+  KHO.dang=true;
+  khoKhoa(function(){return khoDocNhieu(ds.slice(0,300).map(function(x){return x.k})).then(function(recs){
+    syncHist();if(FAIL[KH])return 0;
+    var co={},room=Math.floor(KHO_LO*0.7)-(lsRaw(KH)||&#x27;[]&#x27;).length,them=[],bo=[],b={},moi,s;
+    hist.forEach(function(h){co[h.id]=1});
+    recs.forEach(function(r){var x,l;if(!r||typeof r.id!==&#x27;string&#x27;||!validState(r.state)||!r.sum)return;x=KHO.map[r.id];if(!x||!x.chua)return;
+      if(co[r.id]){bo.push(x);return}l=JSON.stringify(r).length+1;if(room-l&lt;0)return;room-=l;them.push(r);bo.push(x)});
+    if(!bo.length)return 0;
+    if(them.length){moi=hist.concat(them);s=JSON.stringify(moi);if(!khoGhiLS(KH,s))return 0;RAW[KH]=s;hist=cleanHist(moi);mem[KH]=hist}
+    bo.forEach(function(x){b[x.id]=1;delete KHO.map[x.id];delete KHO.full[x.id]});khoDsLai();
+    return khoBo(bo.map(function(x){return x.k})).then(function(){khoDau();return them.length},function(){return them.length});
+  })}).then(function(n){KHO.dang=false;if(n&amp;&amp;curTab===&#x27;so&#x27;&amp;&amp;$(&#x27;#modal&#x27;).hidden)renderSo()},function(){KHO.dang=false});
+}
+/* khôi phục tệp sao lưu quá lớn: phiếu cũ đưa thẳng vào kho (không đi qua sổ) */
+function khoNhanNgoai(ds){
+  if(KHO.ok!==true||!ds.length)return Promise.resolve(false);
+  var m=khoMeta(),ns=khoNs(m),bs=ns?khoBs(m):null,tk=Date.now().toString(36)+&#x27;r&#x27;+Math.random().toString(36).slice(2,6),quen=[];
+  var items=ds.map(function(r){var h=khoMa(r),chua=false;
+    if(ns&amp;&amp;khoHopLe(r)){if(bs&amp;&amp;khoOwn(bs,r.id)){quen.push(r.id);chua=bs[r.id]!==h}else chua=true}
+    return{tom:khoTom(ns,r,h,chua,tk,false),r:r}});
+  return khoGhi(items).then(function(){return quen.length?khoCho(5000,30000):true}).then(function(){
+    if(quen.length){var m2=khoMeta(),b2=khoBs(m2);if(!m2||khoNs(m2)!==ns||!b2)return false;
+      quen.forEach(function(id){delete b2[id];if(m2.soXoa&amp;&amp;typeof m2.soXoa===&#x27;object&#x27;)delete m2.soXoa[id];if(m2.soGiu&amp;&amp;typeof m2.soGiu===&#x27;object&#x27;)delete m2.soGiu[id]});
+      if(!khoGhiLS(KHO_META,JSON.stringify(m2)))return false}
+    items.forEach(function(x){KHO.map[x.tom.id]=x.tom;delete KHO.full[x.tom.id]});khoDsLai();khoDau();khoGiuLai();return true});
+}
+function khoKhoiPhuc(cb){
+  var n=hist.length,s=0,ds,giu={},tong=2,du;
+  try{s=JSON.stringify(hist).length}catch(e){s=0}
+  if(s&lt;=KHO_HI||KHO.ok!==true){cb(n);return}
+  ds=hist.map(function(h,i){return{h:h,t:tCan(h.state),i:i}});
+  ds.sort(function(a,b){return b.t-a.t||b.i-a.i});
+  ds.forEach(function(x){var l=JSON.stringify(x.h).length+1;if(x.h.id===state.id||tong+l&lt;=KHO_LO){giu[x.h.id]=1;tong+=l}});
+  du=hist.filter(function(h){return !giu[h.id]});
+  if(!du.length){cb(n);return}
+  toast(&#x27;Đang chuyển &#x27;+du.length+&#x27; phiếu cũ vào kho lưu trữ…&#x27;);
+  khoNhanNgoai(du).then(function(ok){if(ok)hist=hist.filter(function(h){return giu[h.id]});cb(n)},function(){cb(n)});
+}
+/* dữ liệu sao lưu có đủ phiếu trong kho (kho trống ⇒ y như cũ, chạy liền) */
+function saoLuuRoi(fn){
+  syncHist();
+  var co={},ks;
+  hist.forEach(function(h){co[h.id]=1});
+  ks=KHO.ds.filter(function(x){return !co[x.id]}).map(function(x){return x.k});
+  if(!ks.length||KHO.ok!==true){fn(backupData());return}
+  toast(&#x27;Đang gom &#x27;+ks.length+&#x27; phiếu trong kho lưu trữ…&#x27;);
+  khoDocNhieu(ks).then(function(recs){
+    var cu={};hist.forEach(function(h){cu[h.id]=1});
+    recs=recs.filter(function(r){return r&amp;&amp;typeof r.id===&#x27;string&#x27;&amp;&amp;!cu[r.id]&amp;&amp;validState(r.state)&amp;&amp;r.sum});
+    recs.sort(function(a,b){return tCan(a.state)-tCan(b.state)});
+    fn(JSON.stringify({app:&#x27;canga&#x27;,v:2,at:Date.now(),cfg:cfg,hist:recs.concat(hist),state:state}));
+  },function(){toast(&#x27;⚠ Chưa đọc được kho lưu trữ — sao lưu tạm sổ đang dùng&#x27;);fn(backupData())});
+}
+function khoTTChu(){
+  var co={},nK=0;hist.forEach(function(h){co[h.id]=1});KHO.ds.forEach(function(x){if(!co[x.id])nK++});
+  if(KHO.ok===false)return&#x27;Sổ có &#x27;+fmtInt(hist.length)+&#x27; phiếu. ⚠ Trình duyệt này không có kho lưu trữ (đang mở kiểu ẩn danh?) nên sổ chỉ chứa được khoảng vài nghìn phiếu — nên dùng Chrome / Safari thường và sao lưu định kỳ.&#x27;;
+  return&#x27;Sổ có &#x27;+fmtInt(hist.length+nK)+&#x27; phiếu&#x27;+(nK?&#x27; (&#x27;+fmtInt(hist.length)+&#x27; phiếu gần đây + &#x27;+fmtInt(nK)+&#x27; phiếu cũ trong kho lưu trữ của máy)&#x27;:&#x27;&#x27;)+&#x27;. Sổ không giới hạn số phiếu: sổ dài thì phiếu cũ tự vào kho lưu trữ, vẫn xem, in và tính doanh thu đủ.&#x27;;
+}
+function khoTTHTML(){return&#x27;&lt;div class=&quot;hint&quot; id=&quot;khoTT&quot;&gt;&#x27;+esc(khoTTChu())+&#x27;&lt;/div&gt;&#x27;}
 
 /* ---------- tiện ích giao diện ---------- */
 function $(s){return document.querySelector(s)}
@@ -2220,7 +2557,7 @@ function dedInput(t){
 /* ---------- thẻ TÍNH TIỀN ---------- */
 function mval(v){return v?fmtInt(v):&#x27;&#x27;}
 function renderTien(){
-  var names={};hist.forEach(function(h){var n=(h.state.customer.name||&#x27;&#x27;).trim();if(n)names[n]=1});
+  var names={};soDs().forEach(function(x){var n=x.ten.trim();if(n)names[n]=1});
   var dl=Object.keys(names).map(function(n){return&#x27;&lt;option value=&quot;&#x27;+esc(n)+&#x27;&quot;&gt;&#x27;}).join(&#x27;&#x27;);
   var fls=loadFlocks(),fsel=&#x27;&#x27;;
   if(fls.length){fsel=&#x27;&lt;div class=&quot;f&quot;&gt;&lt;label for=&quot;c-flock&quot;&gt;Bán từ đàn (lấy bên quy trình nuôi, không bắt buộc)&lt;/label&gt;&lt;select id=&quot;c-flock&quot; data-k=&quot;c.flock&quot;&gt;&lt;option value=&quot;&quot;&gt;— không chọn —&lt;/option&gt;&#x27;+
@@ -2281,7 +2618,7 @@ function updateTien(){
 }
 function lastDebt(){
   var n=(state.customer.name||&#x27;&#x27;).trim().toLowerCase();if(!n)return 0;
-  for(var i=hist.length-1;i&gt;=0;i--){var h=hist[i];if(h.id!==state.id&amp;&amp;(h.state.customer.name||&#x27;&#x27;).trim().toLowerCase()===n)return h.sum.remain&gt;0?h.sum.remain:0}
+  var ds=soDs();for(var i=0;i&lt;ds.length;i++){var x=ds[i];if(x.id!==state.id&amp;&amp;x.ten.trim().toLowerCase()===n)return x.sum.remain&gt;0?x.sum.remain:0}
   return 0;
 }
 function renderDebt(){var el=$(&#x27;#debtChip&#x27;);if(!el)return;var d=lastDebt();
@@ -2327,8 +2664,8 @@ function saveBill(){
   var g=state.groups[0];if(g.price)cfg.lastPrice=g.price;
   cfg.lastDed={tare:{mode:g.tare.mode,perMa:g.tare.perMa,kgLong:g.tare.kgLong},haoPct:g.haoPct,truCon:g.truCon};saveCfg();
   saveHist();saveState();
-  if(FAIL[KH]){toast(&#x27;⚠ KHÔNG lưu được phiếu vào máy. Hãy sao lưu ngay.&#x27;);return false}
-  toast(&#x27;Đã lưu phiếu vào sổ&#x27;);return true;
+  if(FAIL[KH]){khoCuu();return false}
+  khoSauLuu(state.id);toast(&#x27;Đã lưu phiếu vào sổ&#x27;);return true;
 }
 function resetK(){K.w=&#x27;&#x27;;K.kind=&#x27;h&#x27;;K.field=&#x27;w&#x27;;K.gid=state.groups[0].id;K.c=lastCon();K.lastId=&#x27;&#x27;}
 function newBill(){
@@ -2339,7 +2676,7 @@ function newBill(){
 /* ---------- XOÁ HẾT để cân đợt mới ----------
    Xoá phiếu ĐANG CÂN: mọi mã cân, bì đã cân, tên khách, tiền cọc / tiền trả / nợ cũ. Giữ lại giá bán, cách trừ bì và mọi phiếu đã lưu trong Sổ.
    Phiếu chưa lưu mà bị xoá thì còn giữ tạm 24 giờ để bấm “Lấy lại phiếu vừa xoá” nếu lỡ tay. */
-function inSo(id){return hist.some(function(h){return h.id===id})}
+function inSo(id){return hist.some(function(h){return h.id===id})||!!KHO.map[id]}
 function billBlank(){var s=state,cu=s.customer;return !s.entries.length&amp;&amp;!cu.name&amp;&amp;!cu.phone&amp;&amp;!cu.note&amp;&amp;!s.fee&amp;&amp;!s.deposit&amp;&amp;!s.oldDebt&amp;&amp;!s.paid&amp;&amp;!s.costPrice&amp;&amp;!s.flock}
 function trashGet(){
   var t=FAIL[KT]?mem[KT]:lsGet(KT);
@@ -2744,28 +3081,121 @@ function prBluetooth(st,force){
 }
 
 /* ---------- thẻ SỔ ---------- */
+/* [CG10] XEM DOANH THU THEO THỜI GIAN TUỲ CHỌN: Hôm nay · Hôm qua · 7 ngày · 30 ngày · Tháng này · Tháng trước · Năm nay · Tất cả · 📅 Chọn ngày (từ – đến).
+   Cộng đủ phiếu trong sổ + phiếu cũ trong kho lưu trữ; ngày của phiếu = lúc cân mã đầu tiên (tCan). Danh sách phiếu theo khoảng đã chọn, mỗi lượt 30 phiếu.
+   Khoảng đã chọn nhớ ở khoá canga_v1_sov (riêng từng máy, không đồng bộ). */
+var KY={nay:&#x27;Hôm nay&#x27;,qua:&#x27;Hôm qua&#x27;,&#x27;7n&#x27;:&#x27;7 ngày&#x27;,&#x27;30n&#x27;:&#x27;30 ngày&#x27;,thang:&#x27;Tháng này&#x27;,thtr:&#x27;Tháng trước&#x27;,nam:&#x27;Năm nay&#x27;,tat:&#x27;Tất cả&#x27;,tuy:&#x27;📅 Chọn ngày&#x27;},KY_DS=[&#x27;nay&#x27;,&#x27;qua&#x27;,&#x27;7n&#x27;,&#x27;30n&#x27;,&#x27;thang&#x27;,&#x27;thtr&#x27;,&#x27;nam&#x27;,&#x27;tat&#x27;,&#x27;tuy&#x27;];
+var SOV={ky:&#x27;tat&#x27;,tu:&#x27;&#x27;,den:&#x27;&#x27;,q:&#x27;&#x27;,n:30},SO_ALL=null,THU=[&#x27;CN&#x27;,&#x27;T2&#x27;,&#x27;T3&#x27;,&#x27;T4&#x27;,&#x27;T5&#x27;,&#x27;T6&#x27;,&#x27;T7&#x27;];
+(function(){try{var v=JSON.parse(localStorage.getItem(KHO_XEM)||&#x27;null&#x27;);if(v&amp;&amp;typeof v===&#x27;object&#x27;){if(khoOwn(KY,v.ky))SOV.ky=v.ky;if(soNgayIso(v.tu))SOV.tu=v.tu;if(soNgayIso(v.den))SOV.den=v.den}}catch(e){}})();
+function soLuuXem(){khoGhiLS(KHO_XEM,JSON.stringify({ky:SOV.ky,tu:SOV.tu,den:SOV.den}))}
+function p2(x){return x&lt;10?&#x27;0&#x27;+x:&#x27;&#x27;+x}
+function soIso(d){return d.getFullYear()+&#x27;-&#x27;+p2(d.getMonth()+1)+&#x27;-&#x27;+p2(d.getDate())}
+function soNgayIso(s){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||&#x27;&#x27;);if(!m)return null;var d=new Date(+m[1],+m[2]-1,+m[3]);return isNaN(d.getTime())||d.getMonth()!==+m[2]-1||d.getDate()!==+m[3]?null:d}
+function soDmy(d){return p2(d.getDate())+&#x27;/&#x27;+p2(d.getMonth()+1)+&#x27;/&#x27;+d.getFullYear()}
+/* khoảng thời gian [a, b) theo giờ máy. Các khoảng tính tới hiện tại (hôm nay, 7 ngày, tháng này…) không chặn đầu sau — y như 3 ô cũ */
+function soKhoang(ky){
+  var now=new Date(),Y=now.getFullYear(),M=now.getMonth(),D=now.getDate(),d0=new Date(Y,M,D),a=-Infinity,b=Infinity,nhan=&#x27;Tất cả phiếu&#x27;,t1,t2,x;
+  if(ky===&#x27;nay&#x27;){a=+d0;nhan=&#x27;Hôm nay · &#x27;+soDmy(d0)}
+  else if(ky===&#x27;qua&#x27;){t1=new Date(Y,M,D-1);a=+t1;b=+d0;nhan=&#x27;Hôm qua · &#x27;+soDmy(t1)}
+  else if(ky===&#x27;7n&#x27;){t1=new Date(Y,M,D-6);a=+t1;nhan=&#x27;7 ngày · &#x27;+soDmy(t1)+&#x27; – &#x27;+soDmy(d0)}
+  else if(ky===&#x27;30n&#x27;){t1=new Date(Y,M,D-29);a=+t1;nhan=&#x27;30 ngày · &#x27;+soDmy(t1)+&#x27; – &#x27;+soDmy(d0)}
+  else if(ky===&#x27;thang&#x27;){a=+new Date(Y,M,1);nhan=&#x27;Tháng &#x27;+(M+1)+&#x27;/&#x27;+Y}
+  else if(ky===&#x27;thtr&#x27;){t1=new Date(Y,M-1,1);a=+t1;b=+new Date(Y,M,1);nhan=&#x27;Tháng &#x27;+(t1.getMonth()+1)+&#x27;/&#x27;+t1.getFullYear()}
+  else if(ky===&#x27;nam&#x27;){a=+new Date(Y,0,1);nhan=&#x27;Năm &#x27;+Y}
+  else if(ky===&#x27;tuy&#x27;){t1=soNgayIso(SOV.tu)||new Date(Y,M,1);t2=soNgayIso(SOV.den)||d0;if(t1&gt;t2){x=t1;t1=t2;t2=x}
+    a=+t1;b=+new Date(t2.getFullYear(),t2.getMonth(),t2.getDate()+1);nhan=soDmy(t1)+&#x27; – &#x27;+soDmy(t2)+&#x27; · &#x27;+Math.round((b-a)/864e5)+&#x27; ngày&#x27;}
+  return{a:a,b:b,nhan:nhan};
+}
+function soTrong(ds,k){return ds.filter(function(x){return x.t&gt;=k.a&amp;&amp;x.t&lt;k.b})}
+/* cộng: số phiếu, kg tính tiền (gam), số con, tiền hàng; lãi = tiền hàng − kg × giá vốn (y cách tính ở thẻ Tính tiền) — chỉ phiếu có giá vốn */
+function soTong(ds){var a={n:0,kg:0,con:0,goods:0,nCp:0,profit:0};
+  ds.forEach(function(x){var s=x.sum||{},kg=+s.kg||0,g=+s.goods||0;a.n++;a.kg+=kg;a.con+=+s.con||0;a.goods+=g;if(x.cp&gt;0){a.nCp++;a.profit+=g-Math.round(kg*x.cp/1000)}});return a}
+function soKieu(k,ds){var lo=isFinite(k.a)?k.a:(ds.length?ds[ds.length-1].t:Date.now()),hi=isFinite(k.b)?k.b:Math.max(Date.now(),ds.length?ds[0].t:0),n=(hi-lo)/864e5;return n&lt;=62?&#x27;ngay&#x27;:(n&lt;=1100?&#x27;thang&#x27;:&#x27;nam&#x27;)}
+function soNhom(ds,kieu){var mp=Object.create(null),out=[];
+  ds.forEach(function(x){var d=new Date(x.t),k,nh;
+    if(kieu===&#x27;ngay&#x27;){k=soIso(d);nh=soDmy(d)+&#x27; (&#x27;+THU[d.getDay()]+&#x27;)&#x27;}
+    else if(kieu===&#x27;thang&#x27;){k=d.getFullYear()+&#x27;-&#x27;+p2(d.getMonth()+1);nh=&#x27;Tháng &#x27;+(d.getMonth()+1)+&#x27;/&#x27;+d.getFullYear()}
+    else{k=&#x27;&#x27;+d.getFullYear();nh=&#x27;Năm &#x27;+k}
+    if(!mp[k]){mp[k]={k:k,nhan:nh,ds:[]};out.push(mp[k])}mp[k].ds.push(x)});
+  out.forEach(function(g){g.a=soTong(g.ds)});
+  out.sort(function(a,b){return a.k&lt;b.k?1:(a.k&gt;b.k?-1:0)});return out}
+function soKhach(ds){var mp=Object.create(null),out=[];
+  ds.forEach(function(x){var k=x.ten.trim().toLowerCase();if(!mp[k]){mp[k]={ten:x.ten.trim()||&#x27;Khách lẻ&#x27;,ds:[]};out.push(mp[k])}mp[k].ds.push(x)});
+  out.forEach(function(g){g.a=soTong(g.ds)});
+  out.sort(function(a,b){return b.a.goods-a.a.goods});return out}
+var SO_KIEU={ngay:&#x27;ngày&#x27;,thang:&#x27;tháng&#x27;,nam:&#x27;năm&#x27;};
+function soDong(nhan,a){return&#x27;&lt;div class=&quot;kyr&quot;&gt;&lt;span&gt;&#x27;+esc(nhan)+&#x27;&lt;/span&gt;&lt;span&gt;&#x27;+fmtInt(a.n)+&#x27; phiếu · &#x27;+fmtKg(a.kg)+&#x27; kg&#x27;+(a.con?&#x27; · &#x27;+fmtInt(a.con)+&#x27; con&#x27;:&#x27;&#x27;)+&#x27;&lt;/span&gt;&lt;b&gt;&#x27;+fmtD(a.goods)+&#x27;&lt;/b&gt;&lt;/div&gt;&#x27;}
+function soNhan(k,ds){return k.nhan+(SOV.ky===&#x27;tat&#x27;&amp;&amp;ds.length?&#x27; · từ &#x27;+soDmy(new Date(ds[ds.length-1].t))+&#x27; đến &#x27;+soDmy(new Date(ds[0].t)):&#x27;&#x27;)}
+function soVeDt(){
+  var el=$(&#x27;#dtCard&#x27;);if(!el)return;
+  var all=SO_ALL||soDs(),k=soKhoang(SOV.ky),ds=soTrong(all,k),t=soTong(ds),h,kieu,nh,kh;
+  h=&#x27;&lt;h2&gt;📊 Xem doanh thu theo thời gian&lt;/h2&gt;&lt;div class=&quot;chips kyc&quot;&gt;&#x27;+KY_DS.map(function(ky){return&#x27;&lt;button class=&quot;chip&quot; data-ky=&quot;&#x27;+ky+&#x27;&quot; aria-pressed=&quot;&#x27;+(SOV.ky===ky?&#x27;true&#x27;:&#x27;false&#x27;)+&#x27;&quot;&gt;&#x27;+KY[ky]+&#x27;&lt;/button&gt;&#x27;}).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;;
+  if(SOV.ky===&#x27;tuy&#x27;)h+=&#x27;&lt;div class=&quot;g2&quot;&gt;&lt;div class=&quot;f&quot;&gt;&lt;label for=&quot;ky-tu&quot;&gt;Từ ngày&lt;/label&gt;&lt;input type=&quot;date&quot; id=&quot;ky-tu&quot; value=&quot;&#x27;+soIso(new Date(k.a))+&#x27;&quot;&gt;&lt;/div&gt;&lt;div class=&quot;f&quot;&gt;&lt;label for=&quot;ky-den&quot;&gt;Đến ngày&lt;/label&gt;&lt;input type=&quot;date&quot; id=&quot;ky-den&quot; value=&quot;&#x27;+soIso(new Date(k.b-1))+&#x27;&quot;&gt;&lt;/div&gt;&lt;/div&gt;&#x27;;
+  h+=&#x27;&lt;div class=&quot;kyten&quot;&gt;&#x27;+esc(soNhan(k,ds))+&#x27;&lt;/div&gt;&lt;div class=&quot;lines&quot;&gt;&#x27;+ln(&#x27;Doanh thu (tiền hàng)&#x27;,fmtD(t.goods),&#x27;tot big&#x27;)+ln(&#x27;Số phiếu&#x27;,fmtInt(t.n))+ln(&#x27;Kg tính tiền&#x27;,fmtKg(t.kg)+&#x27; kg&#x27;)+
+    (t.con?ln(&#x27;Số con&#x27;,fmtInt(t.con)):&#x27;&#x27;)+(t.kg&gt;0?ln(&#x27;Giá bình quân&#x27;,fmtD(Math.round(t.goods*1000/t.kg))+&#x27;/kg&#x27;):&#x27;&#x27;)+
+    (t.nCp?ln((t.profit&gt;=0?&#x27;Lãi&#x27;:&#x27;Lỗ&#x27;)+&#x27; ước tính (&#x27;+t.nCp+&#x27;/&#x27;+t.n+&#x27; phiếu có giá vốn)&#x27;,fmtD(Math.abs(t.profit)),t.profit&gt;=0?&#x27;ok&#x27;:&#x27;due&#x27;):&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;;
+  if(t.n){kieu=soKieu(k,ds);nh=soNhom(ds,kieu);kh=soKhach(ds);
+    h+=&#x27;&lt;details class=&quot;kyd&quot;&gt;&lt;summary&gt;Theo từng &#x27;+SO_KIEU[kieu]+&#x27; (&#x27;+nh.length+&#x27;)&lt;/summary&gt;&lt;div class=&quot;kyb&quot;&gt;&#x27;+nh.map(function(g){return soDong(g.nhan,g.a)}).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&lt;/details&gt;&#x27;+
+      &#x27;&lt;details class=&quot;kyd&quot;&gt;&lt;summary&gt;Theo khách (&#x27;+kh.length+&#x27;)&lt;/summary&gt;&lt;div class=&quot;kyb&quot;&gt;&#x27;+kh.slice(0,50).map(function(g){return soDong(g.ten,g.a)}).join(&#x27;&#x27;)+(kh.length&gt;50?&#x27;&lt;div class=&quot;hint&quot;&gt;… và &#x27;+(kh.length-50)+&#x27; khách khác (gõ tên vào ô Tìm bên dưới)&lt;/div&gt;&#x27;:&#x27;&#x27;)+&#x27;&lt;/div&gt;&lt;/details&gt;&#x27;+
+      &#x27;&lt;button class=&quot;btn sm&quot; data-act=&quot;dtcopy&quot;&gt;📋 Sao chép báo cáo (gửi Zalo)&lt;/button&gt;&#x27;}
+  else h+=&#x27;&lt;div class=&quot;hint&quot;&gt;Không có phiếu nào trong khoảng này.&lt;/div&gt;&#x27;;
+  el.innerHTML=h;
+}
+function soBaoCao(){
+  var all=SO_ALL||soDs(),k=soKhoang(SOV.ky),ds=soTrong(all,k),t=soTong(ds),kieu=soKieu(k,ds),nh=soNhom(ds,kieu),L=[];
+  L.push(&#x27;BÁO CÁO DOANH THU BÁN GÀ&#x27;+(cfg.shop?&#x27; - &#x27;+cfg.shop:&#x27;&#x27;));
+  L.push(&#x27;Thời gian: &#x27;+soNhan(k,ds));
+  L.push(&#x27;Số phiếu: &#x27;+fmtInt(t.n));
+  L.push(&#x27;Kg tính tiền: &#x27;+fmtKg(t.kg)+&#x27; kg&#x27;);
+  if(t.con)L.push(&#x27;Số con: &#x27;+fmtInt(t.con));
+  L.push(&#x27;DOANH THU: &#x27;+fmtD(t.goods));
+  if(t.kg&gt;0)L.push(&#x27;Giá bình quân: &#x27;+fmtD(Math.round(t.goods*1000/t.kg))+&#x27;/kg&#x27;);
+  if(t.nCp)L.push((t.profit&gt;=0?&#x27;Lãi&#x27;:&#x27;Lỗ&#x27;)+&#x27; ước tính: &#x27;+fmtD(Math.abs(t.profit))+&#x27; (&#x27;+t.nCp+&#x27;/&#x27;+t.n+&#x27; phiếu có giá vốn)&#x27;);
+  if(nh.length&gt;1){L.push(&#x27;&#x27;);L.push(&#x27;Theo từng &#x27;+SO_KIEU[kieu]+&#x27;:&#x27;);nh.slice().reverse().forEach(function(g){L.push(g.nhan+&#x27;: &#x27;+fmtInt(g.a.n)+&#x27; phiếu · &#x27;+fmtKg(g.a.kg)+&#x27; kg · &#x27;+fmtD(g.a.goods))})}
+  return L.join(&#x27;\n&#x27;);
+}
 function renderSo(){
   syncHist();
-  var now=new Date(),d0=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime(),w0=d0-6*864e5,m0=new Date(now.getFullYear(),now.getMonth(),1).getTime();
-  function agg(from){var a={n:0,kg:0,goods:0};hist.forEach(function(h){if(tCan(h.state)&gt;=from){a.n++;a.kg+=h.sum.kg;a.goods+=h.sum.goods}});return a}
+  var all=soDs(),now=new Date(),d0=+new Date(now.getFullYear(),now.getMonth(),now.getDate()),w0=+new Date(now.getFullYear(),now.getMonth(),now.getDate()-6),m0=+new Date(now.getFullYear(),now.getMonth(),1);
+  function agg(from){var a={n:0,kg:0,goods:0};all.forEach(function(x){if(x.t&gt;=from){a.n++;a.kg+=+x.sum.kg||0;a.goods+=+x.sum.goods||0}});return a}
   var a=agg(d0),b=agg(w0),m=agg(m0),debt=0,seen={};
-  for(var i=hist.length-1;i&gt;=0;i--){var n=(hist[i].state.customer.name||&#x27;&#x27;).trim().toLowerCase()||(&#x27;#&#x27;+hist[i].id);if(seen[n])continue;seen[n]=1;if(hist[i].sum.remain&gt;0)debt+=hist[i].sum.remain}
-  function st(t,x){return&#x27;&lt;div&gt;&lt;span&gt;&#x27;+t+&#x27;&lt;/span&gt;&lt;b&gt;&#x27;+fmtD(x.goods)+&#x27;&lt;/b&gt;&lt;small&gt;&#x27;+x.n+&#x27; phiếu · &#x27;+fmtKg(x.kg)+&#x27; kg&lt;/small&gt;&lt;/div&gt;&#x27;}
-  var h=&#x27;&lt;div class=&quot;stats&quot;&gt;&#x27;+st(&#x27;Hôm nay&#x27;,a)+st(&#x27;7 ngày&#x27;,b)+st(&#x27;Tháng này&#x27;,m)+&#x27;&lt;/div&gt;&#x27;+
+  all.forEach(function(x){var n=x.ten.trim().toLowerCase()||(&#x27;#&#x27;+x.id);if(seen[n])return;seen[n]=1;if(x.sum.remain&gt;0)debt+=x.sum.remain});
+  function st(t,x,ky){return&#x27;&lt;button data-ky=&quot;&#x27;+ky+&#x27;&quot;&#x27;+(SOV.ky===ky?&#x27; class=&quot;on&quot;&#x27;:&#x27;&#x27;)+&#x27;&gt;&lt;span&gt;&#x27;+t+&#x27;&lt;/span&gt;&lt;b&gt;&#x27;+fmtD(x.goods)+&#x27;&lt;/b&gt;&lt;small&gt;&#x27;+x.n+&#x27; phiếu · &#x27;+fmtKg(x.kg)+&#x27; kg&lt;/small&gt;&lt;/button&gt;&#x27;}
+  var h=&#x27;&lt;div class=&quot;stats&quot;&gt;&#x27;+st(&#x27;Hôm nay&#x27;,a,&#x27;nay&#x27;)+st(&#x27;7 ngày&#x27;,b,&#x27;7n&#x27;)+st(&#x27;Tháng này&#x27;,m,&#x27;thang&#x27;)+&#x27;&lt;/div&gt;&#x27;+
+    &#x27;&lt;div class=&quot;card&quot; id=&quot;dtCard&quot;&gt;&lt;/div&gt;&#x27;+
     &#x27;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;ln tot due&quot; style=&quot;border:0;margin:0;padding:0&quot;&gt;&lt;span&gt;Khách đang nợ (theo phiếu mới nhất mỗi khách)&lt;/span&gt;&lt;span&gt;&#x27;+fmtD(debt)+&#x27;&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&#x27;+
-    &#x27;&lt;div class=&quot;f&quot;&gt;&lt;label for=&quot;h-search&quot;&gt;Tìm theo tên khách hoặc số điện thoại&lt;/label&gt;&lt;input id=&quot;h-search&quot; autocomplete=&quot;off&quot;&gt;&lt;/div&gt;&lt;div id=&quot;hlist&quot; style=&quot;display:flex;flex-direction:column;gap:6px&quot;&gt;&lt;/div&gt;&#x27;;
-  $(&#x27;#tab-so&#x27;).innerHTML=h;renderHist(&#x27;&#x27;);
+    &#x27;&lt;div class=&quot;f&quot;&gt;&lt;label for=&quot;h-search&quot;&gt;Tìm theo tên khách hoặc số điện thoại&lt;/label&gt;&lt;input id=&quot;h-search&quot; autocomplete=&quot;off&quot; value=&quot;&#x27;+esc(SOV.q)+&#x27;&quot;&gt;&lt;/div&gt;&lt;div class=&quot;lgh&quot; id=&quot;hlHead&quot;&gt;&lt;/div&gt;&lt;div id=&quot;hlist&quot; style=&quot;display:flex;flex-direction:column;gap:6px&quot;&gt;&lt;/div&gt;&#x27;;
+  $(&#x27;#tab-so&#x27;).innerHTML=h;SO_ALL=all;soVeDt();soVeDs();
 }
-function renderHist(q){
-  q=(q||&#x27;&#x27;).trim().toLowerCase();var h=&#x27;&#x27;;
-  for(var i=hist.length-1;i&gt;=0;i--){var r=hist[i],s=r.state;
-    if(q&amp;&amp;((s.customer.name||&#x27;&#x27;)+&#x27; &#x27;+(s.customer.phone||&#x27;&#x27;)).toLowerCase().indexOf(q)&lt;0)continue;
-    h+=&#x27;&lt;button class=&quot;hrow&quot; data-hid=&quot;&#x27;+esc(r.id)+&#x27;&quot;&gt;&lt;b&gt;&#x27;+esc(s.customer.name||&#x27;Khách lẻ&#x27;)+&#x27;&lt;/b&gt;&lt;span class=&quot;m&quot;&gt;&#x27;+fmtD(r.sum.goods)+&#x27;&lt;/span&gt;&lt;small&gt;&#x27;+fmtDate(tCan(s))+&#x27; · &#x27;+fmtKg(r.sum.kg)+&#x27; kg&#x27;+(r.sum.con?&#x27; · &#x27;+fmtInt(r.sum.con)+&#x27; con&#x27;:&#x27;&#x27;)+&#x27;&lt;/small&gt;&lt;small class=&quot;&#x27;+(r.sum.remain&gt;0?&#x27;no&#x27;:&#x27;&#x27;)+&#x27;&quot;&gt;&#x27;+(r.sum.remain&gt;0?&#x27;nợ &#x27;+fmtD(r.sum.remain):&#x27;đã đủ&#x27;)+&#x27;&lt;/small&gt;&lt;/button&gt;&#x27;}
-  $(&#x27;#hlist&#x27;).innerHTML=h||&#x27;&lt;div class=&quot;empty&quot;&gt;&#x27;+(hist.length?&#x27;Không tìm thấy phiếu nào.&#x27;:&#x27;Chưa có phiếu nào. Cân xong vào thẻ Phiếu bấm “Lưu phiếu vào sổ”.&#x27;)+&#x27;&lt;/div&gt;&#x27;;
+function renderHist(q){if(q!=null&amp;&amp;String(q)!==SOV.q){SOV.q=String(q);SOV.n=30}soVeDs()}
+function soVeDs(){
+  var el=$(&#x27;#hlist&#x27;);if(!el)return;
+  var all=SO_ALL||soDs(),k=soKhoang(SOV.ky),q=SOV.q.trim().toLowerCase(),ds,h=&#x27;&#x27;,n,i,x,r,nk=0,hd;
+  ds=all.filter(function(x){return x.t&gt;=k.a&amp;&amp;x.t&lt;k.b&amp;&amp;(!q||(x.ten+&#x27; &#x27;+x.dt).toLowerCase().indexOf(q)&gt;=0)});
+  n=Math.min(ds.length,SOV.n);
+  for(i=0;i&lt;n;i++){x=ds[i];r=x.sum;
+    h+=&#x27;&lt;button class=&quot;hrow&quot; data-hid=&quot;&#x27;+esc(x.id)+&#x27;&quot;&gt;&lt;b&gt;&#x27;+esc(x.ten||&#x27;Khách lẻ&#x27;)+&#x27;&lt;/b&gt;&lt;span class=&quot;m&quot;&gt;&#x27;+fmtD(r.goods)+&#x27;&lt;/span&gt;&lt;small&gt;&#x27;+fmtDate(x.t)+&#x27; · &#x27;+fmtKg(r.kg)+&#x27; kg&#x27;+(r.con?&#x27; · &#x27;+fmtInt(r.con)+&#x27; con&#x27;:&#x27;&#x27;)+&#x27;&lt;/small&gt;&lt;small class=&quot;&#x27;+(r.remain&gt;0?&#x27;no&#x27;:&#x27;&#x27;)+&#x27;&quot;&gt;&#x27;+(r.remain&gt;0?&#x27;nợ &#x27;+fmtD(r.remain):&#x27;đã đủ&#x27;)+&#x27;&lt;/small&gt;&lt;/button&gt;&#x27;}
+  if(ds.length&gt;n)h+=&#x27;&lt;button class=&quot;btn&quot; data-act=&quot;hmore&quot;&gt;Xem thêm &#x27;+Math.min(30,ds.length-n)+&#x27; phiếu (còn &#x27;+fmtInt(ds.length-n)+&#x27; phiếu)&lt;/button&gt;&#x27;;
+  el.innerHTML=h||&#x27;&lt;div class=&quot;empty&quot;&gt;&#x27;+(!all.length?&#x27;Chưa có phiếu nào. Cân xong vào thẻ Phiếu bấm “Lưu phiếu vào sổ”.&#x27;:(q?&#x27;Không tìm thấy phiếu nào&#x27;+(SOV.ky!==&#x27;tat&#x27;?&#x27; trong khoảng này. Chọn “Tất cả” để tìm trong mọi phiếu.&#x27;:&#x27;.&#x27;):&#x27;Không có phiếu nào trong khoảng này. Chọn “Tất cả” để xem mọi phiếu.&#x27;))+&#x27;&lt;/div&gt;&#x27;;
+  hd=$(&#x27;#hlHead&#x27;);if(hd){all.forEach(function(y){if(y.kho)nk++});hd.innerHTML=&#x27;&lt;span&gt;Phiếu trong khoảng: &lt;b&gt;&#x27;+fmtInt(ds.length)+&#x27;&lt;/b&gt;&#x27;+(q?&#x27; · tìm “&#x27;+esc(SOV.q.trim())+&#x27;”&#x27;:&#x27;&#x27;)+&#x27;&lt;/span&gt;&#x27;+(nk?&#x27;&lt;span&gt;📦 &#x27;+fmtInt(nk)+&#x27; phiếu cũ trong kho lưu trữ&lt;/span&gt;&#x27;:&#x27;&#x27;)}
+}
+function soChon(ky){
+  if(!khoOwn(KY,ky))return;
+  if(ky===&#x27;tuy&#x27;&amp;&amp;!(soNgayIso(SOV.tu)&amp;&amp;soNgayIso(SOV.den))){var k=soKhoang(SOV.ky),now=new Date(),t1=isFinite(k.a)?new Date(k.a):new Date(now.getFullYear(),now.getMonth(),1),t2=isFinite(k.b)?new Date(k.b-1):now;
+    if(t2&gt;now)t2=now;if(t1&gt;t2)t1=new Date(t2.getFullYear(),t2.getMonth(),1);SOV.tu=soIso(t1);SOV.den=soIso(t2)}
+  SOV.ky=ky;SOV.n=30;soLuuXem();renderSo();
 }
 function openHist(id){
-  var r=hist.filter(function(x){return x.id===id})[0];if(!r)return;
-  var c=compute(r.state,cfg);
+  var r=hist.filter(function(x){return x.id===id})[0],x;
+  if(r){openHistRec(r);return}
+  x=KHO.map[id];if(!x)return;
+  if(KHO.full[id]){openHistRec(KHO.full[id]);return}
+  khoDocNhieu([x.k]).then(function(ds){var rec=ds[0];
+    if(!rec||rec.id!==id||!validState(rec.state)){toast(&#x27;⚠ Không đọc được phiếu này trong kho lưu trữ&#x27;);return}
+    migrate(rec.state);KHO.full[id]=rec;if(curTab===&#x27;so&#x27;&amp;&amp;$(&#x27;#modal&#x27;).hidden)openHistRec(rec)},function(){toast(&#x27;⚠ Không đọc được kho lưu trữ&#x27;)});
+}
+function openHistRec(r){
+  var id=r.id,c=compute(r.state,cfg);
   openModal(billHTML(r.state,c)+&#x27;&lt;div class=&quot;btns&quot;&gt;&lt;button class=&quot;btn danger&quot; data-m=&quot;hdel&quot; data-id=&quot;&#x27;+esc(id)+&#x27;&quot;&gt;Xoá phiếu&lt;/button&gt;&lt;button class=&quot;btn&quot; data-m=&quot;hcopy&quot; data-id=&quot;&#x27;+esc(id)+&#x27;&quot;&gt;Sao chép&lt;/button&gt;&#x27;+
     &#x27;&lt;button class=&quot;btn&quot; data-m=&quot;himg&quot; data-id=&quot;&#x27;+esc(id)+&#x27;&quot;&gt;&#x27;+(SA?&#x27;📷 Chia sẻ ảnh&#x27;:&#x27;📷 Xem ảnh&#x27;)+&#x27;&lt;/button&gt;&#x27;+(SA?&#x27;&lt;button class=&quot;btn&quot; data-m=&quot;hprint&quot; data-id=&quot;&#x27;+esc(id)+&#x27;&quot;&gt;🖨 In phiếu&lt;/button&gt;&#x27;:&#x27;&#x27;)+
     &#x27;&lt;button class=&quot;btn&quot; data-m=&quot;hedit&quot; data-id=&quot;&#x27;+esc(id)+&#x27;&quot;&gt;Mở lại để sửa&lt;/button&gt;&lt;button class=&quot;btn pri&quot; data-m=&quot;close&quot;&gt;Đóng&lt;/button&gt;&lt;/div&gt;&#x27;);
@@ -3152,12 +3582,13 @@ function renderCai(){
    &#x27;&lt;div class=&quot;f&quot;&gt;&lt;label&gt;Nghe thử&lt;/label&gt;&lt;button class=&quot;btn&quot; data-act=&quot;ttstest&quot;&gt;🔊 Thử đọc&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&#x27;+
    &#x27;&lt;div class=&quot;hint&quot; id=&quot;ttsStat&quot;&gt;&#x27;+esc(ttsText())+&#x27;&lt;/div&gt;&#x27;+
    &#x27;&lt;label class=&quot;chk&quot;&gt;&lt;input type=&quot;checkbox&quot; id=&quot;s-wake&quot; data-s=&quot;wake&quot;&#x27;+(cfg.wake?&#x27; checked&#x27;:&#x27;&#x27;)+&#x27;&gt; Giữ màn hình luôn sáng khi đang cân&lt;/label&gt;&lt;/div&gt;&#x27;+
-   &#x27;&lt;div class=&quot;card&quot;&gt;&lt;h2&gt;Sao lưu dữ liệu&lt;/h2&gt;&lt;div class=&quot;hint&quot;&gt;Dữ liệu nằm trên máy này. Nên sao lưu định kỳ để không mất khi đổi máy hoặc xoá trình duyệt.&lt;/div&gt;&#x27;+
+   &#x27;&lt;div class=&quot;card&quot;&gt;&lt;h2&gt;Sao lưu dữ liệu&lt;/h2&gt;&lt;div class=&quot;hint&quot;&gt;Dữ liệu nằm trên máy này. Nên sao lưu định kỳ để không mất khi đổi máy hoặc xoá trình duyệt.&lt;/div&gt;&#x27;+khoTTHTML()+
    &#x27;&lt;div class=&quot;btns&quot;&gt;&lt;button class=&quot;btn&quot; data-act=&quot;bkcopy&quot;&gt;Sao chép dữ liệu sao lưu&lt;/button&gt;&#x27;+(SA?&#x27;&lt;button class=&quot;btn&quot; data-act=&quot;bkfile&quot;&gt;Tải file sao lưu&lt;/button&gt;&#x27;:&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;+
    &#x27;&lt;div class=&quot;f&quot;&gt;&lt;label for=&quot;bk-file&quot;&gt;Khôi phục từ file sao lưu&lt;/label&gt;&lt;input type=&quot;file&quot; id=&quot;bk-file&quot; accept=&quot;.json,.txt,application/json,text/plain&quot;&gt;&lt;/div&gt;&#x27;+
    &#x27;&lt;div class=&quot;f&quot;&gt;&lt;label for=&quot;bk-text&quot;&gt;Hoặc dán dữ liệu sao lưu vào đây&lt;/label&gt;&lt;textarea id=&quot;bk-text&quot; rows=&quot;3&quot;&gt;&lt;/textarea&gt;&lt;/div&gt;&lt;button class=&quot;btn&quot; data-act=&quot;bkrestore&quot;&gt;Khôi phục từ ô dán&lt;/button&gt;&lt;/div&gt;&#x27;+
    &#x27;&lt;div class=&quot;card&quot;&gt;&lt;h2&gt;Hướng dẫn sử dụng&lt;/h2&gt;&#x27;+
    &#x27;&lt;details open&gt;&lt;summary&gt;Cân nhanh trong 3 bước&lt;/summary&gt;&lt;ul&gt;&lt;li&gt;Ở thẻ &lt;b&gt;Cân&lt;/b&gt;: bấm số kg, bấm &lt;b&gt;CỘNG MÃ&lt;/b&gt;. Lặp lại cho từng lồng.&lt;/li&gt;&lt;li&gt;Sang thẻ &lt;b&gt;Tính tiền&lt;/b&gt;: nhập giá. Gõ 62 máy tự hiểu là 62.000đ.&lt;/li&gt;&lt;li&gt;Sang thẻ &lt;b&gt;Phiếu&lt;/b&gt;: lưu vào sổ, &lt;b&gt;chia sẻ ảnh phiếu&lt;/b&gt; qua Zalo, hoặc &lt;b&gt;in phiếu&lt;/b&gt;.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Bàn phím số nhận ngay lúc ngón tay chạm xuống, bấm nhanh hai ngón liền nhau vẫn đủ số.&lt;/p&gt;&lt;/details&gt;&#x27;+
+   &#x27;&lt;details&gt;&lt;summary&gt;📊 Xem doanh thu theo thời gian · sổ lưu không giới hạn&lt;/summary&gt;&lt;p&gt;Vào thẻ &lt;b&gt;Sổ&lt;/b&gt;, khung &lt;b&gt;📊 Xem doanh thu theo thời gian&lt;/b&gt;: chạm 1 nút để chọn &lt;b&gt;Hôm nay, Hôm qua, 7 ngày, 30 ngày, Tháng này, Tháng trước, Năm nay, Tất cả&lt;/b&gt; — hoặc bấm &lt;b&gt;📅 Chọn ngày&lt;/b&gt; rồi chọn &lt;b&gt;Từ ngày&lt;/b&gt; và &lt;b&gt;Đến ngày&lt;/b&gt; bất kỳ. Chạm vào 3 ô &lt;b&gt;Hôm nay / 7 ngày / Tháng này&lt;/b&gt; ở trên cùng cũng chọn được.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;App cộng cho khoảng đã chọn: &lt;b&gt;doanh thu&lt;/b&gt; (tiền hàng), số phiếu, kg tính tiền, số con, giá bình quân mỗi kg. Phiếu có nhập &lt;b&gt;giá vốn&lt;/b&gt; thì có thêm &lt;b&gt;lãi ước tính&lt;/b&gt;.&lt;/li&gt;&lt;li&gt;Bấm &lt;b&gt;Theo từng ngày&lt;/b&gt; (khoảng dài thì theo tháng, theo năm) hoặc &lt;b&gt;Theo khách&lt;/b&gt; để xem chi tiết. Bấm &lt;b&gt;📋 Sao chép báo cáo&lt;/b&gt; rồi dán vào Zalo để gửi.&lt;/li&gt;&lt;li&gt;Danh sách phiếu bên dưới chỉ hiện phiếu trong khoảng đã chọn, mới nhất ở trên, mỗi lượt 30 phiếu — bấm &lt;b&gt;Xem thêm&lt;/b&gt; để xem tiếp. Ô tìm tên / số điện thoại tìm trong khoảng đó; muốn tìm trong mọi phiếu thì chọn &lt;b&gt;Tất cả&lt;/b&gt;.&lt;/li&gt;&lt;li&gt;Ngày của phiếu là lúc cân mã đầu tiên. App nhớ khoảng đã chọn cho lần mở sau.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Sổ lưu không giới hạn:&lt;/b&gt; phiếu đã lưu vào Sổ không tự mất, không giới hạn số phiếu. Khi sổ dài tới mức bộ nhớ thường của trình duyệt sắp chật, app tự chuyển các phiếu &lt;b&gt;cũ&lt;/b&gt; (cân quá 30 ngày) vào &lt;b&gt;kho lưu trữ&lt;/b&gt; của máy — kho này chỉ giới hạn theo dung lượng điện thoại. Phiếu trong kho vẫn hiện trong Sổ: tìm, xem, in, chia sẻ, sửa, xoá và tính doanh thu như thường; &lt;b&gt;tệp sao lưu&lt;/b&gt; cũng có đủ. Dòng &lt;b&gt;📦&lt;/b&gt; trên danh sách phiếu cho biết có bao nhiêu phiếu đang nằm trong kho; khung &lt;b&gt;Sao lưu dữ liệu&lt;/b&gt; ở thẻ Cài đặt cho biết sổ đang có bao nhiêu phiếu.&lt;/p&gt;&lt;p&gt;Máy có &lt;b&gt;đồng bộ nhiều máy&lt;/b&gt; (app Gà Nòi): phiếu vào kho vẫn nằm nguyên trên tài khoản; xoá phiếu trong kho thì máy khác cũng xoá theo.&lt;/p&gt;&lt;p class=&quot;hint&quot;&gt;Mở app kiểu ẩn danh hoặc trình duyệt không có kho thì sổ chỉ chứa được khoảng vài nghìn phiếu — nên dùng Chrome (Android) hoặc Safari (iPhone) và sao lưu định kỳ.&lt;/p&gt;&lt;/details&gt;&#x27;+
    &#x27;&lt;details&gt;&lt;summary&gt;Xoá hết để cân đợt mới&lt;/summary&gt;&lt;p&gt;Ở thẻ &lt;b&gt;Cân&lt;/b&gt;, bấm nút đỏ &lt;b&gt;🗑 Xoá hết&lt;/b&gt; ở đầu sổ cân. App hỏi lại trước khi xoá; phiếu chưa lưu thì chọn &lt;b&gt;Lưu vào Sổ rồi xoá&lt;/b&gt; hoặc &lt;b&gt;Xoá, không lưu&lt;/b&gt;.&lt;/p&gt;&lt;p&gt;Xoá hết là xoá &lt;b&gt;phiếu đang cân&lt;/b&gt;: mọi mã cân, bì đã cân, tên khách, tiền cọc / tiền trả / nợ cũ. App &lt;b&gt;giữ lại&lt;/b&gt; giá bán, cách trừ bì và toàn bộ phiếu đã lưu trong thẻ Sổ.&lt;/p&gt;&lt;p&gt;Ngày giờ ghi trên phiếu (và trong thẻ Sổ) là lúc cân &lt;b&gt;mã đầu tiên&lt;/b&gt; của phiếu — tức giờ bắt đầu cân, không phải lúc bấm Xoá hết.&lt;/p&gt;&lt;p&gt;Lỡ tay xoá phiếu chưa lưu: bấm &lt;b&gt;↩ Lấy lại phiếu vừa xoá&lt;/b&gt; hiện ngay trên màn hình cân (còn trong 24 giờ, cho tới lần xoá hết kế tiếp).&lt;/p&gt;&lt;/details&gt;&#x27;+
    &#x27;&lt;details&gt;&lt;summary&gt;Chia sẻ ảnh phiếu&lt;/summary&gt;&lt;p&gt;Ở thẻ &lt;b&gt;Phiếu&lt;/b&gt; bấm &lt;b&gt;📷 Chia sẻ ảnh phiếu&lt;/b&gt;: app tạo một tấm ảnh giống phiếu đang xem, có đủ sổ cân chia cột. Bấm &lt;b&gt;Chia sẻ ảnh&lt;/b&gt; rồi chọn Zalo, hoặc bấm &lt;b&gt;Lưu ảnh&lt;/b&gt; để lưu vào máy. Máy nào không cho chia sẻ thì chạm giữ vào ảnh để lưu.&lt;/p&gt;&lt;p&gt;Phiếu cũ trong thẻ &lt;b&gt;Sổ&lt;/b&gt; cũng chia sẻ ảnh được. Nút &lt;b&gt;Sao chép gửi Zalo&lt;/b&gt; vẫn còn nếu muốn gửi dạng chữ.&lt;/p&gt;&lt;/details&gt;&#x27;+
    &#x27;&lt;details&gt;&lt;summary&gt;In phiếu: A4/A5, máy in nhiệt, Bluetooth&lt;/summary&gt;&lt;p&gt;Ở thẻ &lt;b&gt;Phiếu&lt;/b&gt; bấm &lt;b&gt;🖨 In phiếu&lt;/b&gt; rồi chọn 1 trong 3 cách, giống phần in của app Sổ Nợ:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;b&gt;Máy tính — Phiếu A4/A5&lt;/b&gt;: in máy in thường hoặc lưu thành PDF. Chọn khổ A4 hay A5 ngay bên dưới nút.&lt;/li&gt;&lt;li&gt;&lt;b&gt;In nhiệt qua trình duyệt (58/80mm)&lt;/b&gt;: máy in nhiệt cắm USB / WiFi, AirPrint; chạy cả trên iPhone.&lt;/li&gt;&lt;li&gt;&lt;b&gt;In máy in Bluetooth (nhiệt)&lt;/b&gt;: máy in nhiệt cầm tay. Bấm &lt;b&gt;Kết nối / đổi máy in Bluetooth&lt;/b&gt;, chọn tên máy in, chọn khổ 58mm hay 80mm rồi bấm in. Cần Chrome trên Android hoặc máy tính.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Khổ giấy được nhớ cho lần sau. Phiếu cũ trong thẻ Sổ cũng in được.&lt;/p&gt;&lt;/details&gt;&#x27;+
@@ -3170,7 +3601,7 @@ function renderCai(){
    &#x27;&lt;details&gt;&lt;summary&gt;Kết nối cân Bluetooth&lt;/summary&gt;&lt;p&gt;Bấm &lt;b&gt;Cân Bluetooth&lt;/b&gt; ở thẻ Cân, rồi &lt;b&gt;Kết nối cân Bluetooth&lt;/b&gt; và chọn tên cân. Nếu không thấy số nhảy, thử &lt;b&gt;Kết nối kiểu Serial&lt;/b&gt; (cân Bluetooth đời cũ phải ghép đôi trong Cài đặt điện thoại trước).&lt;/p&gt;&lt;p&gt;Khi đã nối: mặt cân trong app hiện đúng số trên cân. Cân &lt;b&gt;đứng số&lt;/b&gt; thì app tự chốt thành một mã và kêu bíp, phải nhấc lồng ra thì mới chốt mã kế. Tắt “Tự chốt” nếu muốn tự bấm &lt;b&gt;CHỐT MÃ&lt;/b&gt;.&lt;/p&gt;&lt;p&gt;Cần Chrome trên Android hoặc máy tính; iPhone không hỗ trợ. Muốn xem thử trước khi có cân: bấm &lt;b&gt;Chạy thử bằng cân giả lập&lt;/b&gt;. Nếu cân lạ không ra số, mở mục &lt;b&gt;Dữ liệu thô&lt;/b&gt;, sao chép và gửi cho người làm app để chỉnh.&lt;/p&gt;&lt;/details&gt;&#x27;+
    &#x27;&lt;details&gt;&lt;summary&gt;Số con&lt;/summary&gt;&lt;p&gt;Chạm ô &lt;b&gt;Số con / mã&lt;/b&gt; trên mặt cân, bấm số, rồi bấm nút đỏ &lt;b&gt;XONG SỐ CON&lt;/b&gt; để quay lại bấm số cân. Số này được giữ cho các mã sau (mở lại app vẫn còn), chỉ sửa khi lồng khác đi. Chạm vào ô rồi bấm số mới là số cũ được thay luôn.&lt;/p&gt;&lt;p&gt;App dùng số con để tính kg bình quân mỗi con. Nếu số con trông sai so với số cân (ví dụ bấm nhầm thành 2018 con, hoặc lồng lẻ ít con mà quên đổi) app sẽ &lt;b&gt;hỏi lại&lt;/b&gt; trước khi cộng. Mã nào chưa có số con thì phiếu ghi rõ, bình quân chỉ tính trên các mã có số con.&lt;/p&gt;&lt;/details&gt;&#x27;+
    &#x27;&lt;details&gt;&lt;summary&gt;Bán nhiều loại gà khác giá&lt;/summary&gt;&lt;p&gt;Ở thẻ Tính tiền bấm &lt;b&gt;Thêm loại gà khác giá&lt;/b&gt;. Quay lại thẻ Cân sẽ có các nút chọn loại, chọn loại nào thì mã cân vào sổ của loại đó. Mỗi loại có cách trừ bì riêng.&lt;/p&gt;&lt;/details&gt;&#x27;+
-   &#x27;&lt;details&gt;&lt;summary&gt;Nợ cũ, công nợ và đàn gà&lt;/summary&gt;&lt;p&gt;Gõ đúng tên khách đã từng lưu phiếu, máy tự nhắc số còn nợ ở phiếu trước để cộng vào. Thẻ &lt;b&gt;Sổ&lt;/b&gt; cho biết doanh số hôm nay, 7 ngày, tháng này và tổng khách đang nợ.&lt;/p&gt;&lt;p&gt;Nếu đã lưu đàn gà bên quy trình nuôi, ở thẻ Tính tiền chọn &lt;b&gt;Bán từ đàn&lt;/b&gt; để phiếu ghi tên đàn, ngày tuổi, và thẻ Cân báo còn bao nhiêu con chưa cân.&lt;/p&gt;&lt;/details&gt;&lt;/div&gt;&#x27;;
+   &#x27;&lt;details&gt;&lt;summary&gt;Nợ cũ, công nợ và đàn gà&lt;/summary&gt;&lt;p&gt;Gõ đúng tên khách đã từng lưu phiếu, máy tự nhắc số còn nợ ở phiếu trước để cộng vào. Thẻ &lt;b&gt;Sổ&lt;/b&gt; cho biết doanh thu hôm nay, 7 ngày, tháng này, doanh thu của khoảng thời gian bất kỳ (mục &lt;b&gt;📊 Xem doanh thu theo thời gian&lt;/b&gt; ở trên) và tổng khách đang nợ.&lt;/p&gt;&lt;p&gt;Nếu đã lưu đàn gà bên quy trình nuôi, ở thẻ Tính tiền chọn &lt;b&gt;Bán từ đàn&lt;/b&gt; để phiếu ghi tên đàn, ngày tuổi, và thẻ Cân báo còn bao nhiêu con chưa cân.&lt;/p&gt;&lt;/details&gt;&lt;/div&gt;&#x27;;
   h+=&#x27;&lt;div class=&quot;hint&quot; id=&quot;cgVer&quot;&gt;Phiên bản Cân Gà Pro: &#x27;+CG_VER+&#x27;&lt;/div&gt;&#x27;;
   $(&#x27;#tab-cai&#x27;).innerHTML=h;
 }
@@ -3178,11 +3609,11 @@ function backupData(){return JSON.stringify({app:&#x27;canga&#x27;,v:2,at:Date.n
 function restoreData(txt){
   var d;try{d=JSON.parse(txt)}catch(e){toast(&#x27;Dữ liệu sao lưu không đọc được&#x27;);return}
   if(!d||d.app!==&#x27;canga&#x27;||!Array.isArray(d.hist)){toast(&#x27;Đây không phải dữ liệu sao lưu của Cân Gà Pro&#x27;);return}
-  confirmBox(&#x27;Khôi phục &#x27;+d.hist.length+&#x27; phiếu? Dữ liệu đang có trên máy này sẽ bị thay thế.&#x27;,&#x27;Khôi phục&#x27;,function(){
+  confirmBox(&#x27;Khôi phục &#x27;+d.hist.length+&#x27; phiếu? Dữ liệu đang có trên máy này sẽ bị thay thế&#x27;+(KHO.ds.length?&#x27; (riêng &#x27;+KHO.ds.length+&#x27; phiếu cũ trong kho lưu trữ vẫn giữ; phiếu nào có trong tệp thì lấy bản trong tệp)&#x27;:&#x27;&#x27;)+&#x27;.&#x27;,&#x27;Khôi phục&#x27;,function(){
     hist=d.hist.filter(function(h){return h&amp;&amp;h.id&amp;&amp;validState(h.state)&amp;&amp;h.sum});hist.forEach(function(h){migrate(h.state)});
     cfg=Object.assign({},CFG0,d.cfg||{});if(!cfg.theme)cfg.theme=EMBED?&#x27;dark&#x27;:&#x27;auto&#x27;;applyTheme();
     state=validState(d.state)?migrate(d.state):newState();
-    resetK();saveHist();saveCfg();saveState();toast(&#x27;Đã khôi phục &#x27;+hist.length+&#x27; phiếu&#x27;);showTab(&#x27;so&#x27;)});
+    khoKhoiPhuc(function(n){resetK();saveHist();saveCfg();saveState();toast(&#x27;Đã khôi phục &#x27;+n+&#x27; phiếu&#x27;);showTab(&#x27;so&#x27;)})});
 }
 
 /* ---------- điều hướng + sự kiện ---------- */
@@ -3256,12 +3687,12 @@ $(&#x27;#modal&#x27;).addEventListener(&#x27;click&#x27;,function(e){
   else if(m===&#x27;btoff&#x27;)btOff();
   else if(m===&#x27;btsim&#x27;)btSim();
   else if(m===&#x27;btcopy&#x27;)copyText(BT.log.join(&#x27;\n&#x27;)||&#x27;(chưa có dữ liệu)&#x27;,&#x27;Đã sao chép dữ liệu thô&#x27;);
-  else if(m===&#x27;hcopy&#x27;){var r=hist.filter(function(x){return x.id===id})[0];if(r)copyText(billText(r.state,cfg,compute(r.state,cfg)),&#x27;Đã sao chép phiếu&#x27;)}
-  else if(m===&#x27;hdel&#x27;){confirmBox(&#x27;Xoá hẳn phiếu này khỏi sổ?&#x27;,&#x27;Xoá phiếu&#x27;,function(){syncHist();hist=hist.filter(function(x){return x.id!==id});saveHist();renderSo()})}
-  else if(m===&#x27;hedit&#x27;){var r2=hist.filter(function(x){return x.id===id})[0];if(!r2)return;
+  else if(m===&#x27;hcopy&#x27;){var r=soTim(id);if(r)copyText(billText(r.state,cfg,compute(r.state,cfg)),&#x27;Đã sao chép phiếu&#x27;)}
+  else if(m===&#x27;hdel&#x27;){confirmBox(&#x27;Xoá hẳn phiếu này khỏi sổ?&#x27;,&#x27;Xoá phiếu&#x27;,function(){syncHist();var coLS=hist.some(function(x){return x.id===id});if(coLS){hist=hist.filter(function(x){return x.id!==id});saveHist()}if(KHO.map[id])khoXoaPhieu(id,coLS).then(function(){if(curTab===&#x27;so&#x27;&amp;&amp;$(&#x27;#modal&#x27;).hidden)renderSo()});renderSo()})}
+  else if(m===&#x27;hedit&#x27;){var r2=soTim(id);if(!r2)return;
     var go=function(){state=JSON.parse(JSON.stringify(r2.state));state.dirty=false;state.sample=false;resetK();saveState();showTab(&#x27;can&#x27;)};
     if(!state.sample&amp;&amp;state.dirty&amp;&amp;state.entries.length&amp;&amp;state.id!==id)confirmBox(&#x27;Phiếu đang cân chưa lưu. Bỏ để mở phiếu cũ?&#x27;,&#x27;Bỏ, mở phiếu cũ&#x27;,go);else{closeModal();go()}}
-  else if(m===&#x27;himg&#x27;||m===&#x27;hprint&#x27;){var r3=hist.filter(function(x){return x.id===id})[0];if(r3){if(m===&#x27;himg&#x27;)openShare(r3.state);else openPrint(r3.state)}}
+  else if(m===&#x27;himg&#x27;||m===&#x27;hprint&#x27;){var r3=soTim(id);if(r3){if(m===&#x27;himg&#x27;)openShare(r3.state);else openPrint(r3.state)}}
   else if(m===&#x27;clrsave&#x27;)doClearAll(true);
   else if(m===&#x27;clrgo&#x27;)doClearAll(false);
   else if(m===&#x27;shgo&#x27;)shareGo();
@@ -3336,6 +3767,16 @@ $(&#x27;#tab-phieu&#x27;).addEventListener(&#x27;click&#x27;,function(e){
 });
 $(&#x27;#tab-so&#x27;).addEventListener(&#x27;input&#x27;,function(e){if(e.target.id===&#x27;h-search&#x27;)renderHist(e.target.value)});
 $(&#x27;#tab-so&#x27;).addEventListener(&#x27;click&#x27;,function(e){var b=e.target.closest(&#x27;[data-hid]&#x27;);if(b)openHist(b.dataset.hid)});
+/* [CG10] thẻ Sổ: chọn khoảng thời gian · xem thêm phiếu · sao chép báo cáo doanh thu */
+$(&#x27;#tab-so&#x27;).addEventListener(&#x27;click&#x27;,function(e){var b=e.target.closest(&#x27;[data-ky],[data-act]&#x27;);if(!b)return;
+  if(b.dataset.ky){soChon(b.dataset.ky);return}
+  if(b.dataset.act===&#x27;hmore&#x27;){SOV.n+=30;soVeDs()}
+  else if(b.dataset.act===&#x27;dtcopy&#x27;)copyText(soBaoCao(),&#x27;Đã sao chép báo cáo doanh thu — mở Zalo và dán&#x27;);
+});
+$(&#x27;#tab-so&#x27;).addEventListener(&#x27;change&#x27;,function(e){var t=e.target;if(!t||(t.id!==&#x27;ky-tu&#x27;&amp;&amp;t.id!==&#x27;ky-den&#x27;))return;
+  if(soNgayIso(t.value)){if(t.id===&#x27;ky-tu&#x27;){SOV.tu=t.value;if(!soNgayIso(SOV.den)||SOV.den&lt;SOV.tu)SOV.den=SOV.tu}else{SOV.den=t.value;if(!soNgayIso(SOV.tu)||SOV.tu&gt;SOV.den)SOV.tu=SOV.den}SOV.ky=&#x27;tuy&#x27;;SOV.n=30;soLuuXem()}   /* chọn Từ sau Đến (hoặc ngược lại) ⇒ ô kia dời theo, không đổi chỗ 2 ô */
+  renderSo();
+});
 $(&#x27;#tab-cai&#x27;).addEventListener(&#x27;change&#x27;,function(e){
   var t=e.target,k=t.dataset.s;
   if(t.id===&#x27;s-qrimg&#x27;){var qf=t.files&amp;&amp;t.files[0];t.value=&#x27;&#x27;;if(qf)qrFromImage(qf);return}
@@ -3368,8 +3809,8 @@ $(&#x27;#tab-cai&#x27;).addEventListener(&#x27;click&#x27;,function(e){
     try{ttsSay(kgSay(48600),true)}catch(er){TTS.testing=0;TTS.state=&#x27;bad&#x27;;TTS.err=&#x27;throw&#x27;;TTS.fail++}
     ttsPaint();
   }
-  else if(a===&#x27;bkcopy&#x27;)copyText(backupData(),&#x27;Đã sao chép dữ liệu sao lưu, dán vào Zalo/ghi chú để cất&#x27;);
-  else if(a===&#x27;bkfile&#x27;){try{var d=new Date(),u=URL.createObjectURL(new Blob([backupData()],{type:&#x27;application/json&#x27;})),l=document.createElement(&#x27;a&#x27;);l.href=u;l.download=&#x27;canga-saoluu-&#x27;+d.getFullYear()+&#x27;-&#x27;+(d.getMonth()+1)+&#x27;-&#x27;+d.getDate()+&#x27;.json&#x27;;document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},3000)}catch(er){copyText(backupData())}}
+  else if(a===&#x27;bkcopy&#x27;)saoLuuRoi(function(t){copyText(t,&#x27;Đã sao chép dữ liệu sao lưu, dán vào Zalo/ghi chú để cất&#x27;)});
+  else if(a===&#x27;bkfile&#x27;)saoLuuRoi(function(t){try{var d=new Date(),u=URL.createObjectURL(new Blob([t],{type:&#x27;application/json&#x27;})),l=document.createElement(&#x27;a&#x27;);l.href=u;l.download=&#x27;canga-saoluu-&#x27;+d.getFullYear()+&#x27;-&#x27;+(d.getMonth()+1)+&#x27;-&#x27;+d.getDate()+&#x27;.json&#x27;;document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},3000)}catch(er){copyText(t)}});
   else if(a===&#x27;bkrestore&#x27;){var v=$(&#x27;#bk-text&#x27;).value.trim();if(!v){toast(&#x27;Dán dữ liệu sao lưu vào ô trước&#x27;);return}restoreData(v)}
 });
 /* app quy trình nuôi gọi mỗi lần mở / đóng khung cân */
@@ -3377,6 +3818,10 @@ window.cangaOnOpen=function(){if(syncIn()&amp;&amp;!$(&#x27;#modal&#x27;).hidden
 window.cangaOnClose=function(){unwake();if(PR.clean)PR.clean()};
 $(&#x27;#btnClose&#x27;).hidden=!EMBED;
 showTab(&#x27;can&#x27;);
+/* [CG10] kho lưu trữ: nạp phiếu cũ trong kho (thẻ Sổ thấy đủ) · 20 giây sau soát độ dài sổ · theo dõi app khác trên máy đổi kho / đổi tài khoản đồng bộ */
+khoNapVe().then(function(){khoHen(20000)});
+window.addEventListener(&#x27;storage&#x27;,function(e){var k=e?e.key:null;if(k===null||k===KHO_V||k===KHO_META)khoNapVe();else if(k===KH){khoDonTrung();khoHen(20000)}});
+document.addEventListener(&#x27;visibilitychange&#x27;,function(){if(document.visibilityState===&#x27;visible&#x27;)khoNapVe(true)});
 &lt;/script&gt;
 &lt;/body&gt;
 &lt;/html&gt;
@@ -3438,7 +3883,7 @@ const S=[
   {d:20,m:"MT21 (1/2)",e:"MT12 NHẸ",t:"tutr",n:"1 ml/7kg"},
   {d:21,m:"MT21 (2/2)",e:"MT12 NHẸ",t:"tutr",n:"1 ml/7kg"},
   {d:22,m:"MT12 MẠNH",e:"—",t:"eo-h",n:""},
-  {d:23,m:"💉 VAC H5N1",e:"—",t:"vac",n:"⚠ KHÔNG THUỐC KHÁC"},
+  {d:23,m:"💉 VAC H5N1",e:"MT8+MT9+MT11",t:"vac",n:"Sáng: vaccine H5N1 · Chiều: MT8+MT9+MT11 đệm sau vaccine · ⚠ Không dùng thêm thuốc nào khác"},
   {d:24,m:"MT2+MT3 (1/3)",e:"—",t:"ks",n:"MT2·0.04 + MT3·0.08 g/kg"},
   {d:25,m:"MT2+MT3 (2/3)",e:"MT12 NHẸ",t:"ks",n:"MT2·0.04 + MT3·0.08 g/kg"},
   {d:26,m:"MT2+MT3 (3/3)",e:"MT12 NHẸ",t:"ks",n:"MT2·0.04 + MT3·0.08 g/kg"},
@@ -5042,7 +5487,7 @@ if(D.readyState === 'loading') D.addEventListener('DOMContentLoaded', khoiDong);
 <!-- ═════ [QTC21] GÀ NÒI QTC — tài khoản TÍNH PHÍ như Gà Nòi QT bản bán · mua gói · gia hạn · khoá · tin từ xa · hộp thư hỗ trợ · báo về (chỉ thêm, không sửa dòng nào của app) ═════ -->
 <script type="module">
 /* ══════════════════════════════════════════════════════════════════════════════════════════
-   GÀ NÒI QTC — CỔNG TÀI KHOẢN TÍNH PHÍ (bản 2026-12-03-QTC22) — chép khuôn cổng Gà Nòi QT bản bán (GNP13), đổi sang app qtc.
+   GÀ NÒI QTC — CỔNG TÀI KHOẢN TÍNH PHÍ (bản 2026-12-04-QTC23) — chép khuôn cổng Gà Nòi QT bản bán (GNP13), đổi sang app qtc.
    Từ QTC21, Gà Nòi QTC tính phí như mọi app khác (bỏ kiểu tự mở miễn phí của QTC19 · QTC20). Ghép với app Quản Trị — chung Firebase so-no-cc57a:
      • Giấy phép   accounts/{uid}/lic/qtc          (Quản Trị gia hạn / khoá / vĩnh viễn · dùng thử CHỈ khi chủ bật billing/config.thuQtc —
                                                     mặc định TẮT · giấy phép miễn phí đời cũ { mienPhi, vinhVien } ⇒ đã ngưng, phải mua gói)
@@ -5067,7 +5512,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__gnpChay = true;
-const APP = "qtc", TEN = "Gà Nòi QTC", APP_VER = "2026-12-03-QTC22";
+const APP = "qtc", TEN = "Gà Nòi QTC", APP_VER = "2026-12-04-QTC23";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -6037,7 +6482,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-const APP_ID = "qtc", APP_VERSION = "2026-12-03-QTC22";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+const APP_ID = "qtc", APP_VERSION = "2026-12-04-QTC23";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -7277,7 +7722,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, doc, setDoc, writeBatch, onSnapshot, serverTimestamp, increment, Bytes } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 (function(){
 "use strict";
-const GT = { app:"qtc", fbTen:"[DEFAULT]", buildMac:"2026-12-03-QTC22", ver:"GTT2" };
+const GT = { app:"qtc", fbTen:"[DEFAULT]", buildMac:"2026-12-04-QTC23", ver:"GTT2" };
 if (window.__GTT__) return;
 const API = window.__GTT__ = { ver: GT.ver, app: GT.app };
 const PROJ = "so-no-cc57a";
