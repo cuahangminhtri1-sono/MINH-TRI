@@ -121,7 +121,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;}
 .pwa-ok:active{transform:scale(.98)}
 </style>
 <style id="qtc-gate-css">
-/* ═════ [QTC19] GÀ NÒI QTC — cổng tài khoản MIỄN PHÍ (đăng nhập · khoá · tin từ xa · hộp thư) · cùng khuôn cổng Gà Nòi QT bản bán · màu theo app (nền tối, cam) ═════ */
+/* ═════ [QTC21] GÀ NÒI QTC — cổng tài khoản TÍNH PHÍ (đăng nhập · mua gói · gia hạn · khoá · tin từ xa · hộp thư) · cùng khuôn cổng Gà Nòi QT bản bán · màu theo app (nền tối, cam) ═════ */
 #gnp-gate,#gnp-mask,#gnp-bar,#gnp-toast,#gnp-acc{--g-bg:#0A0A0F;--g-sf:#13131C;--g-sf2:#1B1B27;--g-ln:#2C2C3B;--g-ink:#F2F2F6;--g-mu:#9C9CAD;--g-ac:#FF4500;--g-ac2:#FF8C00;--g-ok:#22C55E;--g-vg:#FFB347;--g-do:#EF4444}
 #gnp-gate{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483000;background:var(--g-bg);color:var(--g-ink);display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;font-family:system-ui,sans-serif;font-size:15px;line-height:1.45;text-align:left}
 #gnp-gate.gnp-on{display:block}
@@ -210,17 +210,19 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;}
 </style>
 </head>
 <body>
-<!-- ═════ [QTC19] GÀ NÒI QTC — CỔNG TÀI KHOẢN MIỄN PHÍ: che app cho tới khi biết chắc tài khoản được dùng (Quản Trị khoá / mở được) ═════ -->
+<!-- ═════ [QTC21] GÀ NÒI QTC — CỔNG TÀI KHOẢN TÍNH PHÍ: che app cho tới khi biết chắc tài khoản còn hạn (như Gà Nòi QT bản bán) ═════ -->
 <div id="gnp-gate" class="gnp-on" role="dialog" aria-modal="true" aria-label="Tài khoản Gà Nòi QTC"><div class="gnp-box"><div class="gnp-logo">GÀ NÒI <i>QTC</i></div><div id="gnp-body"><p class="gnp-mo">Đang mở…</p></div></div></div>
 <script>(function(){
   'use strict';
   /* Trạng thái giấy phép — chép đúng tt() của app Quản Trị và conHan() của Firestore Rules:
      khoá (active:false) · vĩnh viễn · chưa đặt hạn / hạn sai kiểu · hết hạn · dùng thử · đã trả tiền.
-     l = { active, vinhVien, han (mili-giây | null), trial, sai } ; now = giờ dùng để xét (đã chống vặn lùi). */
+     [QTC21] + giấy phép MIỄN PHÍ đời QTC19-20 (mienPhi + vinhVien ⇒ l.mien) = "mien": đã ngưng, phải mua gói (Quản Trị 5.6.1 coi là hết hạn).
+     l = { active, vinhVien, han (mili-giây | null), trial, sai, mien } ; now = giờ dùng để xét (đã chống vặn lùi). */
   var N=864e5;
   function trangThai(l,now){
     if(!l) return {ma:'chua'};
     if(l.active===false) return {ma:'khoa'};
+    if(l.mien===true) return {ma:'mien'};
     if(l.vinhVien===true) return {ma:'vv'};
     var h=(typeof l.han==='number'&&isFinite(l.han))?l.han:null;
     if(h==null) return {ma:l.sai?'sai':'trong'};
@@ -268,10 +270,10 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;}
   window.addEventListener('beforeinstallprompt',function(e){ window.__gnpCai=e; try{document.dispatchEvent(new Event('gnp-cai'))}catch(x){} });
   window.addEventListener('appinstalled',function(){ window.__gnpCai=null; try{document.dispatchEvent(new Event('gnp-cai'))}catch(x){} });
 
-  /* ═══ CHẶN NHẮC LỊCH KHI TÀI KHOẢN KHÔNG ĐƯỢC DÙNG ═══
-     Khối nhắc lịch [NL1] gửi lịch 120 ngày lên máy chủ "nhaclich" (nlDangKy, viec 'dk'). QTC miễn phí, không thời hạn ⇒ lịch đi
-     nguyên như cũ. Chỉ khi Quản Trị KHOÁ tài khoản · tài khoản chưa được mở · đã đăng xuất ⇒ gỡ máy khỏi máy chủ nhắc lịch
-     (viec 'tat'); mở khoá xong mở app là lịch được gửi lại. (Chủ đặt hạn dùng có ngày ⇒ lịch chỉ giữ tới hết ngày đó.) KHÔNG sửa dòng nào của khối [NL1]:
+  /* ═══ CHẶN NHẮC LỊCH VƯỢT HẠN DÙNG ═══
+     Khối nhắc lịch [NL1] gửi lịch 120 ngày lên máy chủ "nhaclich" (nlDangKy, viec 'dk'). Bản bán chỉ cho máy chủ giữ lịch
+     tới HẾT NGÀY HẠN của tài khoản ⇒ dùng thử xong / hết hạn thì thông báo tự dừng, gia hạn xong mở app là lịch được gửi lại.
+     Hết hạn · bị khoá · đã đăng xuất ⇒ gỡ máy khỏi máy chủ nhắc lịch (viec 'tat'). KHÔNG sửa dòng nào của khối [NL1]:
      chỉ soát đúng 1 loại lệnh gửi (POST 'dk' tới nlDangKy); mọi lệnh khác (tắt, gửi thử, lấy cấu hình) đi thẳng như cũ. */
   var NL_URL='https://asia-southeast1-so-no-cc57a.cloudfunctions.net/nlDangKy', K_NL='qtc_nl_v1';
   var gocFetch=window.fetch;
@@ -5037,40 +5039,41 @@ if(D.readyState === 'loading') D.addEventListener('DOMContentLoaded', khoiDong);
 </script>
 <!-- ===== HẾT PHẦN NHẮC LỊCH ===== -->
 
-<!-- ═════ [QTC19] GÀ NÒI QTC — tài khoản MIỄN PHÍ · app Quản Trị quản lý (khoá · tin từ xa · hộp thư hỗ trợ · báo về) — chỉ thêm, không sửa dòng nào của app ═════ -->
+<!-- ═════ [QTC21] GÀ NÒI QTC — tài khoản TÍNH PHÍ như Gà Nòi QT bản bán · mua gói · gia hạn · khoá · tin từ xa · hộp thư hỗ trợ · báo về (chỉ thêm, không sửa dòng nào của app) ═════ -->
 <script type="module">
 /* ══════════════════════════════════════════════════════════════════════════════════════════
-   GÀ NÒI QTC — CỔNG TÀI KHOẢN MIỄN PHÍ (bản 2026-12-03-QTC20)
-   Cùng khuôn cổng tài khoản của Gà Nòi QT bản bán (GNP12) nhưng KHÔNG THU PHÍ: không dùng thử, không gia hạn, không mã QR.
-   Ghép với app Quản Trị — chung Firebase so-no-cc57a:
-     • Giấy phép   accounts/{uid}/lic/qtc   tài khoản mới TỰ MỞ { active:true, vinhVien:true, mienPhi:true } (Rules VÁ Z13)
-                   · Quản Trị khoá / mở khoá / mở tay · công tắc billing/config.choQtc = false ⇒ tài khoản mới chờ chủ phần mềm mở
-     • Tin từ xa   accounts/{uid}.remote    (msg · reload · logout · hotro)
-     • Hộp thư     hotro/{tid} + tin/{mid}  (khuôn y Sổ Nợ — Rules VÁ Z8)
-     • Báo về      may_app/{uid}__qtc       (bản app · lần mở cuối · máy · Rules VÁ Z13)
+   GÀ NÒI QTC — CỔNG TÀI KHOẢN TÍNH PHÍ (bản 2026-12-03-QTC22) — chép khuôn cổng Gà Nòi QT bản bán (GNP13), đổi sang app qtc.
+   Từ QTC21, Gà Nòi QTC tính phí như mọi app khác (bỏ kiểu tự mở miễn phí của QTC19 · QTC20). Ghép với app Quản Trị — chung Firebase so-no-cc57a:
+     • Giấy phép   accounts/{uid}/lic/qtc          (Quản Trị gia hạn / khoá / vĩnh viễn · dùng thử CHỈ khi chủ bật billing/config.thuQtc —
+                                                    mặc định TẮT · giấy phép miễn phí đời cũ { mienPhi, vinhVien } ⇒ đã ngưng, phải mua gói)
+     • Khoá thử    trialKeys/{hộp thư thật}         (mỗi hộp thư dùng thử 1 lần — Rules VÁ LỖ Z3/Z6/Z7 · chỉ dùng khi bật dùng thử)
+     • Đơn gia hạn renewalRequests/{uid}__qtc       (nội dung CK = email + " qtc")
+     • Giá         billing/info.priceQtc · giá riêng accounts/{uid}.giaRieng.qtc · khuyến mãi billing/info.kmGiaHan (ô trống = CHƯA BÁN)
+     • Tin từ xa   accounts/{uid}.remote            (msg · reload · logout · hotro)
+     • Hộp thư     hotro/{tid} + tin/{mid}          (khuôn y Sổ Nợ — Rules VÁ Z8)
      • Chủ phần mềm: hỏi thẳng máy chủ (Rules isAdmin — kho payments chỉ chủ đọc được) ⇒ mở thẳng, không cần giấy phép
-     • Nhắc lịch   tài khoản bị khoá ⇒ gỡ máy khỏi máy chủ nhắc lịch (khối chặn ở đầu trang)
+     • Nhắc lịch   máy chủ nhaclich chỉ giữ lịch tới hết ngày hạn (xem khối chặn ở đầu trang)
+     • Báo về      may_app/{uid}__qtc               (bản app · lần mở cuối · máy · Rules VÁ Z13)
+     • Bộ nhớ máy riêng tiền tố qtc_ (Gà Nòi QT bản bán cùng tên miền dùng gnp_) — dùng chung có chủ ý: rmt_dev_v1 · nl_v1 · MT_FLOCKS_V1
    Dữ liệu đàn gà, lịch, phiếu cân vẫn nằm trong máy như cũ. Lỗi gì trong khối này cũng không làm hỏng app.
    ══════════════════════════════════════════════════════════════════════════════════════════ */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence,
          onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail,
-         signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword }
+         sendEmailVerification, signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword }
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp, collection, query, where,
          orderBy, limit, getDocs, writeBatch, increment }
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__gnpChay = true;
-const APP = "qtc", TEN = "Gà Nòi QTC", APP_VER = "2026-12-03-QTC20";
+const APP = "qtc", TEN = "Gà Nòi QTC", APP_VER = "2026-12-03-QTC22";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
-const HOT_GOC = "0977823979";
+const HOT_GOC = "0977823979", THANG = [1,3,6,12], KM_GOC = { 12:2 };
 const N = 864e5, H3 = 3*3600e3;
-/* Bộ nhớ máy RIÊNG của QTC (tiền tố qtc_) — Gà Nòi QT bản bán chạy CÙNG tên miền dùng tiền tố gnp_ ⇒ 2 app không đè nhau.
-   Dùng chung có chủ ý: mã máy rmt_dev_v1 (cả hệ app), nhắc lịch nl_v1 và đàn gà MT_FLOCKS_V1 (y như trước giờ). */
-const K = { gp:"qtc_gp_v1", xem:"qtc_xem_v1", ht:"qtc_ht_v1", bill:"qtc_bill_v1", nl:"qtc_nl_v1", bao:"qtc_bao_v1",
+const K = { gp:"qtc_gp_v1", xem:"qtc_xem_v1", nhac:"qtc_nhac_v1", ht:"qtc_ht_v1", xm:"qtc_xm_v1", bill:"qtc_bill_v1", nl:"qtc_nl_v1",
             dev:"rmt_dev_v1", nlApp:"nl_v1", dan:"MT_FLOCKS_V1" };
 const ST = window.GNP_ST;
 
@@ -5082,6 +5085,7 @@ window.GNP = { ver: APP_VER };
 /* ─────────── TIỆN ÍCH ─────────── */
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const tien = n => Math.round(Number(n) || 0).toLocaleString("vi-VN") + "đ";
 const ngayVN = ms => { if(ms == null) return "—"; const d = new Date(ms); return isNaN(d) ? "—" : d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear(); };
 function LS(k, d){ try{ const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; }catch(e){ return d; } }
 function LSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
@@ -5102,7 +5106,8 @@ function hanMs(v){
 function licNho(d){
   if(!d) return null;
   return { active: d.active === false ? false : true, vinhVien: d.vinhVien === true, han: hanMs(d.paidUntil),
-           trial: d.trial === true, sai: d.paidUntil != null && d.paidUntil !== "" && hanMs(d.paidUntil) == null, mien: d.mienPhi === true };
+           trial: d.trial === true, sai: d.paidUntil != null && d.paidUntil !== "" && hanMs(d.paidUntil) == null,
+           mien: d.mienPhi === true && d.vinhVien === true };   /* [QTC21] giấy phép MIỄN PHÍ đời QTC19-20 ⇒ đã ngưng (y tt() Quản Trị 5.6.1) */
 }
 function baoLoi(e, ghi){ try{ if(typeof window.baoLoi === "function") window.baoLoi(e, ghi); }catch(x){} }
 function maMay(){
@@ -5112,8 +5117,9 @@ function maMay(){
          localStorage.setItem(K.dev, JSON.stringify(o)); }
        return o.id; }catch(e){ return ""; }
 }
-/* Danh sách tài khoản từng đăng nhập trên máy này (chung bộ nhớ rmt_dev_v1 với Sổ Nợ · Cân Gà Pro · Gà Nòi QT cùng tên miền)
-   ⇒ app Quản Trị thấy "một máy mở nhiều tài khoản" (radar) và "tài khoản khác từng đăng nhập máy này" (hồ sơ khách). */
+/* MỖI MÁY CHỈ DÙNG THỬ 1 TÀI KHOẢN (công tắc billing/config.thu1May, y Sổ Nợ · Cân Gà Pro): danh sách tài khoản từng đăng nhập
+   trên máy này nằm chung bộ nhớ rmt_dev_v1 với Sổ Nợ (cùng tên miền) ⇒ đổi email ăn dùng thử trên cùng máy là bị chặn. */
+function mayCoTaiKhoanKhac(uid){ try{ const o = JSON.parse(localStorage.getItem(K.dev) || "{}") || {}; return Array.isArray(o.uids) && o.uids.some(x => typeof x === "string" && x && x !== uid); }catch(e){ return false; } }
 function ghiMay(uid){
   try{ maMay(); const o = JSON.parse(localStorage.getItem(K.dev) || "{}") || {};
        let ds = Array.isArray(o.uids) ? o.uids.filter(x => typeof x === "string" && x && x.length <= 128) : [];
@@ -5128,7 +5134,7 @@ let _baoDang = false;
 function baoMay(uid){
   try{
     if(!uid || !G.u || G.u.uid !== uid || G.ad !== false || _baoDang) return;
-    const k = K.bao, cu = LS(k, {}) || {}, dev = maMay(), b = String(APP_VER).slice(0, 60);
+    const k = "qtc_bao_v1", cu = LS(k, {}) || {}, dev = maMay(), b = String(APP_VER).slice(0, 60);
     if(cu.u === uid && cu.b === b && cu.d === dev && (Date.now() - Number(cu.t || 0)) < 6 * 3600000) return;
     let khac = [];
     try{ const o = JSON.parse(localStorage.getItem(K.dev) || "{}") || {};
@@ -5141,6 +5147,13 @@ function baoMay(uid){
 }
 /* app cài ra màn hình hay mở sẵn nhiều ngày — mỗi lần khách quay lại app thì báo (vẫn 6 giờ / lần) ⇒ "mở lần cuối" luôn đúng */
 document.addEventListener("visibilitychange", () => { try{ if(!document.hidden && G.u && G.ad === false) baoMay(G.u.uid); }catch(e){} });
+/* Hộp thư thật — y hopThuThat() của Rules và snHopThuThat() của Sổ Nợ */
+function hopThuThat(e){
+  e = String(e || "").toLowerCase(); const p = e.split("@"); if(p.length !== 2) return "";
+  let ten = p[0].split("+")[0]; const mien = p[1] === "googlemail.com" ? "gmail.com" : p[1];
+  if(mien === "gmail.com") ten = ten.replace(/\./g, "");
+  return ten + "@" + mien;
+}
 const laIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent || "");
 function daCai(){ try{ return (window.matchMedia && (matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches)) || navigator.standalone === true; }catch(e){ return false; } }
 /* Khung CÂN GÀ PRO của app đang mở? (đang cân Bluetooth thì khung tự cộng mã — app bị khoá thì phải đóng khung lại) */
@@ -5155,10 +5168,10 @@ function toast(m, ms){
 }
 
 /* ─────────── TRẠNG THÁI ─────────── */
-const G = { u:null, ln:undefined, lnMC:false, acc:null, bill:null, cfg:null, cong:"",
+const G = { u:null, ln:undefined, lnMC:false, acc:null, bill:null, cfg:null, cong:"", tuNguyen:false,
   huyLic:null, huyAcc:null, henHet:0, henLic:0, skew:null, ver:0, lucGio:0, dangGio:false,
-  dangMo:false, moXong:false, moLy:"", tuMo:0, veK:"", ngoaiTuyen:false, mo:false,
-  dnMode:"in", dx:false, daTaoAcc:false, napBillP:null, authXong:false, mienPhi:false, nlGoi:"", henNL:0,
+  dangThu:false, thuXong:false, thuLy:"", thang:1, donCuoi:"", daBaoCK:false, ngoaiTuyen:false, mo:false,
+  dnMode:"in", dx:false, daTaoAcc:false, napBillP:null, veGH:"", authXong:false, mienPhi:false, nlGoi:"", henNL:0,
   ad:undefined, adXong:false, adP:null, batDau:null };
 /* Chủ phần mềm: máy chủ trả lời (kiemChu) — true / false; undefined = chưa biết (đang hỏi hoặc mất mạng) */
 const laAdmin = () => !!G.u && G.ad === true;
@@ -5168,16 +5181,17 @@ function moTaSt(st){
   if(!st) return "Đang kiểm tra…";
   switch(st.ma){
     case "admin": return "👑 Tài khoản chủ phần mềm — không giới hạn";
-    case "vv":    return "🆓 Miễn phí · không thời hạn";
-    case "thu":
-    case "tra":   return st.con <= 0 ? "📅 Được dùng tới hết hôm nay (" + ngayVN(st.han) + ")" : "📅 Được dùng tới " + ngayVN(st.han) + " (còn " + st.con + " ngày)";
-    case "het":   return "⛔ Hết hạn dùng ngày " + ngayVN(st.han);
+    case "vv":    return "✅ Đang dùng · không thời hạn";
+    case "thu":   return st.con <= 0 ? "🎁 Dùng thử · hết hôm nay (" + ngayVN(st.han) + ")" : "🎁 Dùng thử · còn " + st.con + " ngày (tới " + ngayVN(st.han) + ")";
+    case "tra":   return st.con <= 0 ? "📅 Hết hạn hôm nay (" + ngayVN(st.han) + ")" : "📅 Còn " + st.con + " ngày (tới " + ngayVN(st.han) + ")";
+    case "het":   return "⛔ Đã hết hạn ngày " + ngayVN(st.han);
     case "khoa":  return "🔒 Tài khoản đang bị khoá";
-    case "trong": case "sai": return "⚠️ Chưa được mở đúng cách";
-    default:      return "Chưa mở " + TEN;
+    case "mien":  return "⛔ Bản miễn phí đã ngưng — mua gói để dùng tiếp";
+    case "trong": case "sai": return "⚠️ Chưa được đặt hạn dùng";
+    default:      return "Chưa có gói " + TEN;
   }
 }
-const moTaTK = st => G.mienPhi ? "🆓 Chủ phần mềm đang cho dùng tự do" : moTaSt(st);
+const moTaTK = st => G.mienPhi ? "🆓 Chủ phần mềm đang cho dùng miễn phí" : moTaSt(st);
 function luuGP(){
   if(!G.u) return;
   if(laAdmin()){ LSet(K.gp, { v:1, uid:G.u.uid, email:G.u.email || "", admin:true, l:null, ok:nowEff(), ver:G.ver || 0 }); return; }
@@ -5186,7 +5200,7 @@ function luuGP(){
 }
 const xoaGP = () => LDel(K.gp);
 
-/* ─────────── HOTLINE · CÔNG TẮC (billing/info, billing/config — chung với cả hệ app) ─────────── */
+/* ─────────── GIÁ · TÀI KHOẢN NHẬN TIỀN · CÔNG TẮC (billing/info, billing/config — chung với cả hệ app) ─────────── */
 function napBill(){
   if(G.napBillP) return G.napBillP;
   G.napBillP = (async () => {
@@ -5204,6 +5218,32 @@ function napBill(){
 }
 function hotline(){ const h = String((G.bill && G.bill.hotline) || "").replace(/[^0-9]/g, ""); return /^0[0-9]{8,10}$/.test(h) ? h : HOT_GOC; }
 function hotTxt(){ const h = hotline(); return h.length === 10 ? h.slice(0,4) + " " + h.slice(4,7) + " " + h.slice(7) : h; }
+function ngayThu(){ const n = Math.floor(Number((G.bill || {}).ngayThu)); return n >= 1 && n <= 14 ? n : 14; }
+function km(){
+  const B = G.bill || {}, o = {};
+  if(B.kmGiaHan && typeof B.kmGiaHan === "object" && !Array.isArray(B.kmGiaHan)){
+    for(const k in B.kmGiaHan){ const m = Math.floor(Number(k)), g = Math.floor(Number(B.kmGiaHan[k])); if(m >= 2 && m <= 24 && g >= 1 && g < m) o[m] = g; }
+    return o;
+  }
+  return Object.assign({}, KM_GOC);
+}
+const thangTang = m => km()[Number(m)] || 0;
+const thangTinhTien = m => { m = Number(m) || 1; return Math.max(1, m - thangTang(m)); };
+const giaGiaHan = (u, m) => Math.round((Number(u) || 0) * thangTinhTien(m));
+/* Giá của khách: giá riêng (Quản Trị đặt cho từng khách) → bảng giá chung. Ô trống = CHƯA BÁN (không có mã QR). */
+function donGia(){
+  const g = G.acc && G.acc.giaRieng;
+  const r = (g && typeof g === "object" && !Array.isArray(g)) ? Number(g[APP]) : 0;
+  if(r > 0) return Math.round(r);
+  const v = Number((G.bill || {}).priceQtc);
+  return v > 0 ? Math.round(v) : 0;
+}
+function nganHang(){
+  const B = G.bill || {}, bin = String(B.bin || B.bankBin || ""), acc = String(B.account || B.acc || "");
+  return (bin && acc) ? { bin, acc, ten:String(B.accName || ""), nh:String(B.bankName || "") } : null;
+}
+const qrUrl = (b, tong, noi) => "https://img.vietqr.io/image/" + encodeURIComponent(b.bin) + "-" + encodeURIComponent(b.acc) + "-compact2.png?amount=" + tong
+  + "&addInfo=" + encodeURIComponent(noi) + "&accountName=" + encodeURIComponent(b.ten);
 
 /* ─────────── CỔNG (màn che app) ─────────── */
 const gate = $("#gnp-gate"), gBody = $("#gnp-body");
@@ -5213,7 +5253,7 @@ function moCong(html, ten){
   gate.scrollTop = 0;
   try{ const a = document.activeElement; if(a && a !== document.body && !(a.closest && (a.closest("#gnp-gate") || a.closest("#gnp-mask")))) a.blur(); }catch(e){}
 }
-function dongCong(){ G.cong = ""; G.veK = ""; gate.className = ""; }
+function dongCong(){ G.cong = ""; G.tuNguyen = false; gate.className = ""; }
 const congMo = () => gate.className === "gnp-on";
 const veCho = t => '<p class="gnp-mo">' + esc(t) + "</p>";
 const dongHoTro = () => '<p class="gnp-hint" style="text-align:center">Cần hỗ trợ: <a href="tel:' + hotline() + '">📞 ' + hotTxt() + "</a></p>";
@@ -5247,17 +5287,22 @@ gate.addEventListener("keydown", e => {
   e.stopPropagation();
 });
 
-/* ─────────── HƯỚNG DẪN SỬ DỤNG (tài khoản · miễn phí · dữ liệu) — app quy trình không có trợ lý nên hướng dẫn nằm ở đây ─────────── */
+/* ─────────── HƯỚNG DẪN SỬ DỤNG (tài khoản · mua gói · gia hạn) — app quy trình không có trợ lý nên hướng dẫn nằm ở đây ─────────── */
+/* [QTC21] Dùng thử CHỈ khi chủ phần mềm bật billing/config.thuQtc (mặc định TẮT) — chưa có số liệu máy chủ thì lấy bản lưu máy lần trước */
+function coThu(){ const c = G.cfg || ((LS(K.bill, null) || {}).cfg) || {}; return c.thuQtc === true && c.choThu !== false; }
 function huongDan(mo){
-  return '<details class="gnp-hdan"' + (mo ? " open" : "") + '><summary>❓ Hướng dẫn: tài khoản · miễn phí · mất mạng · dữ liệu · đồng bộ nhiều máy</summary><div class="gnp-hb">'
-    + "<p><b>🆓 Miễn phí:</b> tạo tài khoản (email + mật khẩu) là được mở <b>" + TEN + "</b> ngay, dùng <b>miễn phí, không thời hạn</b>, đủ mọi tính năng (tra lịch 120 ngày, tính liều, nhắc lịch, cân gà). Không dùng thử, không gia hạn, không mất tiền.</p>"
-    + "<p><b>⏳ Chưa được mở · 🔒 Bị khoá:</b> có lúc chủ phần mềm cho tài khoản mới <b>chờ duyệt</b>, hoặc tạm khoá một tài khoản. App sẽ ghi rõ — bấm <b>💬 Nhắn chủ phần mềm</b> hoặc gọi điện. Chủ phần mềm mở xong là app <b>tự vào</b>, không cần bấm gì thêm. Dữ liệu đàn gà, phiếu cân trên máy vẫn còn nguyên.</p>"
-    + "<p><b>📴 Mất mạng:</b> đã đăng nhập thì mất mạng vẫn tra lịch, tính liều, cân gà bình thường. Cứ 7 ngày cần nối mạng 1 lần để app kiểm tra lại tài khoản. Đừng chỉnh lùi ngày giờ điện thoại — app sẽ khoá lại.</p>"
-    + "<p><b>🔔 Thông báo nhắc lịch:</b> báo bình thường khi tài khoản đang dùng được. Tài khoản bị khoá thì thông báo tự dừng; mở khoá xong mở app (có mạng) một lần là lịch được gửi lại cho máy chủ.</p>"
-    + "<p><b>💾 Dữ liệu · ☁️ đồng bộ nhiều máy:</b> đàn gà (cả thứ tự), giá thuốc ở Máy tính liều, giờ báo nhắc lịch, cài đặt Cân Gà và phiếu cân đã bấm <b>Lưu phiếu vào sổ</b> được lưu theo <b>tài khoản</b>: đăng nhập cùng email + mật khẩu trên điện thoại khác là thấy y như nhau; sửa ở máy nào, máy kia đang mở app tự cập nhật sau vài giây (cần mạng — mất mạng vẫn dùng bình thường, có mạng lại tự gửi). 2 máy sửa cùng lúc thì app gộp lại, không mất của máy nào. Xoá phiếu trong Sổ ở máy nào thì máy khác xoá theo; khôi phục phiếu từ tệp sao lưu thì phiếu đang có trên tài khoản vẫn giữ, không bị xoá. Phiếu đang cân dở (chưa Lưu vào Sổ) và bật / tắt thông báo thì mỗi máy riêng. Dòng <b>☁️</b> dưới tiêu đề ĐÀN GÀ ĐÃ LƯU cho biết đã đồng bộ chưa — bấm vào để xem hoặc đồng bộ ngay. Bị khoá hay đăng xuất <b>không mất</b> dữ liệu — mở khoá / đăng nhập lại là thấy y như cũ.</p>"
+  const n = G.bill ? " " + ngayThu() + " ngày" : "";
+  return '<details class="gnp-hdan"' + (mo ? " open" : "") + '><summary>❓ Hướng dẫn: mua gói · gia hạn · mất mạng · dữ liệu · đồng bộ nhiều máy</summary><div class="gnp-hb">'
+    + (coThu() ? "<p><b>🎁 Dùng thử:</b> tài khoản mới tự được dùng thử miễn phí" + n + ", đủ mọi tính năng (tra lịch 120 ngày, tính liều, nhắc lịch, cân gà). Mỗi hộp thư và mỗi điện thoại chỉ dùng thử 1 lần.</p>"
+      : "<p><b>💳 Tính phí:</b> " + TEN + " tính phí theo tháng như các app khác của chủ phần mềm, <b>không có dùng thử miễn phí</b>. Tạo tài khoản → mua gói → chủ phần mềm duyệt xong là app <b>tự mở</b>. Chủ phần mềm chưa đặt giá thì app ghi rõ — nhắn hoặc gọi để được mở gói.</p>")
+    + "<p><b>💳 Mua · gia hạn:</b> bấm <b>TÀI KHOẢN</b> → <b>💳 Gia hạn</b> → chọn 1 / 3 / 6 / 12 tháng → mở app ngân hàng quét mã QR (số tiền và nội dung đã điền sẵn — giữ nguyên nội dung) → bấm <b>✅ Tôi đã chuyển khoản</b>. Chủ phần mềm duyệt xong là app <b>tự mở</b>, không cần bấm gì thêm. Gia hạn sớm thì hạn mới được cộng nối tiếp, không mất ngày nào.</p>"
+    + "<p><b>🆓 Trước đây dùng miễn phí:</b> từ bản QTC21, " + TEN + " tính phí như các app khác — tài khoản từng được mở miễn phí cần mua gói để dùng tiếp. Dữ liệu đàn gà, phiếu cân vẫn còn nguyên.</p>"
+    + "<p><b>📴 Mất mạng:</b> đã kiểm tra hạn dùng thì mất mạng vẫn tra lịch, tính liều, cân gà bình thường. Cứ 7 ngày cần nối mạng 1 lần để app kiểm tra lại. Đừng chỉnh lùi ngày giờ điện thoại — app sẽ khoá lại.</p>"
+    + "<p><b>🔔 Thông báo nhắc lịch:</b> chỉ báo trong thời gian tài khoản còn hạn. Gia hạn xong mở app (có mạng) một lần là lịch được gửi lại cho máy chủ.</p>"
+    + "<p><b>💾 Dữ liệu · ☁️ đồng bộ nhiều máy:</b> đàn gà (cả thứ tự), giá thuốc ở Máy tính liều, giờ báo nhắc lịch, cài đặt Cân Gà và phiếu cân đã bấm <b>Lưu phiếu vào sổ</b> được lưu theo <b>tài khoản</b>: đăng nhập cùng email + mật khẩu trên điện thoại khác là thấy y như nhau; sửa ở máy nào, máy kia đang mở app tự cập nhật sau vài giây (cần mạng — mất mạng vẫn dùng bình thường, có mạng lại tự gửi). 2 máy sửa cùng lúc thì app gộp lại, không mất của máy nào. Xoá phiếu trong Sổ ở máy nào thì máy khác xoá theo; khôi phục phiếu từ tệp sao lưu thì phiếu đang có trên tài khoản vẫn giữ, không bị xoá. Phiếu đang cân dở (chưa Lưu vào Sổ) và bật / tắt thông báo thì mỗi máy riêng. Dòng <b>☁️</b> dưới tiêu đề ĐÀN GÀ ĐÃ LƯU cho biết đã đồng bộ chưa — bấm vào để xem hoặc đồng bộ ngay. Hết hạn hay đăng xuất <b>không mất</b> dữ liệu — gia hạn / đăng nhập lại là thấy y như cũ.</p>"
     + "<p><b>↕ Xếp lại thứ tự đàn:</b> ở mục ĐÀN GÀ ĐÃ LƯU bấm <b>↕ XẾP</b> → giữ nút <b>☰</b> rồi kéo lên / xuống, hoặc bấm <b>▲ ▼</b> → xong bấm <b>✓ XONG</b>. Khung NGÀY MAI LÀM GÌ, phần chọn đàn ở Cân Gà và các máy khác cùng tài khoản đi theo thứ tự mới.</p>"
     + "<p><b>🔑 Mật khẩu:</b> đổi ở nút <b>🔑 Đổi mật khẩu</b> trong thẻ Tài khoản. Quên mật khẩu: ở màn đăng nhập gõ email → bấm <b>Quên mật khẩu</b> → mở thư để đặt lại.</p>"
-    + "<p><b>💬 Cần giúp:</b> bấm <b>💬 Nhắn chủ phần mềm</b> (nhắn được cả lúc bị khoá / chưa được mở), hoặc gọi <a href=\"tel:" + hotline() + "\">📞 " + hotTxt() + "</a>.</p>"
+    + "<p><b>💬 Cần giúp:</b> bấm <b>💬 Nhắn chủ phần mềm</b> (nhắn được cả lúc hết hạn), hoặc gọi <a href=\"tel:" + hotline() + "\">📞 " + hotTxt() + "</a>.</p>"
     + "</div></details>";
 }
 
@@ -5279,7 +5324,7 @@ function hienDangNhap(che){
     + (up ? '<div class="gnp-f"><label for="gnp-pw2">Gõ lại mật khẩu</label><input id="gnp-pw2" type="password" autocomplete="new-password"></div>' : "")
     + '<button type="button" class="gnp-b pri" id="gnp-go" data-gnp="go">' + (up ? "Tạo tài khoản" : "Đăng nhập") + "</button>"
     + (up ? "" : '<button type="button" class="gnp-b nhe" data-gnp="quen">Quên mật khẩu</button>') + "</div>"
-    + '<p class="gnp-hint" style="text-align:center">' + esc(TEN) + ' <b>miễn phí</b>: tạo tài khoản là dùng được ngay, đủ mọi tính năng, không mất tiền.<br>Đã có tài khoản Sổ Nợ, Cân Gà Pro hoặc Gà Nòi QT của cùng chủ phần mềm thì đăng nhập bằng đúng email + mật khẩu đó.</p>'
+    + '<p class="gnp-hint" style="text-align:center">' + (coThu() ? 'Tài khoản mới được <b>dùng thử miễn phí</b>, đủ mọi tính năng, không cần thẻ.' : esc(TEN) + ' <b>tính phí theo tháng</b> như các app khác: tạo tài khoản → mua gói → chủ phần mềm duyệt xong là dùng được.') + '<br>Đã có tài khoản Sổ Nợ, Cân Gà Pro hoặc Gà Nòi QT của cùng chủ phần mềm thì đăng nhập bằng đúng email + mật khẩu đó.</p>'
     + (che ? '<div class="gnp-bao x">' + esc(che) + "</div>" : "") + '<div id="gnp-caiw">' + nutCai() + "</div>" + huongDan(false) + dongHoTro(), "dangnhap");
 }
 async function bamDangNhap(btn){
@@ -5314,85 +5359,126 @@ async function dangXuat(){
 
 /* ─────────── TÀI KHOẢN CHỦ PHẦN MỀM: hỏi thẳng máy chủ ───────────
    Kho payments (sổ doanh thu) chỉ chủ phần mềm đọc được (Rules isAdmin: đúng email chủ + đăng nhập mật khẩu).
-   Đọc thử 1 ô không có thật: chủ ⇒ đọc được (không có gì) · khách ⇒ máy chủ chối · mất mạng ⇒ chưa biết (giữ như lần trước).
-   Cùng ô với Gà Nòi QT bản bán (tên ô KHÔNG được dạng __…__ — Firestore cấm). */
+   Đọc thử 1 ô không có thật: chủ ⇒ đọc được (không có gì) · khách ⇒ máy chủ chối · mất mạng ⇒ chưa biết (giữ như lần trước). */
 function kiemChu(u){
-  return getDoc(doc(db, "payments", "gnp_kiem_chu")).then(() => true, e => (e && e.code === "permission-denied") ? false : null)
+  return getDoc(doc(db, "payments", "gnp_kiem_chu")).then(() => true, e => (e && e.code === "permission-denied") ? false : null)   /* [GNP4] tên ô KHÔNG được dạng __…__ (Firestore cấm ⇒ máy chủ trả invalid-argument ⇒ ai cũng kẹt màn "mạng yếu") */
     .then(v => { if(G.u === u){ if(v !== null) G.ad = v; G.adXong = true; } return v; });
 }
 
-/* ─────────── MỞ MIỄN PHÍ: tài khoản mới tự có giấy phép qtc (không thời hạn) ───────────
-   Rules VÁ Z13 chỉ cho khách tự tạo ĐÚNG khuôn { active:true, vinhVien:true, mienPhi:true, trial:false, trialUsed:false, startedAt }
-   và chỉ khi công tắc billing/config.choQtc chưa ghi rõ false. Đã có giấy phép (kể cả đang khoá) thì khách KHÔNG sửa / xoá được. */
-async function moMienPhi(){
-  if(G.dangMo || G.moXong || !G.u || laAdmin()) return;
-  G.dangMo = true; const u = G.u;
-  moCong(veCho("Đang mở " + TEN + " miễn phí…"), "cho");
-  /* chưa biết có phải chủ phần mềm không ⇒ hỏi máy chủ cho chắc rồi mới mở (chủ phần mềm không cần giấy phép) */
+/* ─────────── DÙNG THỬ: khoá hộp thư rồi tạo giấy phép thử ─────────── */
+async function giuKhoa(){
+  const u = G.u, k = hopThuThat(u.email); if(!k || k.indexOf("/") >= 0) return "loi";
+  const ref = doc(db, "trialKeys", k);
+  try{ await setDoc(ref, { uid:u.uid, at:serverTimestamp() }); return "ok"; }
+  catch(e){
+    if(!e || e.code !== "permission-denied") return "mang";
+    try{ const s = await getDoc(ref); if(s.exists() && (s.data() || {}).uid === u.uid) return "ok"; }
+    catch(e2){ if(!e2 || e2.code !== "permission-denied") return "mang"; }
+    if((G.cfg || {}).thuXacMinh === true && !u.emailVerified) return "xacminh";
+    return "khac";
+  }
+}
+async function moDungThu(){
+  if(G.dangThu || G.thuXong || !G.u || laAdmin()) return;
+  G.dangThu = true; const u = G.u;
+  moCong(veCho(coThu() ? "Đang mở dùng thử miễn phí…" : "Đang kiểm tra tài khoản…"), "cho");
+  /* chưa biết có phải chủ phần mềm không ⇒ hỏi máy chủ cho chắc rồi mới mở dùng thử (chủ phần mềm không ăn suất dùng thử) */
   if(G.ad !== false){ try{ if(G.adP) await G.adP; }catch(e){} if(G.u === u && G.ad !== true && G.ad !== false){ try{ await kiemChu(u); }catch(e){} } }
-  if(G.u !== u){ G.dangMo = false; return; }
-  if(G.ad === true){ G.dangMo = false; return; }
+  if(G.u !== u){ G.dangThu = false; return; }
+  if(G.ad === true){ G.dangThu = false; return; }
   let ly = "";
   try{
     if(G.ad !== false) ly = "mang";
     else{
-      G.napBillP = null;                         /* đọc MỚI công tắc: chủ vừa bật lại cho mở tự do thì bấm "Kiểm tra lại" là mở được liền */
       const coMang = await napBill();
       const c = G.cfg || {};
       if(!coMang && !Object.keys(c).length && navigator.onLine === false) ly = "mang";
-      else if(c.choQtc === false) ly = "cho";
+      else if(c.thuQtc !== true) ly = "khongthu";   /* [QTC21] Gà Nòi QTC: dùng thử CHỈ khi chủ phần mềm bật billing/config.thuQtc (mặc định TẮT) */
+      else if(c.choThu === false) ly = "tatthu";
+      else if(/\+[^@]*@/.test(String(u.email || "")) && c.chanBiDanh !== false) ly = "bidanh";
+      else if(c.thu1May !== false && mayCoTaiKhoanKhac(u.uid)) ly = "may";
       else{
-        G.tuMo = Date.now();
-        try{ await setDoc(doc(db, "accounts", u.uid, "lic", APP), { active:true, vinhVien:true, mienPhi:true, trial:false, trialUsed:false, startedAt:serverTimestamp() }); }
-        catch(e){
-          ly = (e && e.code === "permission-denied") ? "tuchoi" : "mang";
-          if(ly === "tuchoi"){
-            /* máy chủ chối vì giấy phép ĐÃ CÓ (vừa mở ở tab / máy khác, hoặc chủ vừa mở tay) ⇒ không phải lỗi: lấy luôn giấy phép đó */
-            let s2 = null; try{ s2 = await getDoc(doc(db, "accounts", u.uid, "lic", APP)); }catch(x){}
-            if(s2 && s2.exists()){ ly = "co"; if(G.u === u){ G.ln = licNho(s2.data() || {}); G.lnMC = true; luuGP(); } }
-            else baoLoi(e, "Mở " + TEN + " miễn phí bị máy chủ chối");
-          }
+        if(c.motThuMoiHop !== false || c.thuXacMinh === true){ const k = await giuKhoa(); if(k !== "ok") ly = k; }
+        if(!ly){
+          const d0 = new Date(nowEff()); d0.setDate(d0.getDate() + ngayThu()); d0.setHours(23, 59, 0, 0);
+          try{ await setDoc(doc(db, "accounts", u.uid, "lic", APP), { trial:true, trialUsed:true, active:true, paidUntil:d0, startedAt:new Date() }); }
+          catch(e){ ly = (e && e.code === "permission-denied") ? "tuchoi" : "mang"; if(ly === "tuchoi") baoLoi(e, "Mở dùng thử Gà Nòi QTC bị máy chủ chối"); }
         }
       }
     }
   }catch(e){ ly = "mang"; }
-  G.dangMo = false;
+  G.dangThu = false;
   if(G.u !== u) return;
-  if(ly === "co"){ G.moXong = true; G.moLy = ""; return danhGia(); }
-  if(!ly){ G.moXong = true; G.moLy = ""; toast("🆓 Đã mở " + TEN + " — dùng miễn phí, đủ mọi tính năng. Chúc đàn gà khoẻ!", 4500); return; }
-  G.moLy = ly;
-  if(ly === "mang"){ G.moXong = false; return hienCanMang("mo"); }
-  G.moXong = true;
+  if(!ly){ G.thuXong = true; G.thuLy = ""; toast("🎁 Đã mở " + ngayThu() + " ngày dùng thử — chúc đàn gà khoẻ, bán được giá!", 4000); return; }
+  G.thuLy = ly;
+  if(ly === "mang" || ly === "loi"){ G.thuXong = false; return hienCanMang("thu"); }
+  G.thuXong = true;
+  if(ly === "xacminh") return hienXacMinh(true);
   danhGia();
 }
-const LY_MO = {
-  cho:    "Chủ phần mềm đang cho tài khoản mới <b>chờ duyệt</b>. Bấm <b>💬 Nhắn chủ phần mềm</b> (hoặc gọi) để được mở — mở xong app <b>tự vào</b>, không cần bấm gì thêm.",
-  tuchoi: "Máy chủ chưa mở " + TEN + " cho tài khoản này. Nhắn hoặc gọi chủ phần mềm để được mở — mở xong app <b>tự vào</b>."
+const LY_THU = {
+  khongthu: "Gà Nòi QTC <b>không có dùng thử miễn phí</b> — cần mua gói (hoặc nhắn chủ phần mềm). Chủ phần mềm duyệt xong là app <b>tự mở</b>, không cần bấm gì thêm.",
+  tatthu: "Chủ phần mềm đang <b>tạm ngưng dùng thử</b>. Mua gói bên dưới là dùng được ngay sau khi chủ phần mềm duyệt.",
+  bidanh: "Email có dấu <b>+</b> không mở được dùng thử. Mua gói bên dưới, hoặc đăng xuất rồi tạo tài khoản bằng email thường.",
+  khac:   "Hộp thư <b>" + "%e" + "</b> đã dùng thử trước đây (bằng tài khoản khác cùng hộp thư). Mỗi hộp thư chỉ dùng thử 1 lần — mua gói bên dưới để dùng tiếp.",
+  tuchoi: "Máy chủ chưa mở dùng thử cho Gà Nòi QTC. Mua gói bên dưới, hoặc nhắn / gọi chủ phần mềm để được mở.",
+  may:    "Điện thoại này đã có <b>tài khoản khác</b> đăng nhập. Mỗi máy chỉ dùng thử 1 tài khoản — đăng nhập lại tài khoản cũ, hoặc mua gói bên dưới để dùng tài khoản này."
 };
+async function hienXacMinh(tuGui){
+  const u = G.u; if(!u) return;
+  let nho = LS(K.xm, {}); const truoc = Number(nho[u.uid]) || 0;
+  let daGui = false;
+  if(tuGui && !(truoc && Date.now() - truoc < 600000)){
+    try{ const lc = auth.languageCode; auth.languageCode = "vi"; try{ await sendEmailVerification(u); }finally{ auth.languageCode = lc; }
+         nho = {}; nho[u.uid] = Date.now(); LSet(K.xm, nho); daGui = true; }catch(e){}
+  }
+  moCong('<div class="gnp-card"><b>Xác minh email để dùng thử</b><p class="gnp-hint" style="margin:6px 0 0">Chủ phần mềm yêu cầu tài khoản mới phải xác minh email trước khi dùng thử (mỗi hộp thư thật được dùng thử 1 lần).</p></div>'
+    + '<div class="gnp-bao ok">📨 ' + (daGui ? "Vừa gửi" : "Đã gửi") + " thư xác minh tới <b>" + esc(u.email) + "</b>. Mở thư, bấm vào link trong thư, rồi quay lại bấm <b>Tôi đã xác minh</b>. Không thấy thư thì xem cả mục <b>Spam / Thư rác</b>.</div>"
+    + '<button type="button" class="gnp-b pri" data-gnp="daxm">✅ Tôi đã xác minh</button>'
+    + '<button type="button" class="gnp-b" data-gnp="guixm">📨 Gửi lại thư xác minh</button>'
+    + '<button type="button" class="gnp-b" data-gnp="giahan">💳 Mua gói luôn (không cần xác minh)</button>'
+    + nutThoat() + dongHoTro(), "xacminh");
+}
+async function bamDaXacMinh(btn){
+  const u = auth.currentUser; if(!u) return;
+  btn.disabled = true; btn.textContent = "Đang kiểm tra…";
+  try{ await u.reload(); await u.getIdToken(true); }catch(e){}
+  btn.disabled = false; btn.textContent = "✅ Tôi đã xác minh";
+  if(auth.currentUser && auth.currentUser.emailVerified){ G.thuXong = false; G.thuLy = ""; moDungThu(); }
+  else toast("Chưa thấy xác minh — mở thư, bấm link trong thư rồi bấm lại nút này", 4500);
+}
+async function bamGuiLaiXM(){
+  const u = auth.currentUser; if(!u) return;
+  const nho = LS(K.xm, {}); const truoc = Number(nho[u.uid]) || 0;
+  if(truoc && Date.now() - truoc < 60000) return toast("Thư vừa gửi rồi — đợi 1 phút rồi gửi lại nhé");
+  try{ const lc = auth.languageCode; auth.languageCode = "vi"; try{ await sendEmailVerification(u); }finally{ auth.languageCode = lc; }
+       const o = {}; o[u.uid] = Date.now(); LSet(K.xm, o); toast("📨 Đã gửi lại thư xác minh — xem cả mục Spam", 4500); }
+  catch(e){ toast(e && e.code === "auth/too-many-requests" ? "Gửi nhiều lần quá — đợi vài phút rồi thử lại" : "Chưa gửi được — kiểm tra mạng", 4500); }
+}
 
 /* ─────────── CẦN MẠNG ─────────── */
 function hienCanMang(ly){
   if(G.mo) dongCanGa();
   G.mo = false; veTheTK();
-  const t = { dau:"Máy này chưa từng kiểm tra tài khoản " + TEN + ". Lần đầu cần có mạng — sau đó mất mạng vẫn tra lịch, tính liều, cân gà được.",
-              lau:"Đã hơn 7 ngày app chưa kiểm tra được tài khoản. Nối mạng một chút để app kiểm tra, rồi dùng tiếp (kể cả lúc mất mạng).",
+  const t = { dau:"Máy này chưa từng kiểm tra tài khoản Gà Nòi QTC. Lần đầu cần có mạng — sau đó mất mạng vẫn tra lịch, tính liều, cân gà được.",
+              lau:"Đã hơn 7 ngày app chưa kiểm tra được hạn dùng. Nối mạng một chút để app kiểm tra, rồi dùng tiếp (kể cả lúc mất mạng).",
               lui:"Ngày giờ trên máy đang bị chỉnh lùi. Vào Cài đặt điện thoại → Ngày & giờ → bật <b>Tự động</b>, nối mạng rồi bấm Thử lại.",
-              mo:"Chưa mở được " + TEN + " vì mạng yếu / mất mạng. Nối mạng rồi bấm Thử lại." }[ly] || "Cần có mạng để kiểm tra tài khoản.";
+              thu:"Chưa mở được dùng thử vì mạng yếu / mất mạng. Nối mạng rồi bấm Thử lại." }[ly] || "Cần có mạng để kiểm tra tài khoản.";
   moCong('<div class="gnp-bao v">' + t + "</div>"
     + '<button type="button" class="gnp-b pri" data-gnp="thulai">Thử lại</button>' + nutThoat() + dongHoTro(), "canmang");
 }
 
-/* ─────────── XÉT GIẤY PHÉP ⇒ MỞ APP / CHE LẠI ─────────── */
+/* ─────────── XÉT HẠN ⇒ MỞ APP / CHE LẠI ─────────── */
 function danhGia(){
   if(!G.u) return;
   const st = stHienTai(); if(!st) return;
   if(ST.con(st)) return moApp(st);
   if(!G.adXong) return;                                            /* đang hỏi máy chủ có phải chủ phần mềm không */
-  if(G.ln === null && (G.dangMo || !G.moXong)) return;            /* đang mở miễn phí */
+  if(G.ln === null && (G.dangThu || !G.thuXong)) return;          /* đang mở dùng thử */
   khoa(st);
 }
 async function khoa(st){
-  /* Công tắc "Bắt buộc giấy phép" của app Quản Trị đang TẮT (billing/config.enforce = false) ⇒ cả hệ dùng tự do */
+  /* Công tắc "Bắt buộc giấy phép" của app Quản Trị đang TẮT (billing/config.enforce = false) ⇒ cả hệ dùng miễn phí */
   if(G.cfg == null) await napBill();
   if(!G.u || laAdmin()) return;
   if(G.cfg && G.cfg.enforce === false) return moApp(st, true);
@@ -5400,14 +5486,19 @@ async function khoa(st){
   G.mo = false; G.mienPhi = false; clearTimeout(G.henHet);
   if(dangMo) dongCanGa();
   veTheTK(); nlSoat();
-  veKhoa();
+  if(G.cong === "giahan" || G.cong === "xacminh") { if(G.cong === "giahan" && G.veGH !== moTaSt(st)) veGiaHan(); return; }
+  G.tuNguyen = false; hienGiaHan(false);
 }
 function moApp(st, mien){
-  G.mo = true;
+  const truoc = G.mo; G.mo = true;
   G.mienPhi = !!mien && !!st && st.ma !== "admin" && !ST.con(st);
   luuGP();
-  if(congMo()) dongCong();
-  henHet(st); veTheTK(); nlSoat();
+  if(congMo()){
+    if(G.cong === "giahan" && G.tuNguyen){ if(G.veGH !== moTaSt(st)) veGiaHan(); }
+    else dongCong();
+  }
+  if(!truoc) G.daBaoCK = false;
+  henHet(st); veTheTK(); nlSoat(); if(!mien) nhacHan(st);
 }
 function henHet(st){
   clearTimeout(G.henHet);
@@ -5416,25 +5507,87 @@ function henHet(st){
   if(ms > 0 && ms < 2147000000) G.henHet = setTimeout(danhGia, ms);
 }
 function baoDoiHan(truoc){
-  const sau = stHienTai(); if(!truoc || !sau || ST.con(truoc) || !ST.con(sau)) return;
-  if(truoc.ma === "chua"){ if(Date.now() - (G.tuMo || 0) < 60000) return;   /* chính máy này vừa tự mở miễn phí ⇒ đã báo ở moMienPhi */
-    return toast("✅ Chủ phần mềm đã mở " + TEN + " cho bạn — dùng miễn phí, đủ mọi tính năng.", 5000); }
-  toast("✅ " + TEN + " đã được mở lại. Chúc đàn gà khoẻ!", 5000);
+  const sau = stHienTai(); if(!truoc || !sau) return;
+  if(ST.con(truoc) && ST.con(sau) && sau.han && truoc.han && sau.han > truoc.han + N / 2)
+    toast("✅ Đã gia hạn " + TEN + " tới " + ngayVN(sau.han) + ". Cảm ơn bạn!", 5000);
+  else if(!ST.con(truoc) && ST.con(sau) && sau.ma !== "thu") toast("✅ " + TEN + " đã mở" + (sau.han ? " — hạn tới " + ngayVN(sau.han) : "") + ". Cảm ơn bạn!", 5000);
+}
+/* Mỗi ngày nhắc 1 lần khi sắp hết hạn: gói trả tiền còn ≤ 7 ngày, dùng thử còn ≤ 3 ngày. Đang cân gà thì để lần sau (không chen ngang). */
+function nhacHan(st){
+  if(!st || !G.u) return;
+  const sap = (st.ma === "tra" && st.con <= 7) || (st.ma === "thu" && st.con <= 3);
+  if(!sap || congMo() || $("#gnp-mask") || canGaMo()) return;
+  const d = new Date(nowEff()), k = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate() + "|" + G.u.uid;
+  if(LS(K.nhac, "") === k) return;
+  LSet(K.nhac, k);
+  moMask("<h4>⏰ " + (st.ma === "thu" ? "Sắp hết dùng thử" : "Sắp hết hạn") + "</h4><p>" + esc(moTaSt(st)) + ". Gia hạn sớm thì hạn mới được <b>cộng nối tiếp</b>, không mất ngày nào.</p>"
+    + '<button type="button" class="gnp-b pri" data-gnp="giahan">💳 Gia hạn ngay</button><button type="button" class="gnp-b" data-gnp="dongmask">Để sau</button>', "nhac");
 }
 
-/* ─────────── MÀN CHE KHI CHƯA ĐƯỢC DÙNG (bị khoá · chờ mở · hết hạn chủ đặt) — KHÔNG có thu tiền ─────────── */
-function kv(nhan, gt){ return '<div class="gnp-kv"><span>' + nhan + "</span><b>" + esc(gt) + "</b></div>"; }
-function veKhoa(){
+/* ─────────── MÀN GIA HẠN (cũng là màn khoá khi hết hạn) ─────────── */
+function hienGiaHan(tuNguyen){
+  G.tuNguyen = !!tuNguyen; G.cong = "giahan";
+  veGiaHan();
+  napBill().then(() => { if(G.cong === "giahan") veGiaHan(); });
+}
+function kv(nhan, gt, chep){
+  return '<div class="gnp-kv"><span>' + nhan + "</span><b>" + esc(gt) + (chep != null ? '<button type="button" class="gnp-cp" data-gnp="chep" data-v="' + esc(chep) + '">Chép</button>' : "") + "</b></div>";
+}
+function kmHtml(unit, m){
+  const b = thangTang(m); if(b <= 0 || !(unit > 0)) return "";
+  const full = unit * m, tra = giaGiaHan(unit, m);
+  return '<div class="gnp-km">🎁 Gói ' + m + " tháng: tặng " + b + " tháng — chỉ trả tiền " + thangTinhTien(m) + " tháng · tiết kiệm " + tien(full - tra) + " <s>" + tien(full) + "</s></div>";
+}
+function veGiaHan(){
   const u = G.u; if(!u) return;
-  const st = stHienTai() || { ma:"chua" };
+  const st = stHienTai() || { ma:"chua" }, con = ST.con(st);
+  G.veGH = moTaSt(stHienTai());
   let h = '<div class="gnp-card">' + kv("Tài khoản", u.email || "") + kv("Tình trạng", moTaSt(st)) + "</div>";
-  if(st.ma === "khoa") h += '<div class="gnp-bao x">Chủ phần mềm đang <b>khoá</b> tài khoản ' + esc(TEN) + ' này. Dữ liệu đàn gà, phiếu cân trên máy vẫn còn nguyên. Nhắn hoặc gọi chủ phần mềm để được mở lại — mở xong app <b>tự vào</b>.</div>';
-  else if(st.ma === "het") h += '<div class="gnp-bao x">Chủ phần mềm đặt hạn dùng cho tài khoản này tới <b>' + esc(ngayVN(st.han)) + '</b> và hạn đã qua. <b>Dữ liệu đàn gà, phiếu cân trên máy vẫn còn nguyên</b> — nhắn chủ phần mềm để được mở lại (miễn phí).</div>';
-  else if(st.ma === "trong" || st.ma === "sai") h += '<div class="gnp-bao v">Tài khoản chưa được mở đúng cách. Nhắn hoặc gọi chủ phần mềm để được mở lại.</div>';
-  else h += '<div class="gnp-bao v">' + (LY_MO[G.moLy] || LY_MO.tuchoi) + "</div>";
-  h += nutLienHe() + '<button type="button" class="gnp-b" data-gnp="kiemtra">🔄 Kiểm tra lại</button>' + nutThoat() + huongDan(false);
-  if(G.cong === "khoa" && congMo() && G.veK === h) return;   /* y hệt màn đang hiện ⇒ khỏi vẽ lại (giữ chỗ cuộn, mục hướng dẫn đang mở) */
-  G.veK = h; moCong(h, "khoa");
+  if(G.ln === null && G.thuLy && LY_THU[G.thuLy]) h += '<div class="gnp-bao v">' + LY_THU[G.thuLy].replace("%e", esc(hopThuThat(u.email))) + "</div>";
+  if(st.ma === "khoa"){
+    h += '<div class="gnp-bao x">Chủ phần mềm đang <b>khoá</b> tài khoản Gà Nòi QTC này. Dữ liệu đàn gà, phiếu cân trên máy vẫn còn nguyên. Nhắn hoặc gọi chủ phần mềm để được mở lại.</div>'
+      + nutLienHe() + '<button type="button" class="gnp-b" data-gnp="kiemtra">🔄 Kiểm tra lại</button>' + nutThoat();
+    moCong(h, "giahan"); return;
+  }
+  if(st.ma === "het") h += '<div class="gnp-bao x">Hết hạn rồi nên app tạm khoá. <b>Dữ liệu đàn gà, phiếu cân trên máy vẫn còn nguyên</b> — gia hạn xong là dùng tiếp.</div>';
+  else if(st.ma === "trong" || st.ma === "sai") h += '<div class="gnp-bao v">Tài khoản chưa được đặt hạn dùng. Gia hạn bên dưới, hoặc nhắn chủ phần mềm.</div>';
+  else if(st.ma === "mien") h += '<div class="gnp-bao x">Gà Nòi QTC nay <b>tính phí</b> như các app khác — bản miễn phí trước đây đã ngưng. <b>Dữ liệu đàn gà, phiếu cân trên máy vẫn còn nguyên</b> — mua gói bên dưới là dùng tiếp.</div>';   /* [QTC21] */
+  const unit = donGia(), b = nganHang(), m = THANG.indexOf(G.thang) >= 0 ? G.thang : 1, tong = giaGiaHan(unit, m), noi = "SEVQR " + (u.email || "") + " " + APP;   /* [GNP5] VietinBank chỉ báo cho SePay khi nội dung CK bắt đầu bằng SEVQR (đơn vẫn lưu noiDung cũ) */
+  h += '<div class="gnp-card"><b>' + (st.ma === "chua" || st.ma === "trong" || st.ma === "sai" || st.ma === "mien" ? "Mua gói Gà Nòi QTC" : "Gia hạn Gà Nòi QTC") + "</b>"
+    + '<div class="gnp-thang">' + THANG.map(x => '<button type="button" data-gnp="thang" data-m="' + x + '" class="' + (x === m ? "gnp-chon" : "") + '">' + x + " tháng" + (thangTang(x) > 0 ? " 🎁" : "") + "</button>").join("") + "</div>";
+  if(!(unit > 0)) h += '<div class="gnp-bao v">Chủ phần mềm chưa đặt giá Gà Nòi QTC. Nhắn tin hoặc gọi <b>' + hotTxt() + "</b> để được mở gói.</div></div>";
+  else if(!b) h += '<div class="gnp-bao v">Chủ phần mềm chưa khai số tài khoản nhận tiền. Nhắn tin hoặc gọi <b>' + hotTxt() + "</b>.</div></div>";
+  else{
+    h += '<div class="gnp-tong">Tổng: <b>' + tien(tong) + "</b> <small>(" + tien(unit) + "/tháng)</small></div>" + kmHtml(unit, m)
+      + '<div class="gnp-qr"><img alt="Mã QR chuyển khoản" src="' + esc(qrUrl(b, tong, noi)) + '" onerror="this.style.display=\'none\'"><div class="gnp-hint">Mở app ngân hàng → Quét mã QR — số tiền và nội dung đã điền sẵn</div></div>'
+      + kv("🏦 Ngân hàng", b.nh || b.bin) + kv("🔢 Số TK", b.acc, b.acc) + kv("👤 Chủ TK", b.ten) + kv("💰 Số tiền", tien(tong), String(tong)) + kv("📝 Nội dung", noi, noi)
+      + '<div class="gnp-bao v" style="margin-bottom:0">⚠️ Giữ <b>nguyên nội dung</b> khi chuyển khoản để chủ phần mềm mở đúng tài khoản. Chuyển xong bấm nút xanh.</div>'
+      + '<button type="button" class="gnp-b ok" data-gnp="dack">✅ Tôi đã chuyển khoản</button></div>';
+  }
+  if(G.daBaoCK) h += '<div class="gnp-bao ok">⏳ Đã báo chủ phần mềm. App <b>tự mở</b> khi được duyệt (thường vài phút) — không cần bấm gì thêm.</div>';
+  h += con ? '<button type="button" class="gnp-b" data-gnp="dong">← Quay lại app</button>' : '<button type="button" class="gnp-b" data-gnp="kiemtra">🔄 Kiểm tra lại</button>';
+  h += nutLienHe() + nutThoat();
+  moCong(h, "giahan");
+  if(unit > 0 && b && !laAdmin()) ghiDon(false);
+}
+/* Đơn gia hạn: ghi khi mã QR hiện ra (máy chủ SePay / app Quản Trị khớp tiền về với đơn chờ), thêm cờ ck khi khách bấm "Đã chuyển" */
+async function ghiDon(daCK){
+  const u = G.u; if(!u || laAdmin()) return;
+  const unit = donGia(), m = THANG.indexOf(G.thang) >= 0 ? G.thang : 1, tong = giaGiaHan(unit, m);
+  if(!(tong > 0)){ if(daCK) toast("Chưa có giá gói — gọi " + hotTxt()); return; }
+  const khoa = m + "|" + tong;
+  if(!daCK && khoa === G.donCuoi) return;
+  const d = { uid:u.uid, app:APP, email:u.email || "", months:m, amount:tong, noiDung:(u.email || "") + " " + APP,
+              requestedAt:serverTimestamp(), status:"pending", handledAt:null };
+  if(daCK) d.ck = { luc:serverTimestamp(), thang:m, tien:tong };
+  if(!daCK) G.donCuoi = khoa;
+  try{
+    await setDoc(doc(db, "renewalRequests", u.uid + "__" + APP), d, { merge:true });
+    if(daCK){ G.daBaoCK = true; toast("✅ Đã báo chủ phần mềm: bạn đã chuyển " + tien(tong) + ". App tự mở khi được duyệt.", 5000); if(G.cong === "giahan") veGiaHan(); }
+  }catch(e){
+    if(!daCK) G.donCuoi = "";
+    if(daCK) toast("❌ Chưa gửi được — kiểm tra mạng rồi bấm lại", 4500);
+  }
 }
 async function kiemTraLai(btn){
   if(btn){ btn.disabled = true; btn.textContent = "Đang kiểm tra…"; }
@@ -5444,8 +5597,7 @@ async function kiemTraLai(btn){
     G.ln = s.exists() ? licNho(s.data() || {}) : null; G.lnMC = true; luuGP();
     const sau = stHienTai();
     if(ST.con(sau)){ baoDoiHan(truoc); danhGia(); return; }
-    if(G.ln === null && !G.dangMo){ G.moXong = false; G.moLy = ""; return moMienPhi(); }   /* chưa có giấy phép (vd chủ vừa bật lại cho mở tự do) ⇒ thử mở lại */
-    toast("Chủ phần mềm chưa mở — mở xong app tự vào, không cần bấm", 4500);
+    toast(G.daBaoCK ? "Chủ phần mềm chưa duyệt — duyệt xong app tự mở, không cần bấm" : "Chưa thấy gia hạn trên máy chủ", 4500);
     danhGia();
   }catch(e){ toast("Cần có mạng để kiểm tra", 4000); }
   finally{ if(btn && btn.isConnected){ btn.disabled = false; btn.textContent = "🔄 Kiểm tra lại"; } }
@@ -5464,8 +5616,8 @@ function ngheLic(){
     coMC = true; clearTimeout(G.henLic);
     const truoc = stHienTai();
     G.ngoaiTuyen = false; G.lnMC = true;
-    if(!s.exists()){ G.ln = null; luuGP(); if(!G.moXong) moMienPhi(); else danhGia(); return; }
-    G.ln = licNho(s.data() || {}); G.moLy = "";
+    if(!s.exists()){ G.ln = null; luuGP(); if(!G.thuXong) moDungThu(); else danhGia(); return; }
+    G.ln = licNho(s.data() || {}); G.thuLy = "";
     luuGP(); danhGia(); baoDoiHan(truoc);
   }, e => { if(G.u === u && !coMC) khongCoMang(); });
 }
@@ -5477,7 +5629,7 @@ function khongCoMang(){
     const ver = Number(gp.ver) || 0;
     if(Date.now() < ver - 2 * 3600e3) return hienCanMang("lui");
     if(nowEff() - (Number(gp.ok) || 0) > 7 * N) return hienCanMang("lau");
-    G.ln = gp.l || null; G.moXong = true; G.adXong = true;
+    G.ln = gp.l || null; G.thuXong = true; G.adXong = true;
     return danhGia();
   }
   hienCanMang("dau");
@@ -5488,6 +5640,7 @@ function ngheAcc(){
     if(G.u !== u || s.metadata.fromCache || s.metadata.hasPendingWrites) return;
     if(!s.exists()){ G.acc = {}; taoAcc(); } else G.acc = s.data() || {};
     xuLyTuXa();
+    if(G.cong === "giahan") veGiaHan();
     veTheTK();
   }, e => {});
 }
@@ -5499,7 +5652,7 @@ async function taoAcc(){
   try{ await setDoc(doc(db, "accounts", u.uid), { email:u.email || "", createdAt:serverTimestamp() }); }catch(e){}
 }
 
-/* ─────────── GIỜ MÁY: lấy giờ thật từ máy chủ trang (chống vặn lùi giờ để tránh lần kiểm tra 7 ngày) ─────────── */
+/* ─────────── GIỜ MÁY: lấy giờ thật từ máy chủ trang (chống vặn lùi giờ để dùng tiếp khi hết hạn) ─────────── */
 async function kiemGio(){
   if(G.dangGio || !/^https?:$/.test(location.protocol)) return;
   G.dangGio = true;
@@ -5517,9 +5670,9 @@ async function kiemGio(){
   finally{ G.dangGio = false; }
 }
 
-/* ─────────── THÔNG BÁO NHẮC LỊCH ĐI THEO TÀI KHOẢN ───────────
+/* ─────────── THÔNG BÁO NHẮC LỊCH ĐI THEO HẠN DÙNG ───────────
    Khối chặn ở đầu trang hỏi window.__gnpQuyenNL() trước mỗi lần khối nhắc lịch [NL1] gửi lịch lên máy chủ.
-   Tài khoản đổi (bị khoá · mở khoá · đăng xuất) mà máy đang bật nhắc lịch ⇒ nhờ [NL1] gửi lại 1 lần (dongBo ép). */
+   Hạn dùng đổi (gia hạn · hết hạn · khoá · vĩnh viễn · đăng xuất) mà máy đang bật nhắc lịch ⇒ nhờ [NL1] gửi lại 1 lần (dongBo ép). */
 window.__gnpQuyenNL = function(){
   try{
     if(!G.authXong) return { ma:"cho" };
@@ -5529,7 +5682,7 @@ window.__gnpQuyenNL = function(){
     const st = stHienTai(); if(!st) return { ma:"cho" };
     if(ST.con(st)) return ST.quyenTuSt(st);
     if(!G.adXong) return { ma:"cho" };
-    if(G.ln === null && (G.dangMo || !G.moXong)) return { ma:"cho" };
+    if(G.ln === null && (G.dangThu || !G.thuXong)) return { ma:"cho" };
     if(G.cfg == null) return { ma:"cho" };
     return { ma:"tat" };
   }catch(e){ return { ma:"cho" }; }
@@ -5563,7 +5716,7 @@ function xuLyTuXa(){
     const r = (G.acc && G.acc.remote) || {}, xem = docXem();
     if(r.logout && r.logout.id && r.logout.at) dangXuatNeuCu(r.logout);
     if(r.reload && r.reload.id && xem.rl !== r.reload.id){
-      thanh("rl", "✨ Có bản mới của " + TEN + " — bấm Cập nhật (đàn gà, phiếu cân vẫn giữ nguyên)", "Cập nhật ngay", () => {
+      thanh("rl", "✨ Có bản mới của Gà Nòi QTC — bấm Cập nhật (đàn gà, phiếu cân vẫn giữ nguyên)", "Cập nhật ngay", () => {
         const v = docXem(); v.rl = r.reload.id; ghiXem(v); capNhatApp(); }, false);
       return;
     }
@@ -5685,7 +5838,7 @@ function veMoiHT(giu){
   const b = $("#gnp-htb"), f = $("#gnp-htf"); if(!b || !f) return;
   HT.tid = ""; if(HT.huy){ try{ HT.huy(); }catch(x){} HT.huy = null; }
   b.innerHTML = (HT.loi ? '<div class="gnp-bao x">' + esc(HT.loi) + "</div>" : "")
-    + '<p class="gnp-hint" style="margin-top:0">Viết rõ bạn cần gì (vd: <i>"xin mở tài khoản ' + esc(TEN) + '"</i>, <i>"không nhận được thông báo nhắc lịch"</i>). App tự gửi kèm số bản và tình trạng tài khoản — <b>không gửi</b> đàn gà hay phiếu cân.</p>';
+    + '<p class="gnp-hint" style="margin-top:0">Viết rõ bạn cần gì (vd: <i>"đã chuyển khoản gia hạn mà app chưa mở"</i>, <i>"không nhận được thông báo nhắc lịch"</i>). App tự gửi kèm số bản và tình trạng tài khoản — <b>không gửi</b> đàn gà hay phiếu cân.</p>';
   f.innerHTML = '<div class="gnp-f"><textarea id="gnp-noi" rows="4" maxlength="1500" placeholder="Bạn cần hỏi gì?"></textarea></div>'
     + '<button type="button" class="gnp-b pri" data-gnp="htgui">📨 Gửi cho chủ phần mềm</button>'
     + (HT.ds.length ? '<button type="button" class="gnp-b" data-gnp="htds">← Các tin đã gửi</button>' : "") + '<a class="gnp-b" href="tel:' + hotline() + '">📞 Gọi ' + hotTxt() + "</a>";
@@ -5729,7 +5882,7 @@ async function guiHT(btn){
     if(!tid){
       const tRef = doc(collection(db, "hotro")); id = tRef.id;
       bt.set(tRef, { uid:u.uid, tu:u.uid, email:String(u.email || "").slice(0, 120), ten:String(u.email || "").split("@")[0].slice(0, 80),
-        tieuDe:("[" + TEN + "] " + noi.replace(/\s+/g, " ")).slice(0, 120), tt:"mo", moiKhach:true, moiQT:false,
+        tieuDe:("[Gà Nòi QTC] " + noi.replace(/\s+/g, " ")).slice(0, 120), tt:"mo", moiKhach:true, moiQT:false,
         cap:serverTimestamp(), tao:serverTimestamp(), n:1, build:APP_VER });
       bt.set(doc(collection(db, "hotro", id, "tin")), tin);
     }else{
@@ -5739,7 +5892,7 @@ async function guiHT(btn){
     await bt.commit();
     HT.dang = false; if(ta) ta.value = "";
     if(!tid){
-      HT.ds.unshift({ id, tieuDe:("[" + TEN + "] " + noi).slice(0, 120), tt:"mo", moiQT:false, cap:Date.now(), n:1 });
+      HT.ds.unshift({ id, tieuDe:("[Gà Nòi QTC] " + noi).slice(0, 120), tt:"mo", moiQT:false, cap:Date.now(), n:1 });
       HT.bao = "✅ Đã gửi — chủ phần mềm trả lời ở ngay đây, app sẽ báo khi có trả lời.";
       moCuoc(id);
     }else{ const t = HT.ds.find(x => x.id === tid); if(t){ t.tt = "mo"; t.moiQT = false; } if(btn){ btn.disabled = false; btn.textContent = "📨 Gửi"; } }
@@ -5760,10 +5913,11 @@ function chenThanhTK(){
 }
 function htmlTK(){
   const u = G.u; if(!u) return "";
-  const st = stHienTai();
-  return '<div class="gnp-hd"><b>👤 Tài khoản ' + esc(TEN) + (coTraLoi() ? ' <span class="gnp-cham">● có trả lời</span>' : "") + '</b><button type="button" class="gnp-xb" data-gnp="dongmask" aria-label="Đóng">✕</button></div>'
-    + '<div class="gnp-card" style="margin-top:0">' + kv("Email", u.email || "") + kv("Tình trạng", moTaTK(st)) + "</div>"
-    + (G.ngoaiTuyen ? '<div class="gnp-bao v">Đang mất mạng — tình trạng tài khoản lấy theo lần kiểm tra trước.</div>' : "")
+  const st = stHienTai(), ad = st && st.ma === "admin";
+  return '<div class="gnp-hd"><b>👤 Tài khoản Gà Nòi QTC' + (coTraLoi() ? ' <span class="gnp-cham">● có trả lời</span>' : "") + '</b><button type="button" class="gnp-xb" data-gnp="dongmask" aria-label="Đóng">✕</button></div>'
+    + '<div class="gnp-card" style="margin-top:0">' + kv("Email", u.email || "") + kv("Hạn dùng", moTaTK(st)) + "</div>"
+    + (G.ngoaiTuyen ? '<div class="gnp-bao v">Đang mất mạng — hạn dùng lấy theo lần kiểm tra trước.</div>' : "")
+    + (ad ? "" : '<button type="button" class="gnp-b pri" data-gnp="giahan">💳 Gia hạn · mua gói</button>')
     + '<button type="button" class="gnp-b" data-gnp="hotro">💬 Nhắn chủ phần mềm' + (coTraLoi() ? " · có trả lời mới" : "") + "</button>"
     + '<div class="gnp-2"><button type="button" class="gnp-b" data-gnp="doimk">🔑 Đổi mật khẩu</button><button type="button" class="gnp-b" data-gnp="thoat">Đăng xuất</button></div>'
     + (window.__gnpCai && !daCai() ? '<button type="button" class="gnp-b" data-gnp="cai">📲 Cài app vào màn hình chính</button>' : "")
@@ -5779,7 +5933,7 @@ function veTheTK(){
       if(!u){ el.hidden = true; el.innerHTML = ""; }
       else{
         const st = stHienTai();
-        const sap = !G.mienPhi && !!st && ((st.ma === "tra" || st.ma === "thu") && st.con <= 3);
+        const sap = !G.mienPhi && !!st && ((st.ma === "tra" && st.con <= 7) || (st.ma === "thu" && st.con <= 3));
         el.className = (sap || G.ngoaiTuyen) ? "sap" : "";
         el.innerHTML = '<div class="t"><b>👤 ' + esc(u.email || "") + "</b><span>" + esc(moTaTK(st)) + (G.ngoaiTuyen ? " · đang mất mạng" : "")
           + (coTraLoi() ? " · 💬 có trả lời" : "") + "</span></div>" + '<button type="button" data-gnp="taikhoan">TÀI KHOẢN</button>';
@@ -5809,12 +5963,19 @@ document.addEventListener("click", e => {
   if(a === "quen") return bamQuenMK();
   if(a === "thoat"){ if(confirm("Đăng xuất khỏi tài khoản " + (G.u ? G.u.email : "") + "?\n\nDữ liệu đàn gà, phiếu cân vẫn nằm trên máy này.")){ dongMask(); dangXuat(); } return; }
   if(a === "taikhoan"){ if(G.u) moMask(htmlTK(), "tk"); return; }
+  if(a === "giahan"){ dongMask(); return hienGiaHan(ST.con(stHienTai())); }
+  if(a === "dong"){ if(ST.con(stHienTai())){ G.tuNguyen = false; dongCong(); } else danhGia(); return; }
+  if(a === "thang"){ G.thang = Number(b.getAttribute("data-m")) || 1; return veGiaHan(); }
+  if(a === "dack") return ghiDon(true);
   if(a === "kiemtra") return kiemTraLai(b);
+  if(a === "chep"){ const v = b.getAttribute("data-v") || ""; try{ navigator.clipboard.writeText(v).then(() => toast("Đã chép: " + v), () => toast(v)); }catch(x){ toast(v); } return; }
   if(a === "hotro") return moHopThu();
   if(a === "dongmask") return dongMask();
   if(a === "daxemtin"){ const v = docXem(); v.msg = b.getAttribute("data-id"); ghiXem(v); return dongMask(); }
   if(a === "doimk") return moDoiMK();
   if(a === "luumk") return luuMK(b);
+  if(a === "daxm") return bamDaXacMinh(b);
+  if(a === "guixm") return bamGuiLaiXM();
   if(a === "thulai"){ try{ location.reload(); }catch(x){} return; }
   if(a === "cai"){ const p = window.__gnpCai; if(!p) return; try{ p.prompt(); p.userChoice.then(() => { window.__gnpCai = null; veTheTK(); veNutCai(); }, () => {}); }catch(x){ window.__gnpCai = null; veTheTK(); veNutCai(); } return; }
   if(a === "mocuoc") return moCuoc(b.getAttribute("data-id"));
@@ -5838,8 +5999,8 @@ chenThanhTK();
 onAuthStateChanged(auth, u => {
   dungNghe();
   G.authXong = true;
-  G.ln = undefined; G.lnMC = false; G.acc = null; G.moXong = false; G.moLy = ""; G.dangMo = false;
-  G.daTaoAcc = false; G.dx = false; G.ngoaiTuyen = false; G.mienPhi = false; G.nlGoi = "";
+  G.ln = undefined; G.lnMC = false; G.acc = null; G.thuXong = false; G.thuLy = ""; G.dangThu = false; G.daBaoCK = false;
+  G.donCuoi = ""; G.daTaoAcc = false; G.dx = false; G.ngoaiTuyen = false; G.mienPhi = false; G.nlGoi = "";
   G.ad = undefined; G.adXong = false; G.adP = null; G.batDau = null;
   if(!u){
     if(G.mo) dongCanGa();
@@ -5857,7 +6018,7 @@ onAuthStateChanged(auth, u => {
   G.adP = kiemChu(u).then(v => {
     if(G.u !== u) return v;
     if(G.ad === true){ dungNghe(); G.ln = undefined; luuGP(); moApp({ ma:"admin" }, true); return v; }
-    if(G.ad === false){ ghiMay(u.uid); baoMay(u.uid); if(chuCu) xoaGP(); }   /* chỉ ghi máy cho tài khoản KHÁCH */
+    if(G.ad === false){ ghiMay(u.uid); baoMay(u.uid); if(chuCu) xoaGP(); }   /* chỉ ghi máy cho tài khoản KHÁCH (chủ phần mềm mở máy khách để hỗ trợ không làm khách mất dùng thử) */
     batDau(u);
     danhGia();
     return v;
@@ -5876,7 +6037,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-const APP_ID = "qtc", APP_VERSION = "2026-12-03-QTC20";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+const APP_ID = "qtc", APP_VERSION = "2026-12-03-QTC22";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -5934,7 +6095,7 @@ if (!window.__ERR_LOG__) {
   window.baoLoi = (err, ghiChu) => send("manual", { message: (ghiChu ? ghiChu + ": " : "") + ((err && err.message) || String(err)), stack: err && err.stack });
 }
 </script>
-<!-- ===== HẾT PHẦN TÀI KHOẢN GÀ NÒI QTC MIỄN PHÍ [QTC19] ===== -->
+<!-- ===== HẾT PHẦN TÀI KHOẢN GÀ NÒI QTC TÍNH PHÍ [QTC21] ===== -->
 
 <!-- ═════ [DB1] ĐỒNG BỘ NHIỀU MÁY THEO TÀI KHOẢN + [XEP1] XẾP LẠI VỊ TRÍ ĐÀN GÀ (PHẦN THÊM — không sửa dòng nào của app, máy tính liều, Cân Gà, nhắc lịch, cổng tài khoản)
      • Đồng bộ: đàn gà (cả thứ tự) · giá thuốc + số ngày + bật/tắt tính tiền của Máy tính liều · giờ báo nhắc lịch · cài đặt Cân Gà · phiếu cân đã Lưu vào Sổ.
@@ -7116,10 +7277,10 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, doc, setDoc, writeBatch, onSnapshot, serverTimestamp, increment, Bytes } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 (function(){
 "use strict";
-const GT = { app:"qtc", fbTen:"[DEFAULT]", buildMac:"2026-12-03-QTC20", ver:"GTT1" };
+const GT = { app:"qtc", fbTen:"[DEFAULT]", buildMac:"2026-12-03-QTC22", ver:"GTT2" };
 if (window.__GTT__) return;
 const API = window.__GTT__ = { ver: GT.ver, app: GT.app };
-const PROJ = "so-no-cc57a", BAM_CHU = "1w7wfcdfzaq";   /* mã băm email chủ phần mềm (không ghi tài khoản chủ) */
+const PROJ = "so-no-cc57a";
 /* trang dành cho KHÁCH CỦA SHOP / tài xế (xem nợ, hoá đơn, link chuyến) ⇒ không ghi gì */
 try { const q = new URLSearchParams(location.search); if (q.get("view") || q.get("ct") || q.get("vt")) { API.boQua = "trang khách"; return; } } catch (e) {}
 
@@ -7129,14 +7290,6 @@ const NHAN = 'button,a,[onclick],[data-act],[role="button"],select,input,textare
 const p2 = n => (n < 10 ? "0" : "") + n;
 const gio = d => p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds());
 const cat = (s, n) => String(s == null ? "" : s).slice(0, n);
-function cyrb53(str){
-  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
-  for (let i = 0, ch; i < str.length; i++) { ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507); h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507); h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
-}
-const laChu = e => { try { return cyrb53(String(e || "").trim().toLowerCase()) === BAM_CHU; } catch (x) { return false; } };
 function maNgau(n){ const a = "abcdefghijklmnopqrstuvwxyz0123456789"; let s = ""; try { const r = new Uint8Array(n); crypto.getRandomValues(r); for (let i = 0; i < n; i++) s += a[r[i] % 36]; } catch (e) { for (let i = 0; i < n; i++) s += a[Math.floor(Math.random() * 36)]; } return s; }
 const PHIEN = maNgau(10);
 function vungChe(el){   /* phần tử NGOÀI CÙNG thuộc vùng che chứa el (hoặc chính el) */
@@ -7283,7 +7436,7 @@ function guiBu(){
 /* ═════════════════════ TẦNG 3 — GHI MÀN HÌNH (chỉ khi Quản Trị bật) ═════════════════════ */
 const SVG_NS = "http://www.w3.org/2000/svg";
 const GH = {
-  dang: false, che: false, live: false, docA: null, docB: null, huy: [], henDen: 0,
+  dang: false, che: false, live: false, docA: null, docB: null, coA: false, coB: false, huy: [], henDen: 0,
   ma: "", t0: 0, n: 0, sz: 0, evs: [], evLen: 0, henGui: 0, chuoi: Promise.resolve(), treo: 0, loi: 0, tuChoi: false, choLai: false,
   q: [], henXL: 0, nid: 1, ID: new WeakMap(), giaTri: new WeakMap(), quetHen: 0, cuon: new Map(), cuonHen: new Map(),
   henTong: 0, henQuet: 0, henDo: 0, demNode: 0, quaTai: 0, tgXL: 0, cuonDau: null, canToan: false, mo: null, nghe: []
@@ -7560,6 +7713,7 @@ function dungGhi(lyDo){
 function denMs(v){ try { if (!v) return 0; if (typeof v.toMillis === "function") return v.toMillis(); if (typeof v === "number") return v; if (v.seconds) return v.seconds * 1000; } catch (e) {} return 0; }
 function xetGhi(){
   try {
+    if (!GH.coA || !GH.coB) return;   /* chờ đọc đủ CẢ HAI lệnh (riêng của shop + "tất cả") rồi mới quyết — lệnh "tất cả" về trước thì shop đang bị loại không thoáng bắt đầu ghi */
     const A = GH.docA || {}, B = GH.docB || {}, now = Date.now();
     const conA = A.bat === true && (!A.den || denMs(A.den) > now), conB = B.bat === true && (!B.den || denMs(B.den) > now) && A.tru !== true;
     const muon = !!(conA || conB) && !NK.bo && !!NK.uid;
@@ -7578,10 +7732,10 @@ function ngheLenh(){
   boLenh();
   if (!NK.uid || !NK.db) return;
   const loi = () => {};
-  try { GH.huy.push(onSnapshot(doc(NK.db, "qt_ghi", NK.uid), s => { GH.docA = s.exists() ? s.data() : null; xetGhi(); }, loi)); } catch (e) {}
-  try { GH.huy.push(onSnapshot(doc(NK.db, "qt_ghi", "_tatca"), s => { GH.docB = s.exists() ? s.data() : null; xetGhi(); }, loi)); } catch (e) {}
+  try { GH.huy.push(onSnapshot(doc(NK.db, "qt_ghi", NK.uid), s => { GH.docA = s.exists() ? s.data() : null; GH.coA = true; xetGhi(); }, loi)); } catch (e) {}
+  try { GH.huy.push(onSnapshot(doc(NK.db, "qt_ghi", "_tatca"), s => { GH.docB = s.exists() ? s.data() : null; GH.coB = true; xetGhi(); }, loi)); } catch (e) {}
 }
-function boLenh(){ GH.huy.splice(0).forEach(f => { try { f(); } catch (e) {} }); GH.docA = GH.docB = null; if (GH.henDen) { clearTimeout(GH.henDen); GH.henDen = 0; } }
+function boLenh(){ GH.huy.splice(0).forEach(f => { try { f(); } catch (e) {} }); GH.docA = GH.docB = null; GH.coA = GH.coB = false; if (GH.henDen) { clearTimeout(GH.henDen); GH.henDen = 0; } }
 
 /* ═════════════════════ NGHE THAO TÁC (tầng 1) ═════════════════════ */
 try {
@@ -7658,7 +7812,7 @@ async function shopSono(u){
         dungGhi("đăng xuất"); boLenh();
         NK.uid = null; NK.tu = null; daThayKhong = true; NK.bo = false; return;
       }
-      if (u.isAnonymous || !u.email || laChu(u.email)) {
+      if (u.isAnonymous || !u.email) {   /* tài khoản chủ phần mềm cũng ghi như mọi shop (tự thử được ngay trên app của mình) */
         NK.bo = true; NK.cho.length = 0; dungGhi("không ghi tài khoản này"); boLenh(); try { localStorage.removeItem(NK_K); } catch (e) {} return;
       }
       NK.bo = false;
