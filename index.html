@@ -1755,7 +1755,7 @@ function qrInfo(st,c,cf){if(!bankOK(cf))return null;var amt=qrAmt(c);if(amt&lt;=
 /* ===CORE-END=== */
 
 /* ---------- môi trường ---------- */
-var CG_VER=&#x27;2026-12-04-CG10&#x27;;
+var CG_VER=&#x27;2026-12-11-CG12&#x27;;
 /* nhận biết đang nằm trong app quy trình bằng chính thẻ khung chứa — không phụ thuộc trang chính đã chạy xong script hay chưa */
 var EMBED=false;try{EMBED=window.parent!==window&amp;&amp;!!window.frameElement&amp;&amp;window.frameElement.id===&#x27;canGaFrame&#x27;}catch(e){EMBED=false}
 var SA=!!window.CANGA_STANDALONE||EMBED, mem={}, RAW={}, FAIL={};
@@ -3825,6 +3825,798 @@ khoNapVe().then(function(){khoHen(20000)});
 window.addEventListener(&#x27;storage&#x27;,function(e){var k=e?e.key:null;if(k===null||k===KHO_V||k===KHO_META)khoNapVe();else if(k===KH){khoDonTrung();khoHen(20000)}});
 document.addEventListener(&#x27;visibilitychange&#x27;,function(){if(document.visibilityState===&#x27;visible&#x27;)khoNapVe(true)});
 &lt;/script&gt;
+&lt;!-- ═══════════════ [CGT2] 📡 ĐỒNG BỘ TRỰC TIẾP 100% NHIỀU MÁY — PHẦN MÀN HÌNH + BỘ GỘP (thay hẳn khối [CGT1] chỉ-xem) ═══════════════
+     MINH TRÍ (11/12/2026): &quot;Nếu trường hợp công nhân không biết cài đặt và chỉnh cân thì phải làm sao. Mình muốn đồng bộ trực tiếp 100%
+     giữa các máy. không có sai lệch dù chỉ 1 nét&quot;.
+     CÁCH CHẠY
+       • Mọi máy đăng nhập CÙNG tài khoản dùng CHUNG 1 phiếu đang cân: từng mã cân, số đang bấm trên mặt cân (cả ô Số con, loại gà
+         đang cân, chế độ cân bì), số cân Bluetooth đang nhảy, khách, giá, trừ bì, phí, cọc, nợ cũ, khách trả, giá vốn. Máy NÀO cũng sửa
+         được: công nhân chỉ việc bấm số, chủ ngồi nhà đặt giá / trừ bì / tên khách / sửa mã sai… máy kia đổi theo ngay (≈ 1 giây).
+       • Máy chủ giữ phiếu dạng TỪNG Ô (canga_truc/{uid}/phieu/{mã phiếu} — Rules VÁ Z17): mỗi lần sửa chỉ gửi đúng ô vừa đổi, Firestore
+         gộp theo từng ô ⇒ 2 máy sửa 2 chỗ khác nhau cùng lúc không đè nhau; mỗi mã cân 1 ô riêng ⇒ không bao giờ mất mã; xoá = gắn dấu xoá.
+         Mọi máy đọc CÙNG bản trên máy chủ, đổi ra phiếu bằng CÙNG 1 hàm ⇒ màn hình các máy giống nhau từng chữ.
+       • Mất mạng: máy vẫn cân bình thường, các thay đổi nằm chờ; có mạng lại là tự gửi. Tắt app lúc chưa gửi kịp: lần mở sau tự so
+         3 chiều (bản chung lần trước · máy này · máy chủ) và gửi bù — ô nào máy khác đã sửa trong lúc đó thì giữ bản của máy kia.
+       • Phiếu mới / Xoá hết / mở phiếu cũ trong Sổ / lấy lại phiếu vừa xoá ở 1 máy ⇒ máy khác theo sang phiếu đó. Máy đang bấm cân dở
+         (cộng mã trong 30 giây qua) thì KHÔNG bị kéo đi giữa chừng: hiện dòng &quot;Máy … vừa mở phiếu mới — Chuyển sang&quot;.
+       • 2 nhóm cân 2 nơi cùng lúc (cùng tài khoản): mỗi phiếu 1 doc riêng, không đè nhau — thanh &quot;Phiếu đang mở&quot; để chọn phiếu muốn xem.
+       • Cân Gà Pro (bán riêng) còn đồng bộ CÀI ĐẶT + SỔ PHIẾU ĐÃ LƯU (Gà Nòi QT / QTC đã có khối [DB1] lo phần này — không đụng).
+     KHÔNG ĐỤNG KHỐI KHÁC
+       • Không sửa dòng code nào của Cân Gà. Bọc thêm 5 hàm (gọi lại hàm gốc y nguyên): saveState · saveCfg · saveHist (báo &quot;vừa đổi&quot;) ·
+         renderScale (vẽ số cân Bluetooth của máy khác) · undoLast (xoá ĐÚNG mã đang hỏi — mã khác vừa tới từ máy khác không bị xoá nhầm).
+       • Chưa đăng nhập / tắt đồng bộ / chưa Publish Rules Z17 / lỗi ⇒ khối tự đứng ngoài, app cân y như bản cũ. Bọc try/catch toàn bộ.
+     Ranh giới khối: từ dòng này tới &quot;HẾT [CGT2] phần màn hình&quot;. ═══════════════ --&gt;
+&lt;style id=&quot;cgt2-css&quot;&gt;
+header.top #btnClose{white-space:nowrap;flex-shrink:0}
+.cgt-nut{flex:0 1 auto;min-width:0;max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:4px 10px;font:700 12.5px var(--f-body)}
+.cgt-nut.co{color:var(--ok);border-color:var(--ok)}
+.cgt-nut.loi{color:var(--warn);border-color:var(--warn)}
+.cgt2-chon{display:flex;flex-direction:column;gap:6px;padding-block:2px 6px}
+.cgt2-chon[hidden]{display:none!important}
+.cgt2-ds{display:flex;gap:6px;overflow-x:auto;align-items:center;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cgt2-ds::-webkit-scrollbar{display:none}
+.cgt2-ds&gt;span{flex:none;font-size:12px;color:var(--muted);font-weight:700}
+.cgt2-chip{flex:none;max-width:72vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 11px;font:600 12.5px var(--f-body)}
+.cgt2-chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.cgt2-bao{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;line-height:1.4;border:1px solid var(--accent);border-radius:10px;padding:7px 10px;background:var(--surface);color:var(--ink)}
+.cgt2-bao.loi{border-color:var(--warn)}
+.cgt2-bao b{font-weight:800}
+.cgt2-bao .btn{padding:6px 10px;margin-left:auto}
+.cgt2-dv{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
+.cgt2-dv&gt;div{flex:1;min-width:0;display:flex;flex-direction:column}
+.cgt2-dv b{font-size:14px;word-break:break-word}
+.cgt2-dv small{font-size:12px;color:var(--muted);word-break:break-word}
+.cgt2-dv.on{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.cgt2-tt{font-size:13px;line-height:1.45;border-radius:10px;padding:8px 10px;background:var(--bg);border:1px solid var(--line)}
+.cgt2-tt.loi{border-color:var(--warn);color:var(--warn)}
+.cgt2-tt.ok{border-color:var(--ok)}
+@media print{.cgt-nut,.cgt2-chon{display:none!important}}
+&lt;/style&gt;
+&lt;script id=&quot;cgt2-js&quot;&gt;
+(function(){
+&#x27;use strict&#x27;;
+if(window.__CGT2__)return;
+var CG2=window.__CGT2__={ver:&#x27;CGT2&#x27;};
+try{
+var D=document,W=window;
+var K_MAY=&#x27;cgt_may_v1&#x27;,K_CAI=&#x27;cgt2_cai_v1&#x27;,K_CAI1=&#x27;cgt_cai_v1&#x27;,K_P=&#x27;cgt2_p_&#x27;;
+/* online: quá 6 phút không thấy dấu &quot;đang mở&quot; ⇒ đã rời mạng · ban: vừa cộng mã trong 30 giây / vừa bấm số trong 15 giây ⇒ không kéo
+   sang phiếu khác · auto: máy đang &quot;tự theo&quot; chuyển sang phiếu khác khi phiếu đó vừa cân mà phiếu đang xem đứng yên quá 2 phút */
+var T={online:6*6e4,ping:4*6e4,ban:3e4,banGo:15e3,auto:2*6e4,loi:6e4,quyen:15*6e4,bt:700,btNhip:9000,btTuoi:14000,luu:2500,soCho:8000,soLo:3,maxS:290000};
+var ID_OK=/^[A-Za-z0-9_-]{1,64}$/,MAY_OK=/^[a-z0-9]{8,40}$/,KEY_OK=/^[A-Za-z0-9_-]{1,40}$/;
+var CF=[&#x27;name&#x27;,&#x27;phone&#x27;,&#x27;note&#x27;],PF=[&#x27;fee&#x27;,&#x27;deposit&#x27;,&#x27;oldDebt&#x27;,&#x27;paid&#x27;,&#x27;costPrice&#x27;],GF=[&#x27;name&#x27;,&#x27;price&#x27;,&#x27;haoPct&#x27;,&#x27;truCon&#x27;,&#x27;truKg&#x27;],GS={name:1},
+    TF=[&#x27;mode&#x27;,&#x27;perMa&#x27;,&#x27;nLong&#x27;,&#x27;kgLong&#x27;,&#x27;total&#x27;],EF=[&#x27;gid&#x27;,&#x27;kind&#x27;,&#x27;w&#x27;,&#x27;con&#x27;,&#x27;at&#x27;],ES={gid:1,kind:1},
+    TOP={id:1,createdAt:1,customer:1,flock:1,groups:1,entries:1,fee:1,deposit:1,oldDebt:1,paid:1,costPrice:1,dirty:1,sample:1};
+
+function own(o,k){return !!o&amp;&amp;Object.prototype.hasOwnProperty.call(o,k)}
+function lsG(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsS(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
+function jp(s){if(typeof s!==&#x27;string&#x27;||!s)return null;try{return JSON.parse(s)}catch(e){return null}}
+function laObj(o){return !!o&amp;&amp;typeof o===&#x27;object&#x27;&amp;&amp;!Array.isArray(o)}
+function str(v){return typeof v===&#x27;string&#x27;?v:(v==null?&#x27;&#x27;:(typeof v===&#x27;number&#x27;||typeof v===&#x27;boolean&#x27;?String(v):&#x27;&#x27;))}
+function num(v){var n=+v;return isFinite(n)?n:0}
+function clone(v){return v==null?v:JSON.parse(JSON.stringify(v))}
+function onDinh(v){
+  if(v===undefined)return&#x27;null&#x27;;
+  if(v===null||typeof v!==&#x27;object&#x27;)return JSON.stringify(v);
+  var i,o=[];
+  if(Array.isArray(v)){for(i=0;i&lt;v.length;i++)o.push(onDinh(v[i]));return&#x27;[&#x27;+o.join(&#x27;,&#x27;)+&#x27;]&#x27;}
+  var ks=Object.keys(v).sort();
+  for(i=0;i&lt;ks.length;i++){if(v[ks[i]]===undefined)continue;o.push(JSON.stringify(ks[i])+&#x27;:&#x27;+onDinh(v[ks[i]]))}
+  return&#x27;{&#x27;+o.join(&#x27;,&#x27;)+&#x27;}&#x27;;
+}
+function bam(s){var h=0x811c9dc5,i;for(i=0;i&lt;s.length;i++){h^=s.charCodeAt(i);h=(h+((h&lt;&lt;1)+(h&lt;&lt;4)+(h&lt;&lt;7)+(h&lt;&lt;8)+(h&lt;&lt;24)))&gt;&gt;&gt;0}return h.toString(36)+&#x27;_&#x27;+s.length.toString(36)}
+function khoaId(id){id=String(id);return KEY_OK.test(id)?id:&#x27;h_&#x27;+bam(id)}
+function cat(s,n){return String(s==null?&#x27;&#x27;:s).slice(0,n)}
+
+/* ═════════ MÁY NÀY · CÀI ĐẶT RIÊNG ═════════ */
+var MAY=(function(){
+  var m=lsG(K_MAY);
+  if(!MAY_OK.test(m||&#x27;&#x27;)){var c=&#x27;abcdefghijklmnopqrstuvwxyz0123456789&#x27;,a=null,i;m=&#x27;&#x27;;
+    try{a=W.crypto.getRandomValues(new Uint8Array(16))}catch(e){a=null}
+    for(i=0;i&lt;16;i++)m+=c.charAt((a?a[i]:Math.floor(Math.random()*256))%36);lsS(K_MAY,m)}
+  return m;
+})();
+var CAI=(function(){var o={dongbo:true,ten:&#x27;&#x27;},c=jp(lsG(K_CAI)),c1;
+  if(laObj(c)){if(typeof c.dongbo===&#x27;boolean&#x27;)o.dongbo=c.dongbo;if(typeof c.ten===&#x27;string&#x27;)o.ten=cat(c.ten,30)}
+  else{c1=jp(lsG(K_CAI1));if(laObj(c1)&amp;&amp;typeof c1.ten===&#x27;string&#x27;)o.ten=cat(c1.ten,30)}   /* tên máy đã đặt ở bản [CGT1] */
+  return o})();
+function luuCai(){lsS(K_CAI,JSON.stringify(CAI))}
+function tenMacDinh(){var os=&#x27;Máy&#x27;;try{var o=osName();os=o===&#x27;máy tính&#x27;?&#x27;Máy tính&#x27;:o}catch(e){}return os+&#x27; · &#x27;+MAY.slice(-4)}
+function tenMay(){var t=String(CAI.ten||&#x27;&#x27;).replace(/\s+/g,&#x27; &#x27;).trim();return t||tenMacDinh()}
+
+/* ═════════ TRẠNG THÁI ═════════ */
+var S={net:null,uid:&#x27;&#x27;,app:&#x27;&#x27;,loi:&#x27;&#x27;,loiChu:&#x27;&#x27;,loiLuc:0,
+  nghe:false,huy:[],huyDoc:null,docId:&#x27;&#x27;,docPtr:undefined,daCo:false,moCache:true,mo:{},moP:{},
+  ptr:&#x27;&#x27;,base:null,ghim:false,ras:false,srv:null,srvLuc:0,srvHen:0,
+  bay:0,bayLuc:0,hoan:0,canLuc:0,goLuc:0,bao:null,may:{},svOff:0,svCo:false,pingLuc:0,pingKey:&#x27;&#x27;,
+  btKey:&#x27;&#x27;,btLuc:0,btHen:0,btNhan:0,btXem:&#x27;&#x27;,btHien:false,hen:0,veTienSau:false,veCaiSau:false,daVeNut:&#x27;&#x27;,ngan:false,
+  caiBase:null,caiCo:false,caiHen:0};
+function NETc(){var n=null;try{n=W.__CGT2_NET__||null}catch(e){n=null}if(!n){try{n=W.parent&amp;&amp;W.parent!==W?W.parent.__CGT2_NET__:null}catch(e){n=null}}return n||null}
+function moCan(){try{return isOpen()}catch(e){return true}}
+function nowSv(){return Date.now()+S.svOff}
+
+/* ═════════ LƯU TRÊN MÁY (theo tài khoản) ═════════ */
+function kP(x){return K_P+S.uid+(x||&#x27;&#x27;)}
+function napP(){var p=jp(lsG(kP()))||{},s=jp(lsG(kP(&#x27;_s&#x27;)));
+  S.ptr=typeof p.ptr===&#x27;string&#x27;&amp;&amp;ID_OK.test(p.ptr)?p.ptr:&#x27;&#x27;;S.ghim=p.ghim===true;
+  S.srv=laObj(s)&amp;&amp;s.__rid===S.ptr?s:null;
+  var c=jp(lsG(kP(&#x27;_c&#x27;)));S.caiBase=laObj(c)?c:null;
+  var so=jp(lsG(kP(&#x27;_so&#x27;)));SO.base=laObj(so)&amp;&amp;laObj(so.b)?so.b:null;SO.t=laObj(so)?num(so.t):0}
+function luuP(){if(S.uid)lsS(kP(),JSON.stringify({ptr:S.ptr,ghim:S.ghim}))}
+function luuSrv(v){S.srv=clone(v);S.srv.__rid=S.ptr;if(S.srvHen)return;S.srvHen=setTimeout(function(){S.srvHen=0;if(S.uid&amp;&amp;S.srv&amp;&amp;S.srv.__rid===S.ptr)lsS(kP(&#x27;_s&#x27;),JSON.stringify(S.srv))},T.luu)}
+function luuCaiBase(){if(S.uid&amp;&amp;S.caiBase)lsS(kP(&#x27;_c&#x27;),JSON.stringify(S.caiBase))}
+
+/* ═════════ PHIẾU ⇄ DOC TỪNG Ô ═════════
+   doc: { v, mo, tu, ca, d, c{name,phone,note}, fl, p{fee,deposit,oldDebt,paid,costPrice}, xt{khoá lạ: JSON},
+          g{khoá:{i,o,x,name,price,haoPct,truCon,truKg,tare{mode,perMa,nLong,kgLong,total},j{…}}},
+          e{khoá:{i,o,x,gid,kind,w,con,at,j{…}}}, k{w,c,f,k,g,l,ad,by}, bt{on,v,s,by,n}, by, t, app, ban }
+   o = thứ tự (mã mới = lớn nhất + 1, cùng số thì xếp theo mã) · x = dấu xoá · i = mã gốc */
+function gVal(f,v){return GS[f]?str(v):num(v)}
+function eVal(f,v){return ES[f]?str(v):num(v)}
+function extra(o,bo){var j={},n=0,k;for(k in o)if(own(o,k)&amp;&amp;!bo[k]&amp;&amp;o[k]!==undefined){j[k]=JSON.stringify(o[k]);n++}return n?j:null}
+var BO_G={id:1,name:1,price:1,haoPct:1,truCon:1,truKg:1,tare:1},BO_T={mode:1,perMa:1,nLong:1,kgLong:1,total:1},BO_E={id:1,gid:1,kind:1,w:1,con:1,at:1};
+function gDoc(g,o){var x={i:String(g.id),o:o,x:false},t=laObj(g.tare)?g.tare:{},i,j;
+  for(i=0;i&lt;GF.length;i++)x[GF[i]]=gVal(GF[i],g[GF[i]]);
+  x.tare={};for(i=0;i&lt;TF.length;i++)x.tare[TF[i]]=TF[i]===&#x27;mode&#x27;?(str(t.mode)||&#x27;none&#x27;):num(t[TF[i]]);
+  j=extra(g,BO_G);if(j)x.j=j;j=extra(t,BO_T);if(j)x.tj=j;
+  return x}
+function eDoc(e,o){var x={i:String(e.id),o:o,x:false},i,j;for(i=0;i&lt;EF.length;i++)x[EF[i]]=eVal(EF[i],e[EF[i]]);if(x.kind!==&#x27;b&#x27;)x.kind=&#x27;h&#x27;;j=extra(e,BO_E);if(j)x.j=j;return x}
+function kDoc(){return{w:str(K.w),c:str(K.c),f:K.field===&#x27;c&#x27;?&#x27;c&#x27;:&#x27;w&#x27;,k:K.kind===&#x27;b&#x27;?&#x27;b&#x27;:&#x27;h&#x27;,g:str(K.gid),l:str(K.lastId)}}
+function docMoi(st,tu){
+  var d={v:2,mo:true,tu:tu||&#x27;&#x27;,ca:num(st.createdAt)||Date.now(),d:st.dirty===true,c:{},fl:st.flock?JSON.stringify(st.flock):&#x27;&#x27;,p:{},xt:{},g:{},e:{},k:kDoc(),bt:{on:false,v:-1,s:false,by:MAY,n:0},by:MAY},i,k;d.k.ad=num(cfg.autoDec);d.k.by=MAY;
+  for(i=0;i&lt;CF.length;i++)d.c[CF[i]]=str(st.customer&amp;&amp;st.customer[CF[i]]);
+  for(i=0;i&lt;PF.length;i++)d.p[PF[i]]=num(st[PF[i]]);
+  for(k in st)if(own(st,k)&amp;&amp;!TOP[k]&amp;&amp;st[k]!==undefined)d.xt[k]=JSON.stringify(st[k]);
+  st.groups.forEach(function(g,n){d.g[khoaId(g.id)]=gDoc(g,n)});
+  st.entries.forEach(function(e,n){d.e[khoaId(e.id)]=eDoc(e,n)});
+  return d}
+function dsSong(m,hl){var a=[],k;if(laObj(m))for(k in m)if(own(m,k)&amp;&amp;laObj(m[k])&amp;&amp;m[k].x!==true&amp;&amp;hl(m[k]))a.push({k:k,v:m[k]});
+  a.sort(function(x,y){return num(x.v.o)-num(y.v.o)||(x.k&lt;y.k?-1:x.k&gt;y.k?1:0)});return a}
+function napJ(o,j){var k;if(laObj(j))for(k in j)if(own(j,k)&amp;&amp;typeof j[k]===&#x27;string&#x27;&amp;&amp;!own(o,k)){try{o[k]=JSON.parse(j[k])}catch(e){}}}
+/* doc ⇒ phiếu: CÙNG 1 hàm ở mọi máy ⇒ cùng doc là cùng phiếu, từng chữ */
+function stTuDoc(rid,v){
+  var st={id:rid,createdAt:num(v.ca)||0,customer:{name:&#x27;&#x27;,phone:&#x27;&#x27;,note:&#x27;&#x27;},flock:null,groups:[],entries:[],fee:0,deposit:0,oldDebt:0,paid:0,costPrice:0,dirty:v.d===true,sample:false},i,k,c=laObj(v.c)?v.c:{},p=laObj(v.p)?v.p:{};
+  for(i=0;i&lt;CF.length;i++)st.customer[CF[i]]=str(c[CF[i]]);
+  var fl=jp(v.fl);st.flock=laObj(fl)?fl:null;
+  for(i=0;i&lt;PF.length;i++)st[PF[i]]=num(p[PF[i]]);
+  if(laObj(v.xt))for(k in v.xt)if(own(v.xt,k)&amp;&amp;!TOP[k]&amp;&amp;typeof v.xt[k]===&#x27;string&#x27;&amp;&amp;v.xt[k]!==&#x27;&#x27;){try{st[k]=JSON.parse(v.xt[k])}catch(e){}}
+  dsSong(v.g,function(x){return typeof x.i===&#x27;string&#x27;&amp;&amp;x.i!==&#x27;&#x27;}).forEach(function(a){var x=a.v,g={id:x.i},t=laObj(x.tare)?x.tare:{},j;
+    for(j=0;j&lt;GF.length;j++)g[GF[j]]=gVal(GF[j],x[GF[j]]);
+    g.tare={mode:str(t.mode)||&#x27;none&#x27;,perMa:num(t.perMa),nLong:num(t.nLong),kgLong:num(t.kgLong),total:num(t.total)};napJ(g.tare,x.tj);napJ(g,x.j);
+    st.groups.push(g)});
+  if(!st.groups.length)st.groups.push({id:&#x27;g1&#x27;,name:&#x27;Gà loại 1&#x27;,price:0,haoPct:0,truCon:0,truKg:0,tare:{mode:&#x27;none&#x27;,perMa:0,nLong:0,kgLong:0,total:0}});
+  var co={};st.groups.forEach(function(g){co[g.id]=1});
+  dsSong(v.e,function(x){return typeof x.i===&#x27;string&#x27;&amp;&amp;x.i!==&#x27;&#x27;&amp;&amp;num(x.w)&gt;0}).forEach(function(a){var x=a.v,e={id:x.i,gid:str(x.gid),kind:x.kind===&#x27;b&#x27;?&#x27;b&#x27;:&#x27;h&#x27;,w:num(x.w),con:num(x.con),at:num(x.at)};
+    if(!co[e.gid])e.gid=st.groups[0].id;   /* loại gà vừa bị xoá ở máy khác đúng lúc máy này cân vào: mã vẫn hiện (ở loại đầu), không mất ký nào */
+    napJ(e,x.j);st.entries.push(e)});
+  try{migrate(st)}catch(e){}
+  return st}
+/* ghi vào cây theo đường dẫn */
+function datP(o,path,v){var i,c=o;for(i=0;i&lt;path.length-1;i++){if(!laObj(c[path[i]]))c[path[i]]={};c=c[path[i]]}c[path[path.length-1]]=v}
+function layP(o,path){var i,c=o;for(i=0;i&lt;path.length;i++){if(!laObj(c))return undefined;c=c[path[i]]}return c}
+/* gộp như Firestore merge (ô con nằm trong map được gộp, không thay cả map) */
+function apVa(d,p){d=laObj(d)?d:{};var k;for(k in p)if(own(p,k)){if(laObj(p[k])&amp;&amp;laObj(d[k]))apVa(d[k],p[k]);else d[k]=clone(p[k])}return d}
+function maxO(m){var x=-1,k;if(laObj(m))for(k in m)if(own(m,k)&amp;&amp;laObj(m[k])&amp;&amp;num(m[k].o)&gt;x)x=num(m[k].o);return x}
+/* phiếu trên máy so với bản chung ⇒ đúng các ô đã đổi (nM = số mã cân mới thêm) */
+function vaPatch(b,st){
+  var P={},n=0,nM=0,i,k,c=laObj(b.c)?b.c:{},p=laObj(b.p)?b.p:{},xt=laObj(b.xt)?b.xt:{},v;
+  function d(path,val){datP(P,path,val);n++}
+  for(i=0;i&lt;CF.length;i++){v=str(st.customer&amp;&amp;st.customer[CF[i]]);if(v!==str(c[CF[i]]))d([&#x27;c&#x27;,CF[i]],v)}
+  v=st.flock?JSON.stringify(st.flock):&#x27;&#x27;;if(v!==str(b.fl))d([&#x27;fl&#x27;],v);
+  for(i=0;i&lt;PF.length;i++){v=num(st[PF[i]]);if(v!==num(p[PF[i]])||!own(p,PF[i]))d([&#x27;p&#x27;,PF[i]],v)}
+  v=st.dirty===true;if(v!==(b.d===true))d([&#x27;d&#x27;],v);
+  for(k in st)if(own(st,k)&amp;&amp;!TOP[k]&amp;&amp;st[k]!==undefined){v=JSON.stringify(st[k]);if(v!==xt[k])d([&#x27;xt&#x27;,k],v)}
+  for(k in xt)if(own(xt,k)&amp;&amp;xt[k]!==&#x27;&#x27;&amp;&amp;!(own(st,k)&amp;&amp;st[k]!==undefined&amp;&amp;!TOP[k]))d([&#x27;xt&#x27;,k],&#x27;&#x27;);
+  function soMap(ds,m,tao,so){
+    var co={},o=maxO(m);
+    ds.forEach(function(x){var kk=khoaId(x.id),bx=laObj(m)?m[kk]:null;co[kk]=1;
+      if(!laObj(bx)||bx.x===true){var nx=tao(x,++o);if(laObj(bx)&amp;&amp;num(bx.o)&gt;=0&amp;&amp;bx.i===nx.i)nx.o=num(bx.o);d([so,kk],nx);if(so===&#x27;e&#x27;)nM++;return}
+      var nx2=tao(x,num(bx.o)),f;
+      for(f in nx2)if(own(nx2,f)&amp;&amp;f!==&#x27;o&#x27;&amp;&amp;f!==&#x27;x&#x27;){
+        if(laObj(nx2[f])){var bf=laObj(bx[f])?bx[f]:{},g;for(g in nx2[f])if(own(nx2[f],g)&amp;&amp;nx2[f][g]!==bf[g])d([so,kk,f,g],nx2[f][g])}
+        else if(nx2[f]!==bx[f])d([so,kk,f],nx2[f])}
+      if(laObj(bx.j)&amp;&amp;!laObj(nx2.j))for(f in bx.j)if(own(bx.j,f)&amp;&amp;bx.j[f]!==&#x27;&#x27;)d([so,kk,&#x27;j&#x27;,f],&#x27;&#x27;)});
+    if(laObj(m))for(var kk2 in m)if(own(m,kk2)&amp;&amp;laObj(m[kk2])&amp;&amp;m[kk2].x!==true&amp;&amp;!co[kk2])d([so,kk2,&#x27;x&#x27;],true)}
+  soMap(st.groups,b.g,gDoc,&#x27;g&#x27;);
+  soMap(st.entries,b.e,eDoc,&#x27;e&#x27;);
+  return{P:P,n:n,nM:nM}}
+function kLech(b){return laObj(b)&amp;&amp;own(b,&#x27;ad&#x27;)&amp;&amp;num(b.ad)!==num(cfg.autoDec)&amp;&amp;str(b.by)!==MAY}
+function kChuan(k){k=laObj(k)?k:{};var g=str(k.g);try{if(!grp(g))g=state.groups[0].id}catch(e){}return{w:str(k.w),c:str(k.c),f:k.f===&#x27;c&#x27;?&#x27;c&#x27;:&#x27;w&#x27;,k:k.k===&#x27;b&#x27;?&#x27;b&#x27;:&#x27;h&#x27;,g:g,l:str(k.l)}}   /* mặt cân dạng chuẩn (so cho đúng, không lệch vì cách ghi) */
+function kPatchRaw(){var b=kChuan(S.base?S.base.k:null),a=kDoc(),f;for(f in a)if(own(a,f)&amp;&amp;a[f]!==b[f])return true;return false}
+/* mở lại sau khi tắt màn hình / đóng Cân Gà: mặt cân so 3 chiều — ô nào máy này bấm khác bản chung lần trước thì giữ của máy này, còn lại lấy của máy chủ (không đẩy số cũ về máy đang cân) */
+function kGop(goc,vk){var a=kDoc(),s=kChuan(vk),b=goc?kChuan(goc.k):null,m={},f,
+    giu=!b&amp;&amp;!(laObj(vk)&amp;&amp;str(vk.by)&amp;&amp;str(vk.by)!==MAY);   /* không có bản chung: giữ của máy này chỉ khi máy này bấm sau cùng (hoặc chưa ai bấm) */
+  for(f in a)if(own(a,f))m[f]=b?(a[f]!==b[f]?a[f]:s[f]):(giu?a[f]:s[f]);if(laObj(vk)){if(own(vk,&#x27;ad&#x27;))m.ad=vk.ad;if(own(vk,&#x27;by&#x27;))m.by=vk.by}return m}
+function kPatch(){var b0=S.base&amp;&amp;laObj(S.base.k)?S.base.k:{};if(kLech(b0))return null;   /* máy kia đang để &quot;tự đặt dấu phẩy&quot; khác máy này (cài đặt chưa kịp giống) ⇒ tạm không gửi số đang bấm */
+  var b=kChuan(b0),a=kDoc(),p={},n=0,f;for(f in a)if(own(a,f)&amp;&amp;a[f]!==b[f]){p[f]=a[f];n++}if(!n)return null;p.ad=num(cfg.autoDec);p.by=MAY;return p}
+function laMaMoi(st){return !st||st.sample===true||!ID_OK.test(String(st.id||&#x27;&#x27;))}
+
+/* ═════════ GHI LÊN MÁY CHỦ ═════════ */
+function ghiPhieu(rid,patch,merge){
+  var n=S.net;if(!n||typeof n.ghiPhieu!==&#x27;function&#x27;)return;
+  patch.by=MAY;S.bay++;S.bayLuc=Date.now();
+  var p;try{p=n.ghiPhieu(rid,patch,merge)}catch(e){p=Promise.reject(e)}
+  p.then(function(){S.bay=Math.max(0,S.bay-1)},function(e){S.bay=Math.max(0,S.bay-1);xuLyLoi(e,&#x27;ghi&#x27;)});
+}
+function henQuet(ms){if(S.hen)return;S.hen=setTimeout(function(){S.hen=0;try{quet()}catch(e){}},ms||0)}
+/* soát thay đổi trên máy này ⇒ gửi đúng ô đã đổi */
+function quet(){
+  if(!S.nghe||!S.daCo||S.ras)return;
+  if(!state||!validState(state)||laMaMoi(state))return;
+  if(state.id!==S.ptr){doiPhieu();return}
+  if(!S.base)return;
+  var P=vaPatch(S.base,state),kp=soMayOn()&gt;0?kPatch():null,now=Date.now();   /* số đang bấm chỉ gửi khi có máy khác đang mở xem */
+  if(P.n||kp){
+    var patch=P.P;if(kp)patch.k=kp;
+    if(P.n)patch.mo=true;                      /* máy này còn sửa phiếu ⇒ phiếu mở lại (máy khác thấy) */
+    if(P.nM)S.canLuc=now;
+    if(kp&amp;&amp;(own(kp,&#x27;w&#x27;)||own(kp,&#x27;c&#x27;)))S.goLuc=now;
+    ghiPhieu(S.ptr,patch,true);S.base=apVa(S.base,patch);
+  }
+  quetBT();
+}
+/* máy này vừa chuyển sang phiếu khác (Phiếu mới / Xoá hết / mở phiếu trong Sổ / lấy lại phiếu vừa xoá / nơi khác trên máy ghi) */
+function doiPhieu(){
+  var cu=S.ptr,moi=String(state.id);
+  if(laMaMoi(state)){return}
+  var dong=cu&amp;&amp;cu!==moi&amp;&amp;S.mo[cu];
+  S.ptr=moi;S.bao=null;S.srv=null;
+  var v=S.mo[moi];
+  if(v){S.base=clone(v);S.base.__rid=moi;apDungView(v,true)}  /* phiếu đó đang mở ở máy khác ⇒ vào chung, không ghi đè */
+  else{var d=docMoi(state,cu&amp;&amp;cu!==moi?cu:&#x27;&#x27;);ghiPhieu(moi,d,false);S.base=clone(d);S.base.__rid=moi}
+  if(dong)ghiPhieu(cu,{mo:false},true);   /* đóng phiếu cũ SAU khi đã tạo phiếu mới: máy khác thấy phiếu cũ đóng là đã thấy phiếu nối tiếp */
+  luuP();canDoc();veNut();veChon();
+}
+
+/* ═════════ NHẬN TỪ MÁY CHỦ ═════════ */
+function viewPtr(){return S.ptr?(own(S.mo,S.ptr)?S.mo[S.ptr]:(S.docId===S.ptr?S.docPtr:undefined)):undefined}
+function nhanMo(ds,meta){
+  var mo={},mp={};
+  ds.forEach(function(x){if(x&amp;&amp;ID_OK.test(x.id)&amp;&amp;laObj(x.d)){mo[x.id]=x.d;mp[x.id]=!!x.p}});
+  S.mo=mo;S.moP=mp;S.moCache=!!meta.cache;
+  if(!meta.cache)S.daCo=true;
+  canDoc();xuLy(!!meta.cache);
+}
+function canDoc(){
+  var can=S.nghe&amp;&amp;S.daCo&amp;&amp;!!S.ptr&amp;&amp;!own(S.mo,S.ptr);
+  if(can&amp;&amp;S.docId!==S.ptr){
+    tatDoc();var id=S.ptr;S.docId=id;S.docPtr=undefined;
+    S.huyDoc=S.net.ngheDoc(id,function(d,meta){if(S.docId!==id||!S.nghe)return;if(meta.cache&amp;&amp;d==null)return;S.docPtr=d?d:null;S.docP=!!meta.pending;xuLy(!!meta.cache)},function(e){xuLyLoi(e,&#x27;doc&#x27;)});
+  }else if(!can&amp;&amp;S.docId)tatDoc();
+}
+function tatDoc(){var h=S.huyDoc;S.huyDoc=null;S.docId=&#x27;&#x27;;S.docPtr=undefined;if(h){try{h()}catch(e){}}}
+function dangCho(){return S.ptr&amp;&amp;own(S.moP,S.ptr)?S.moP[S.ptr]:!!S.docP}
+function xuLy(cache){
+  if(!S.nghe)return;
+  if(S.ras){
+    if(cache||!S.daCo)return;
+    if(!S.ptr||!state||state.id!==S.ptr){
+      S.ras=false;S.srv=null;
+      if(state&amp;&amp;validState(state)&amp;&amp;!laMaMoi(state)&amp;&amp;(S.ptr||!billBlank()))doiPhieu();else{S.ptr=&#x27;&#x27;;S.base=null;luuP()}
+    }else{
+      var v0=viewPtr();if(v0===undefined){canDoc();return}
+      S.ras=false;
+      if(v0===null){if(!billBlank()){var dn=docMoi(state,&#x27;&#x27;);ghiPhieu(S.ptr,dn,false);S.base=clone(dn);S.base.__rid=S.ptr}else{S.ptr=&#x27;&#x27;;S.base=null;luuP()}}
+      else hoaGiai(v0);
+    }
+  }else if(S.ptr){
+    var v=viewPtr();
+    if(v){
+      if(S.bay&gt;0&amp;&amp;!dangCho()&amp;&amp;Date.now()-S.bayLuc&lt;4000){if(!S.hoan)S.hoan=setTimeout(function(){S.hoan=0;if(S.nghe&amp;&amp;!S.loi)xuLy(S.moCache)},300);}   /* lệnh ghi đang bay mà doc hết &quot;chờ&quot;: đợi xem có bị máy chủ từ chối không */
+      else{apDung(v);if(!cache&amp;&amp;!dangCho())luuSrv(v)}
+    }
+  }
+  if(!cache&amp;&amp;S.daCo&amp;&amp;!S.ras)theo();
+  veNut();veChon();
+}
+/* mở lại sau khi tắt app / mất mạng: so 3 chiều (bản chung lần trước · máy này · máy chủ) */
+function hoaGiai(v){
+  var goc=S.srv&amp;&amp;S.srv.__rid===S.ptr?S.srv:null,P=vaPatch(goc||v,state).P,giu={},n=0,k,kk;
+  function doiXa(pth){return !!goc&amp;&amp;onDinh(layP(goc,pth))!==onDinh(layP(v,pth))}   /* máy khác đã sửa chỗ đó trong lúc máy này vắng */
+  for(k in P)if(own(P,k)){
+    if((k===&#x27;e&#x27;||k===&#x27;g&#x27;)&amp;&amp;laObj(P[k])){
+      for(kk in P[k])if(own(P[k],kk)){var it=P[k][kk],xoa=laObj(it)&amp;&amp;it.x===true;
+        if(doiXa([k,kk]))continue;                 /* mã / loại gà máy khác vừa sửa ⇒ giữ bản máy khác (kể cả khi máy này xoá) */
+        if(!goc&amp;&amp;xoa)continue;                     /* không có bản chung ⇒ không xoá thứ đang có trên máy chủ */
+        datP(giu,[k,kk],it);n++}
+    }else if(laObj(P[k])){for(kk in P[k])if(own(P[k],kk)){if(doiXa([k,kk]))continue;datP(giu,[k,kk],P[k][kk]);n++}}
+    else{if(doiXa([k]))continue;giu[k]=P[k];n++}
+  }
+  S.base=clone(v);S.base.__rid=S.ptr;
+  if(n){giu.mo=true;ghiPhieu(S.ptr,giu,true);S.base=apVa(S.base,giu)}
+  apDungView(S.base,true,kGop(goc,v.k));
+  var kp=soMayOn()&gt;0?kPatch():null;if(kp){var gk={k:kp};ghiPhieu(S.ptr,gk,true);S.base=apVa(S.base,gk)}
+}
+function apDung(v){if(S.base&amp;&amp;state&amp;&amp;state.id===S.ptr&amp;&amp;vaPatch(S.base,state).n&gt;0){henQuet(0);return}apDungView(v,false)}
+function apDungView(v,moi,kOv){
+  var st=stTuDoc(S.ptr,v),cu=state,doi=!cu||onDinh(cu)!==onDinh(st),kChua=!moi&amp;&amp;!!S.base&amp;&amp;kPatchRaw();   /* máy này đang bấm dở chưa gửi ⇒ giữ mặt cân của máy này */
+  S.base=clone(v);S.base.__rid=S.ptr;
+  if(doi){state=st;daGhi=true;try{saveState()}finally{daGhi=false}}
+  var dk=kChua?{doi:false,g:false,l:false,bt:false}:apK(kOv||v.k),bt=laObj(v.bt)?onDinh(v.bt):&#x27;&#x27;;
+  if(bt!==S.btXem){S.btXem=bt;S.btNhan=Date.now();dk.bt=true}
+  if(doi||dk.doi||dk.bt||moi)veLai(doi,dk,moi);
+  if(doi&amp;&amp;!moi&amp;&amp;cu)noiMoi(cu,st);
+}
+function apK(k){
+  var r={doi:false,g:false,l:false,bt:false};if(!laObj(k)||!state)return r;
+  var w=str(k.w),c=str(k.c),f=k.f===&#x27;c&#x27;?&#x27;c&#x27;:&#x27;w&#x27;,kd=k.k===&#x27;b&#x27;?&#x27;b&#x27;:&#x27;h&#x27;,g=str(k.g),l=str(k.l);
+  if(kLech(k))return r;                                           /* cài đặt dấu phẩy 2 máy chưa kịp giống nhau ⇒ chưa lấy mặt cân (tránh hiểu sai 486 / 48,6) */
+  if(!grp(g))g=state.groups[0].id;
+  if(K.w!==w){K.w=w;r.doi=true}if(K.c!==c){K.c=c;r.doi=true}if(K.field!==f){K.field=f;r.doi=true}if(K.kind!==kd){K.kind=kd;r.doi=true}
+  if(K.gid!==g){K.gid=g;r.doi=true;r.g=true}if(K.lastId!==l){K.lastId=l;r.doi=true;r.l=true}
+  return r}
+var daGhi=false;
+/* vẽ lại phần đang hiện — không đóng hộp đang mở, không cắt ngang ô đang gõ */
+function trong(sel){var a=D.activeElement,el=D.querySelector(sel);return !!(a&amp;&amp;el&amp;&amp;el.contains(a)&amp;&amp;/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
+function veLai(doi,dk,moi){
+  try{
+    if(curTab===&#x27;can&#x27;){if(doi||dk.g||dk.l||moi)veCan();else if(dk.doi||dk.bt)renderScale()}
+    else if(curTab===&#x27;tien&#x27;){if(doi||moi){if(trong(&#x27;#tab-tien&#x27;))vaTien();else renderTien()}}
+    else if(curTab===&#x27;phieu&#x27;){if(doi||moi){var y=W.pageYOffset;renderPhieu();try{W.scrollTo(0,y)}catch(e){}}}
+    if(doi||moi)capWho();
+    if(modalKind===&#x27;ded&#x27;){var el=D.getElementById(&#x27;d-gid&#x27;);if(el&amp;&amp;!grp(el.value))closeModal();else{try{dedPaint()}catch(e){}}}
+    if(modalKind===&#x27;cgt2&#x27;)veBangDong();
+  }catch(e){}
+}
+function veCan(){var ls=$(&#x27;#list&#x27;),y=ls?ls.scrollTop:0,day=ls?ls.scrollHeight-ls.clientHeight-ls.scrollTop&lt;40:true;renderCan();ls=$(&#x27;#list&#x27;);if(ls)ls.scrollTop=day?ls.scrollHeight:y}
+function capWho(){var w=$(&#x27;#who&#x27;);if(!w||!state)return;try{var c=compute(state,cfg),t=(state.customer.name?state.customer.name+&#x27; · &#x27;:&#x27;&#x27;)+fmtD(c.goodsR);if(w.textContent!==t)w.textContent=t}catch(e){}}
+function vaTien(){
+  var tab=$(&#x27;#tab-tien&#x27;);if(!tab)return;
+  var ids=Array.prototype.map.call(tab.querySelectorAll(&#x27;input[data-k=&quot;g.name&quot;]&#x27;),function(x){return x.getAttribute(&#x27;data-gid&#x27;)}).join(&#x27;|&#x27;);
+  if(ids!==state.groups.map(function(g){return g.id}).join(&#x27;|&#x27;))S.veTienSau=true;
+  Array.prototype.forEach.call(tab.querySelectorAll(&#x27;input[data-k]&#x27;),function(t){
+    if(t===D.activeElement)return;var k=t.getAttribute(&#x27;data-k&#x27;),a=k.split(&#x27;.&#x27;)[0],b=k.split(&#x27;.&#x27;)[1],v=null;
+    if(a===&#x27;c&#x27;)v=str(state.customer[b]);else if(a===&#x27;g&#x27;){var g=grp(t.getAttribute(&#x27;data-gid&#x27;));if(!g)return;v=b===&#x27;name&#x27;?str(g.name):mval(g.price)}else if(a===&#x27;p&#x27;)v=mval(state[b]);
+    if(v!==null&amp;&amp;t.value!==v)t.value=v});
+  var fs=tab.querySelector(&#x27;select[data-k=&quot;c.flock&quot;]&#x27;);if(fs&amp;&amp;fs!==D.activeElement){var fv=state.flock?state.flock.id:&#x27;&#x27;;if(fs.value!==fv)fs.value=fv}
+  S.veTienSau=true;try{updateTien();renderDebt()}catch(e){}
+}
+/* đọc to mã cân vừa tới từ máy khác (khi bật Đọc to số kg) */
+function noiMoi(cu,st){
+  try{if(!cfg.speak||D.hidden||cu.id!==st.id)return;var co={};cu.entries.forEach(function(e){co[e.id]=1});
+    var a=st.entries.filter(function(e){return !co[e.id]});if(!a.length||a.length&gt;3)return;
+    a.forEach(function(e){speak((e.kind===&#x27;b&#x27;?&#x27;bì &#x27;:&#x27;&#x27;)+kgSay(e.w),false)})}catch(e){}
+}
+
+/* ═════════ THEO PHIẾU ═════════ */
+function ban(){var n=Date.now(),a=D.activeElement;return n-S.canLuc&lt;T.ban||n-S.goLuc&lt;T.banGo||!!(a&amp;&amp;/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&amp;&amp;!/^cgt2/.test(a.id||&#x27;&#x27;))}
+function dsMo(){var a=[],id;for(id in S.mo)if(own(S.mo,id))a.push({id:id,v:S.mo[id]});return a}
+function moiNhat(a){return a.slice().sort(function(x,y){return num(y.v.t)-num(x.v.t)||(x.id&lt;y.id?-1:1)})[0]||null}
+function theo(){
+  if(!S.daCo||S.ras||!state)return;
+  var a=dsMo();
+  if(!S.ptr){
+    if(laMaMoi(state)||billBlank()){var m=moiNhat(a);if(m)chuyen(m.id,&#x27;dau&#x27;)}
+    else doiPhieu();
+    return;
+  }
+  var v=viewPtr();if(v===undefined)return;
+  var nx=a.filter(function(x){return x.id!==S.ptr&amp;&amp;str(x.v.tu)===S.ptr}).sort(function(x,y){return num(y.v.ca)-num(x.v.ca)||num(y.v.t)-num(x.v.t)||(x.id&lt;y.id?-1:1)})[0];
+  if(nx){if(ban())S.bao={loai:&#x27;moi&#x27;,id:nx.id,by:str(nx.v.by)};else chuyen(nx.id,&#x27;moi&#x27;);return}
+  if(S.bao&amp;&amp;S.bao.loai===&#x27;moi&#x27;&amp;&amp;!own(S.mo,S.bao.id))S.bao=null;
+  if(v===null||v.mo===false){
+    if(!S.dongLuc||S.dongId!==S.ptr){S.dongLuc=Date.now();S.dongId=S.ptr}
+    if(!ban()&amp;&amp;Date.now()-S.dongLuc&gt;4000){var by=v?str(v.by):&#x27;&#x27;,cung=a.filter(function(x){return str(x.v.by)===by}),m2=moiNhat(cung.length?cung:a);if(m2&amp;&amp;m2.id!==S.ptr){chuyen(m2.id,&#x27;dong&#x27;);return}}
+    if(v===null&amp;&amp;state.id===S.ptr&amp;&amp;!laMaMoi(state)&amp;&amp;!billBlank()){var dn=docMoi(state,&#x27;&#x27;);ghiPhieu(S.ptr,dn,false);S.base=clone(dn);S.base.__rid=S.ptr}
+    return;
+  }
+  if(!S.ghim&amp;&amp;!ban()){var h=moiNhat(a);if(h&amp;&amp;h.id!==S.ptr&amp;&amp;num(h.v.t)-num(v.t)&gt;T.auto&amp;&amp;nowSv()-num(v.t)&gt;T.auto)chuyen(h.id,&#x27;nong&#x27;)}
+}
+function chuyen(rid,why){
+  var v=S.mo[rid];if(!v)return;
+  if(S.ptr&amp;&amp;state&amp;&amp;state.id===S.ptr)quet();
+  /* phiếu đang xem chưa lưu vào Sổ mà sắp rời màn hình ⇒ giữ tạm 24 giờ ở &quot;Lấy lại phiếu vừa xoá&quot; như Xoá hết */
+  try{if(state&amp;&amp;!state.sample&amp;&amp;state.id!==rid&amp;&amp;state.entries.length&amp;&amp;state.dirty===true)lsSet(KT,{at:Date.now(),state:JSON.parse(JSON.stringify(state))})}catch(e){}
+  S.ptr=rid;if(why===&#x27;chon&#x27;)S.ghim=true;S.bao=null;S.srv=null;
+  apDungView(v,true);
+  luuP();canDoc();veNut();veChon();
+  if(why!==&#x27;dau&#x27;&amp;&amp;why!==&#x27;chon&#x27;)toast(&#x27;📡 Đang theo phiếu: &#x27;+moTa(rid,v));
+}
+
+/* ═════════ CÂN BLUETOOTH CỦA MÁY KHÁC ═════════ */
+function soMayOn(){var n=0,id;for(id in S.may)if(own(S.may,id)&amp;&amp;num(S.may[id].t)&gt;=nowSv()-T.online)n++;return n}
+function quetBT(){
+  if(!S.nghe||!S.ptr||!S.base||!state||state.id!==S.ptr)return;
+  var b=laObj(S.base.bt)?S.base.bt:{},xem=soMayOn()&gt;0,on=false,lv=null,st=false;
+  try{on=!!BT.on;lv=on?btLive():null;st=!!BT.stable}catch(e){on=false}
+  if(!xem&amp;&amp;!(b.on===true&amp;&amp;str(b.by)===MAY))return;
+  var muon=on&amp;&amp;xem,key=muon?((lv===null?-1:Math.round(lv/10)*10)+&#x27;|&#x27;+st):&#x27;off&#x27;,now=Date.now();
+  if(!muon&amp;&amp;!(b.on===true&amp;&amp;str(b.by)===MAY))return;
+  if(key===S.btKey&amp;&amp;(!muon||now-S.btLuc&lt;T.btNhip))return;
+  if(muon&amp;&amp;now-S.btLuc&lt;T.bt){if(!S.btHen)S.btHen=setTimeout(function(){S.btHen=0;quetBT()},T.bt-(now-S.btLuc)+10);return}
+  var p={bt:{on:muon,v:muon?(lv===null?-1:Math.round(lv/10)*10):-1,s:muon&amp;&amp;st,by:MAY,n:now}};
+  ghiPhieu(S.ptr,p,true);S.base=apVa(S.base,p);S.btKey=key;S.btLuc=now;
+}
+function btXa(){var b=S.nghe&amp;&amp;S.base?S.base.bt:null;try{if(!laObj(b)||b.on!==true||str(b.by)===MAY||BT.on)return null}catch(e){return null}return Date.now()-S.btNhan&lt;T.btTuoi?b:null}
+function veCanXa(){
+  var b=btXa(),dw=$(&#x27;#dispW&#x27;);if(!b||!dw||K.w)return;
+  var lv=num(b.v)&lt;0?null:num(b.v),n=state.sample?1:state.entries.filter(function(e){return e.kind!==&#x27;b&#x27;&amp;&amp;e.gid===K.gid}).length+1;
+  dw.textContent=lv===null?&#x27;—&#x27;:fmtKg(lv);
+  var lb=$(&#x27;#lblW&#x27;);if(lb)lb.textContent=(K.kind===&#x27;b&#x27;?&#x27;Cân bì rỗng&#x27;:&#x27;Mã cân thứ &#x27;+n)+&#x27; · &#x27;+(lv===null?&#x27;chờ cân gửi số…&#x27;:(b.s?&#x27;ĐỨNG SỐ&#x27;:&#x27;đang dao động&#x27;))+&#x27; · cân của &#x27;+tenCua(str(b.by));
+  var sc=$(&#x27;#scale&#x27;);if(sc)sc.className=&#x27;scale&#x27;+(lv!==null&amp;&amp;b.s?&#x27; steady&#x27;:&#x27;&#x27;);
+}
+
+/* ═════════ MÁY ĐANG MỞ (dấu &quot;đang mở&quot; 4 phút / lần) ═════════ */
+function tenCua(may){if(may===MAY)return&#x27;máy này&#x27;;var d=S.may[may];return d&amp;&amp;d.ten?d.ten:&#x27;máy khác&#x27;}
+function ping(){
+  if(!S.nghe||!S.net)return;
+  var d={ten:tenMay(),sid:S.ptr||&#x27;&#x27;,dang:Date.now()-S.canLuc&lt;2*T.ban,n:state&amp;&amp;!state.sample?state.entries.length:0};
+  if(!S.donCu){S.donCu=true;d.s=&#x27;&#x27;;d.k=&#x27;&#x27;;d.cf=&#x27;&#x27;;d.ql=false;d.luu=false}   /* bản [CGT1] từng gửi phiếu vào đây — dọn cho nhẹ */
+  S.pingLuc=Date.now();S.pingKey=d.ten+&#x27;|&#x27;+d.sid+&#x27;|&#x27;+d.dang;
+  try{S.net.ghiMay(MAY,d).then(null,function(e){xuLyLoi(e,&#x27;may&#x27;)})}catch(e){}
+}
+function nhanMay(ds,meta){
+  var m={};
+  ds.forEach(function(x){if(!x||!MAY_OK.test(x.id)||!laObj(x.d))return;
+    if(x.id===MAY){if(!x.p&amp;&amp;!meta.cache&amp;&amp;num(x.d.t)&gt;0&amp;&amp;!S.svCo){S.svOff=num(x.d.t)-Date.now();S.svCo=true}return}
+    m[x.id]=x.d});
+  S.may=m;veNut();veChon();if(modalKind===&#x27;cgt2&#x27;)veBangDong();
+}
+
+/* ═════════ NỐI / NGẮT ═════════ */
+function coTheChay(){return !!S.net&amp;&amp;!!S.net.san&amp;&amp;!!S.uid&amp;&amp;CAI.dongbo&amp;&amp;!S.loi}
+function nenNghe(){return coTheChay()&amp;&amp;!D.hidden&amp;&amp;moCan()}
+function capNhatNghe(){if(nenNghe()){if(!S.nghe)batNghe()}else if(S.nghe)tatNghe()}
+function batNghe(){
+  var n=S.net,uid=S.uid;if(!n)return;
+  S.nghe=true;S.donCu=false;S.daCo=false;S.moCache=true;S.mo={};S.moP={};S.ras=true;S.bay=0;S.caiCo=false;SO.daCo=false;SO.sv={};SO.co=null;SO.cho={};
+  napP();
+  try{
+    S.huy.push(n.ngheMo(function(ds,meta){if(S.uid!==uid||!S.nghe)return;nhanMo(ds,meta)},function(e){xuLyLoi(e,&#x27;mo&#x27;)}));
+    S.huy.push(n.ngheMay(function(ds,meta){if(S.uid!==uid||!S.nghe)return;nhanMay(ds,meta)},function(e){xuLyLoi(e,&#x27;may&#x27;)}));
+    if(S.app===&#x27;cgp&#x27;){
+      S.huy.push(n.ngheCai(&#x27;cg&#x27;,function(d,meta){if(S.uid!==uid||!S.nghe)return;nhanCai(d,meta)},function(e){xuLyLoi(e,&#x27;cai&#x27;)}));
+      S.huy.push(n.ngheSo(SO.base&amp;&amp;SO.t?SO.t-10*6e4:0,function(ds,meta){if(S.uid!==uid||!S.nghe)return;nhanSo(ds,meta)},function(e){xuLyLoi(e,&#x27;so&#x27;)}));
+    }
+  }catch(e){xuLyLoi(e,&#x27;nghe&#x27;);return}
+  ping();veNut();
+  setTimeout(function(){try{donCu()}catch(e){}},20000);
+}
+function donCu(){
+  if(!S.nghe||!S.net||typeof S.net.donPhieuCu!==&#x27;function&#x27;)return;
+  var k=kP(&#x27;_don&#x27;),cu=num(lsG(k));if(Date.now()-cu&lt;20*36e5)return;lsS(k,String(Date.now()));
+  S.net.donPhieuCu(3*864e5,S.ptr).then(function(n){dbg(&#x27;dọn phiếu cũ&#x27;,n)},function(){});
+}
+function tatNghe(){
+  var h=S.huy;S.huy=[];S.nghe=false;S.daCo=false;S.ras=false;tatDoc();
+  h.forEach(function(f){try{if(typeof f===&#x27;function&#x27;)f()}catch(e){}});
+  if(S.srvHen){clearTimeout(S.srvHen);S.srvHen=0;if(S.uid&amp;&amp;S.srv&amp;&amp;S.srv.__rid===S.ptr)lsS(kP(&#x27;_s&#x27;),JSON.stringify(S.srv))}
+  luuSo(true);veNut();veChon();
+}
+function xuLyLoi(e,o){
+  var c=String((e&amp;&amp;(e.code||e.message))||e||&#x27;loi&#x27;);
+  S.loi=/permission|denied|unauthenticated/i.test(c)?&#x27;quyen&#x27;:&#x27;loi&#x27;;S.loiChu=c.slice(0,80);S.loiLuc=Date.now();
+  try{console.warn(&#x27;[CGT2] tạm ngưng đồng bộ (&#x27;+o+&#x27;): &#x27;+c)}catch(x){}
+  tatNghe();
+}
+
+/* ═════════ CÂN GÀ PRO: ĐỒNG BỘ CÀI ĐẶT (Gà Nòi / QTC: khối [DB1] lo) ═════════ */
+function kvMay(){var o={},k;for(k in cfg)if(own(cfg,k)&amp;&amp;cfg[k]!==undefined&amp;&amp;/^[A-Za-z0-9_]{1,40}$/.test(k))o[k]=JSON.stringify(cfg[k]);return o}
+function nhanCai(d,meta){
+  if(meta.cache&amp;&amp;!S.caiCo)return;
+  var R=d&amp;&amp;laObj(d.kv)?d.kv:(d==null?{}:null);if(R===null)return;
+  var lan1=!S.caiCo;S.caiCo=true;
+  var B=S.caiBase,L=kvMay(),doi={},n=0,k,nb={};
+  for(k in R)if(own(R,k)&amp;&amp;typeof R[k]===&#x27;string&#x27;){nb[k]=R[k];
+    if(L[k]===R[k])continue;
+    if(!B||L[k]===B[k]||L[k]===undefined){doi[k]=R[k];n++}}
+  if(B)for(k in B)if(own(B,k)&amp;&amp;!own(nb,k))nb[k]=B[k];
+  S.caiBase=nb;luuCaiBase();
+  if(n)apCai(doi);
+  if(lan1||!meta.pending)quetCai();
+}
+function apCai(doi){
+  var o={},k,cu=cfg;for(k in cfg)if(own(cfg,k))o[k]=cfg[k];
+  for(k in doi)if(own(doi,k)){try{o[k]=JSON.parse(doi[k])}catch(e){}}
+  cfg=Object.assign({},CFG0,o);if(!cfg.theme)cfg.theme=EMBED?&#x27;dark&#x27;:&#x27;auto&#x27;;
+  daGhi=true;try{saveCfg()}finally{daGhi=false}
+  try{applyTheme()}catch(e){}
+  try{if(!!cu.wake!==!!cfg.wake){if(cfg.wake)wake();else unwake()}}catch(e){}
+  if(num(cu.autoDec)!==num(cfg.autoDec))K.w=&#x27;&#x27;;
+  try{if(modalKind===&#x27;&#x27;)veLaiCai();else S.veCaiSau=true}catch(e){}
+}
+function veLaiCai(){
+  if(trong(&#x27;#tab-&#x27;+curTab)){S.veCaiSau=true;return}
+  S.veCaiSau=false;
+  if(curTab===&#x27;can&#x27;)veCan();else if(curTab===&#x27;phieu&#x27;){var y=W.pageYOffset;renderPhieu();try{W.scrollTo(0,y)}catch(e){}}else showTab(curTab);
+}
+function quetCai(){
+  if(!S.nghe||!S.caiCo||S.app!==&#x27;cgp&#x27;||!S.net)return;
+  var L=kvMay(),B=S.caiBase||{},p={},n=0,k;
+  for(k in L)if(own(L,k)&amp;&amp;L[k]!==B[k]){p[k]=L[k];n++}
+  if(!n)return;
+  try{S.net.ghiCai(&#x27;cg&#x27;,{kv:p,by:MAY}).then(null,function(e){xuLyLoi(e,&#x27;cai&#x27;)})}catch(e){return}
+  for(k in p)if(own(p,k))B[k]=p[k];S.caiBase=B;luuCaiBase();
+}
+
+/* ═════════ CÂN GÀ PRO: ĐỒNG BỘ SỔ PHIẾU ĐÃ LƯU (cả phiếu đã vào kho lưu trữ) ═════════
+   canga_truc/{uid}/so/{mã phiếu} = { s: phiếu (JSON), h: mã băm, xoa: dấu xoá } · base: mã phiếu → mã băm lần đồng bộ trước.
+   Chỉ coi là XOÁ khi phiếu đang có trên máy (sổ hoặc kho) rồi biến mất ≥ 8 giây, kho đã nạp lại ⇒ phiếu chỉ chuyển vào kho lưu trữ
+   (hay app khác trên máy đang chuyển) KHÔNG bao giờ bị hiểu nhầm là xoá. */
+var SO={sv:{},daCo:false,base:null,t:0,co:null,cho:{},xoa:{},hen:0,dang:0,hang:[],trong:{},bo:{},hc:null,luuHen:0,khoLuc:0,khoXin:0};
+function nhanSo(ds,meta){
+  ds.forEach(function(x){if(!x||!ID_OK.test(x.id)||!laObj(x.d))return;SO.sv[x.id]=x.d;if(!x.p&amp;&amp;num(x.d.t)&gt;SO.t)SO.t=num(x.d.t)});
+  if(!meta.cache)SO.daCo=true;
+  henSo(400);
+}
+function henSo(ms){if(SO.hen)return;SO.hen=setTimeout(function(){SO.hen=0;try{xuLySo()}catch(e){try{console.warn(&#x27;[CGT2] sổ&#x27;,e)}catch(x){}}},ms)}
+function luuSo(ngay){
+  function ghi(){SO.luuHen=0;if(S.uid&amp;&amp;SO.base)lsS(kP(&#x27;_so&#x27;),JSON.stringify({b:SO.base,t:SO.t}))}
+  if(ngay){if(SO.luuHen){clearTimeout(SO.luuHen);ghi()}return}
+  if(!SO.luuHen)SO.luuHen=setTimeout(ghi,3000);
+}
+function maLoc(){
+  if(SO.hc&amp;&amp;SO.hc.a===hist&amp;&amp;SO.hc.n===hist.length)return SO.hc.m;
+  var m={};hist.forEach(function(h){if(h&amp;&amp;typeof h.id===&#x27;string&#x27;&amp;&amp;ID_OK.test(h.id))m[h.id]=khoMa(h)});
+  SO.hc={a:hist,n:hist.length,m:m};return m;
+}
+function recTuDoc(id,r){var x=jp(r&amp;&amp;r.s);if(!laObj(x)||x.id!==id||!validState(x.state)||!laObj(x.sum))return null;try{migrate(x.state)}catch(e){return null}return x}
+function dbg(){try{if(W.__CGT2_DBG__)console.log.apply(console,[&#x27;[CGT2]&#x27;].concat([].slice.call(arguments)))}catch(e){}}
+function histDat(id,rec){dbg(&#x27;so: nhận phiếu&#x27;,id);var a=hist.filter(function(x){return x.id!==id});a.push(rec);hist=a;SO.hc=null}
+function histXoa(id){dbg(&#x27;so: xoá theo máy khác&#x27;,id);hist=hist.filter(function(x){return x.id!==id});SO.hc=null}
+function histLay(id){for(var i=0;i&lt;hist.length;i++)if(hist[i].id===id)return hist[i];return null}
+function xuLySo(){
+  if(!S.nghe||!SO.daCo||S.app!==&#x27;cgp&#x27;)return;
+  if(KHO.ok===null){henSo(1500);return}
+  try{syncHist()}catch(e){}
+  var B=SO.base||(SO.base={}),loc=maLoc(),kho=KHO.ok===true?KHO.map:{},id,doiH=false,xoaKho=[],gui={},now=Date.now();
+  for(id in SO.sv)if(own(SO.sv,id)){
+    var r=SO.sv[id],b=B[id],lh=loc[id],a=own(kho,id)?kho[id]:null,rh=str(r.h);
+    if(r.xoa===true){
+      delete SO.xoa[id];
+      if(lh!==undefined){if(b===undefined||b===&#x27;x&#x27;||lh===b){histXoa(id);doiH=true;B[id]=&#x27;x&#x27;}else gui[id]=1}
+      else{if(a)xoaKho.push(id);B[id]=&#x27;x&#x27;}
+      continue;
+    }
+    if(!rh)continue;
+    if(lh!==undefined){
+      if(lh===rh){B[id]=rh;continue}
+      if(b!==undefined&amp;&amp;lh===b){var x1=recTuDoc(id,r);if(x1){histDat(id,x1);doiH=true;B[id]=rh}continue}
+      if(b===rh){gui[id]=1;continue}
+      var x2=recTuDoc(id,r),lr=histLay(id);
+      if(x2&amp;&amp;(!lr||num(x2.savedAt)&gt;num(lr.savedAt))){histDat(id,x2);doiH=true;B[id]=rh}else gui[id]=1;
+      continue;
+    }
+    if(a){dbg(&#x27;so: kho có&#x27;,id,a.h,rh);if(str(a.h)!==rh){var x3=recTuDoc(id,r);if(x3){histDat(id,x3);doiH=true}}B[id]=rh;continue}
+    if(b===rh&amp;&amp;((SO.co&amp;&amp;SO.co[id])||own(SO.cho,id)||SO.xoa[id]))continue;   /* đang có trên máy rồi mất: đang chờ xác nhận xoá / đang gửi dấu xoá — không tải lại */
+    dbg(&#x27;so: tải về&#x27;,id,&#x27;b=&#x27;+b,&#x27;rh=&#x27;+rh,&#x27;co=&#x27;+!!(SO.co&amp;&amp;SO.co[id]),&#x27;cho=&#x27;+own(SO.cho,id),&#x27;xoa=&#x27;+!!SO.xoa[id],&#x27;a=&#x27;+!!a,&#x27;lh=&#x27;+lh);
+    var x4=recTuDoc(id,r);if(x4){histDat(id,x4);doiH=true;B[id]=rh}
+  }
+  if(doiH){daGhi=true;try{saveHist()}finally{daGhi=false}
+    if(FAIL[KH]){try{khoDon(true).then(function(){if(FAIL[KH])saveHist()})}catch(e){}}
+    try{khoHen(20000)}catch(e){}}
+  xoaKho.forEach(function(x){try{khoXoaPhieu(x,false)}catch(e){}});
+  if(doiH||xoaKho.length){try{if(curTab===&#x27;so&#x27;&amp;&amp;$(&#x27;#modal&#x27;).hidden)renderSo()}catch(e){}}
+  loc=maLoc();
+  /* phiếu trên máy mới / đã sửa ⇒ gửi */
+  for(id in loc)if(own(loc,id)&amp;&amp;B[id]!==loc[id])gui[id]=1;
+  /* phiếu trong kho chưa từng gửi (máy dùng từ trước khi có đồng bộ) */
+  var khoGui=[];if(KHO.ok===true)for(id in kho)if(own(kho,id)&amp;&amp;!own(loc,id)&amp;&amp;B[id]===undefined&amp;&amp;!SO.bo[id])khoGui.push(kho[id]);
+  /* xoá: đang có rồi mất (sổ + kho), đủ 8 giây, kho đã nạp lại sau lúc thấy mất */
+  var co={};for(id in loc)if(own(loc,id))co[id]=1;for(id in kho)if(own(kho,id))co[id]=1;
+  if(SO.co){for(id in SO.co)if(own(SO.co,id)&amp;&amp;!co[id]&amp;&amp;B[id]&amp;&amp;B[id]!==&#x27;x&#x27;&amp;&amp;!own(SO.cho,id)){SO.cho[id]=now;dbg(&#x27;so: thấy mất&#x27;,id)}}
+  for(id in SO.cho)if(own(SO.cho,id)){
+    if(co[id]){dbg(&#x27;so: có lại&#x27;,id);delete SO.cho[id];continue}
+    var khoXong=KHO.ok!==true||SO.khoLuc&gt;SO.cho[id];
+    if(now-SO.cho[id]&lt;T.soCho||!khoXong){if(KHO.ok===true&amp;&amp;SO.khoLuc&lt;=SO.cho[id]&amp;&amp;!SO.khoXin){SO.khoXin=1;khoNapVe(false).then(function(){SO.khoXin=0;SO.khoLuc=Date.now();henSo(200)},function(){SO.khoXin=0;SO.khoLuc=Date.now()})}henSo(2000);continue}
+    gui[id]=&#x27;x&#x27;;SO.xoa[id]=1;delete SO.cho[id];dbg(&#x27;so: gửi dấu xoá&#x27;,id);
+  }
+  SO.co=co;
+  function xep(it,id){var c=SO.trong[id];if(c===it)return;if(c){var i=SO.hang.indexOf(c);if(i&gt;=0)SO.hang.splice(i,1)}SO.trong[id]=it;SO.hang.push(it)}   /* mỗi phiếu chỉ nằm hàng chờ 1 lần (việc mới thay việc cũ, vd. dấu xoá thay lần gửi) */
+  for(id in gui)if(own(gui,id))xep(id+(gui[id]===&#x27;x&#x27;?&#x27;|x&#x27;:&#x27;&#x27;),id);
+  khoGui.slice(0,40).forEach(function(x){xep(x.id+&#x27;|k|&#x27;+x.k,x.id)});
+  luuSo();chaySo();
+}
+function chaySo(){
+  while(SO.dang&lt;T.soLo&amp;&amp;SO.hang.length){
+    var it=SO.hang.shift().split(&#x27;|&#x27;),id=it[0];delete SO.trong[id];
+    if(it[1]===&#x27;k&#x27;){SO.dang++;(function(id,k){khoDocNhieu([k]).then(function(rs){SO.dang--;var r=rs&amp;&amp;rs[0];if(r&amp;&amp;r.id===id)guiSo(id,r);else SO.bo[id]=1;chaySo()},function(){SO.dang--;SO.bo[id]=1;chaySo()})})(id,it[2]);continue}
+    if(it[1]===&#x27;x&#x27;){guiSo(id,null);continue}
+    var r=histLay(id);if(r)guiSo(id,r);
+  }
+}
+function guiSo(id,r){
+  if(!S.nghe||!S.net)return;
+  var d,h;
+  if(r){var s=JSON.stringify(r);if(s.length&gt;T.maxS){SO.bo[id]=1;return}h=khoMa(r);d={s:s,h:h,xoa:false,by:MAY}}
+  else{h=&#x27;x&#x27;;d={s:&#x27;&#x27;,h:&#x27;x&#x27;,xoa:true,by:MAY}}
+  if(SO.base[id]===h)return;
+  SO.dang++;
+  try{S.net.ghiSo(id,d).then(function(){SO.dang--;SO.base[id]=h;if(!r)delete SO.xoa[id];luuSo();chaySo()},function(e){SO.dang--;xuLyLoi(e,&#x27;so&#x27;)})}catch(e){SO.dang--}
+}
+
+/* ═════════ NÚT 📡 · THANH PHIẾU ĐANG MỞ · BẢNG 📡 ═════════ */
+var NUT=null,CHON=null;
+function dsOnline(){var a=[],id;for(id in S.may)if(own(S.may,id)&amp;&amp;num(S.may[id].t)&gt;=nowSv()-T.online)a.push({id:id,d:S.may[id]});return a}
+function tt(){
+  if(!S.net||!S.uid)return{an:true};
+  if(!CAI.dongbo)return{t:&#x27;📡 Tắt&#x27;,tn:&#x27;📡&#x27;,cls:&#x27;&#x27;,ti:&#x27;Đồng bộ trực tiếp đang tắt — chạm để bật&#x27;};
+  if(S.loi)return{t:&#x27;📡 ⚠&#x27;,tn:&#x27;📡 ⚠&#x27;,cls:&#x27;loi&#x27;,ti:&#x27;Đồng bộ chưa chạy — chạm để xem lý do&#x27;};
+  if(!S.nghe)return{t:&#x27;📡&#x27;,tn:&#x27;📡&#x27;,cls:&#x27;&#x27;,ti:&#x27;Đồng bộ tạm nghỉ (đóng Cân Gà / tắt màn hình)&#x27;};
+  if(!S.daCo)return{t:&#x27;📡 …&#x27;,tn:&#x27;📡 …&#x27;,cls:&#x27;&#x27;,ti:&#x27;Đang nối máy chủ&#x27;};
+  var n=dsOnline().length,np=dsMo().length;
+  if(S.moCache||navigator.onLine===false)return{t:&#x27;📡 Mất mạng&#x27;,tn:&#x27;📡 ✕&#x27;,cls:&#x27;loi&#x27;,ti:&#x27;Mất mạng — máy này vẫn cân bình thường, có mạng lại là tự gửi&#x27;};
+  if(S.bay&gt;0&amp;&amp;Date.now()-S.bayLuc&gt;2500)return{t:&#x27;📡 Đang gửi…&#x27;,tn:&#x27;📡 …&#x27;,cls:&#x27;&#x27;,ti:&#x27;Đang gửi lên máy chủ&#x27;};
+  return{t:&#x27;📡 Đồng bộ&#x27;+(n?&#x27; · &#x27;+n+&#x27; máy&#x27;:&#x27;&#x27;)+(np&gt;1?&#x27; · &#x27;+np+&#x27; phiếu&#x27;:&#x27;&#x27;),tn:&#x27;📡 &#x27;+(n?n+&#x27; máy&#x27;:&#x27;✓&#x27;),cls:&#x27;co&#x27;,ti:&#x27;Đang đồng bộ trực tiếp&#x27;+(n?&#x27; với &#x27;+n+&#x27; máy khác&#x27;:&#x27;&#x27;)};
+}
+function dungNut(){
+  if(NUT)return NUT;
+  var hd=D.querySelector(&#x27;header.top&#x27;),who=D.getElementById(&#x27;who&#x27;);if(!hd)return null;
+  var b=D.createElement(&#x27;button&#x27;);b.type=&#x27;button&#x27;;b.id=&#x27;cgtNut&#x27;;b.className=&#x27;cgt-nut&#x27;;b.hidden=true;b.setAttribute(&#x27;data-cgt2&#x27;,&#x27;nut&#x27;);
+  if(who&amp;&amp;who.parentNode===hd)hd.insertBefore(b,who);else hd.appendChild(b);
+  NUT=b;return b;
+}
+function veNut(){
+  var b=dungNut();if(!b)return;var x=tt(),an=!!x.an;
+  if(b.hidden!==an)b.hidden=an;if(an)return;
+  var c=&#x27;cgt-nut&#x27;+(x.cls?&#x27; &#x27;+x.cls:&#x27;&#x27;);if(b.className!==c)b.className=c;if(b.title!==x.ti)b.title=x.ti;
+  var key=x.t+&#x27;|&#x27;+(D.documentElement.clientWidth||0);
+  if(S.daVeNut!==key){S.daVeNut=key;b.textContent=x.t;S.ngan=!!x.tn&amp;&amp;b.scrollWidth&gt;b.clientWidth+1}
+  var h=S.ngan&amp;&amp;x.tn?x.tn:x.t;if(b.textContent!==h)b.textContent=h;
+  veCaiTT();
+}
+function moTa(id,v){var c=laObj(v.c)?v.c:{},n=0,k;if(laObj(v.e))for(k in v.e)if(own(v.e,k)&amp;&amp;laObj(v.e[k])&amp;&amp;v.e[k].x!==true&amp;&amp;v.e[k].kind!==&#x27;b&#x27;&amp;&amp;num(v.e[k].w)&gt;0)n++;
+  return (str(c.name).trim()||&#x27;chưa ghi tên khách&#x27;)+&#x27; · &#x27;+n+&#x27; mã&#x27;}
+function dungChon(){
+  if(CHON)return CHON;var hd=D.querySelector(&#x27;header.top&#x27;);if(!hd||!hd.parentNode)return null;
+  var d=D.createElement(&#x27;div&#x27;);d.id=&#x27;cgt2Chon&#x27;;d.className=&#x27;cgt2-chon gut&#x27;;d.hidden=true;
+  hd.parentNode.insertBefore(d,hd.nextSibling);CHON=d;return d;
+}
+function veChon(){
+  var box=dungChon();if(!box)return;
+  var h=&#x27;&#x27;,a=S.nghe&amp;&amp;S.daCo?dsMo().filter(function(x){return x.id===S.ptr||num(x.v.t)&gt;nowSv()-864e5}):[];
+  if(S.bao&amp;&amp;S.bao.loai===&#x27;moi&#x27;&amp;&amp;own(S.mo,S.bao.id))h+=&#x27;&lt;div class=&quot;cgt2-bao&quot;&gt;&lt;span&gt;&lt;b&gt;&#x27;+esc(tenCua(S.bao.by))+&#x27;&lt;/b&gt; vừa mở phiếu mới: &#x27;+esc(moTa(S.bao.id,S.mo[S.bao.id]))+&#x27;&lt;/span&gt;&lt;button type=&quot;button&quot; class=&quot;btn sm pri&quot; data-cgt2=&quot;sang&quot; data-id=&quot;&#x27;+esc(S.bao.id)+&#x27;&quot;&gt;Chuyển sang&lt;/button&gt;&lt;/div&gt;&#x27;;
+  var v=viewPtr();
+  if(S.nghe&amp;&amp;S.daCo&amp;&amp;S.ptr&amp;&amp;v&amp;&amp;v.mo===false&amp;&amp;state&amp;&amp;state.id===S.ptr)h+=&#x27;&lt;div class=&quot;cgt2-bao loi&quot;&gt;&lt;span&gt;⚠ Phiếu này đã được &lt;b&gt;&#x27;+esc(tenCua(str(v.by)))+&#x27;&lt;/b&gt; đóng — máy này vẫn cân tiếp được, nhớ &lt;b&gt;Lưu vào Sổ&lt;/b&gt; lại.&lt;/span&gt;&lt;/div&gt;&#x27;;
+  if(a.length&gt;1||(a.length&amp;&amp;S.ptr&amp;&amp;!own(S.mo,S.ptr))){
+    a.sort(function(x,y){return num(y.v.t)-num(x.v.t)||(x.id&lt;y.id?-1:1)});
+    h+=&#x27;&lt;div class=&quot;cgt2-ds&quot;&gt;&lt;span&gt;Phiếu đang mở:&lt;/span&gt;&#x27;+a.map(function(x){return&#x27;&lt;button type=&quot;button&quot; class=&quot;cgt2-chip&#x27;+(x.id===S.ptr?&#x27; on&#x27;:&#x27;&#x27;)+&#x27;&quot; data-cgt2=&quot;chon&quot; data-id=&quot;&#x27;+esc(x.id)+&#x27;&quot;&gt;&#x27;+esc(moTa(x.id,x.v))+&#x27; · &#x27;+esc(tenCua(str(x.v.by)))+&#x27;&lt;/button&gt;&#x27;}).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;;
+  }
+  if(box.getAttribute(&#x27;data-h&#x27;)!==h){box.setAttribute(&#x27;data-h&#x27;,h);box.innerHTML=h}
+  var an=!h;if(box.hidden!==an)box.hidden=an;
+}
+function ttChu(){
+  if(!S.net)return{s:&#x27;Đang nạp phần kết nối… (app vẫn cân bình thường)&#x27;,cls:&#x27;&#x27;};
+  if(!S.uid)return{s:&#x27;Cần đăng nhập tài khoản để đồng bộ nhiều máy.&#x27;,cls:&#x27;loi&#x27;};
+  if(!CAI.dongbo)return{s:&#x27;Đang TẮT đồng bộ trên máy này: máy này cân riêng, không gửi / không nhận.&#x27;,cls:&#x27;loi&#x27;};
+  if(S.loi===&#x27;quyen&#x27;)return{s:&#x27;⚠ Máy chủ chưa mở đồng bộ trực tiếp — chủ phần mềm cần cập nhật Firestore Rules (bản Z17). App vẫn cân bình thường.&#x27;,cls:&#x27;loi&#x27;};
+  if(S.loi)return{s:&#x27;⚠ Chưa nối được máy chủ (&#x27;+S.loiChu+&#x27;) — tự thử lại sau 1 phút. App vẫn cân bình thường.&#x27;,cls:&#x27;loi&#x27;};
+  if(!S.nghe)return{s:&#x27;Tạm nghỉ (đang đóng Cân Gà hoặc tắt màn hình) — mở lại là tự nối, tự gửi bù.&#x27;,cls:&#x27;&#x27;};
+  if(!S.daCo)return{s:&#x27;Đang nối máy chủ…&#x27;,cls:&#x27;&#x27;};
+  if(S.moCache||navigator.onLine===false)return{s:&#x27;Mất mạng — máy này vẫn cân bình thường; có mạng lại là tự gửi, tự lấy về.&#x27;,cls:&#x27;loi&#x27;};
+  var n=dsOnline().length;
+  return{s:&#x27;✓ Đang đồng bộ trực tiếp&#x27;+(n?&#x27; với &#x27;+n+&#x27; máy khác&#x27;:&#x27; (chưa thấy máy khác mở)&#x27;)+&#x27;. Máy nào sửa, mọi máy đổi theo.&#x27;,cls:&#x27;ok&#x27;};
+}
+function veDsBang(box){
+  var h=&#x27;&#x27;,a=dsMo().filter(function(x){return x.id===S.ptr||num(x.v.t)&gt;nowSv()-864e5}),may=dsOnline();
+  a.sort(function(x,y){return num(y.v.t)-num(x.v.t)||(x.id&lt;y.id?-1:1)});
+  if(a.length)h+=&#x27;&lt;div class=&quot;hint&quot;&gt;&lt;b&gt;Phiếu đang mở&lt;/b&gt; (chạm để xem / cân phiếu đó):&lt;/div&gt;&#x27;+a.map(function(x){return&#x27;&lt;div class=&quot;cgt2-dv&#x27;+(x.id===S.ptr?&#x27; on&#x27;:&#x27;&#x27;)+&#x27;&quot;&gt;&lt;div&gt;&lt;b&gt;&#x27;+esc(moTa(x.id,x.v))+&#x27;&lt;/b&gt;&lt;small&gt;sửa lần cuối: &#x27;+esc(tenCua(str(x.v.by)))+&#x27;&lt;/small&gt;&lt;/div&gt;&#x27;+(x.id===S.ptr?&#x27;&lt;small&gt;đang xem&lt;/small&gt;&#x27;:&#x27;&lt;button type=&quot;button&quot; class=&quot;btn sm&quot; data-cgt2=&quot;chon&quot; data-id=&quot;&#x27;+esc(x.id)+&#x27;&quot;&gt;Xem&lt;/button&gt;&#x27;)+&#x27;&lt;/div&gt;&#x27;}).join(&#x27;&#x27;);
+  h+=&#x27;&lt;div class=&quot;hint&quot; style=&quot;margin-top:6px&quot;&gt;&lt;b&gt;Máy đang mở&lt;/b&gt; (cùng tài khoản):&lt;/div&gt;&lt;div class=&quot;cgt2-dv on&quot;&gt;&lt;div&gt;&lt;b&gt;&#x27;+esc(tenMay())+&#x27; (máy này)&lt;/b&gt;&lt;/div&gt;&lt;/div&gt;&#x27;;
+  if(may.length)h+=may.map(function(x){return&#x27;&lt;div class=&quot;cgt2-dv&quot;&gt;&lt;div&gt;&lt;b&gt;&#x27;+esc(x.d.ten||&#x27;Máy khác&#x27;)+&#x27;&lt;/b&gt;&lt;small&gt;&#x27;+(x.d.dang?&#x27;đang cân&#x27;:&#x27;đang mở&#x27;)+&#x27;&lt;/small&gt;&lt;/div&gt;&lt;/div&gt;&#x27;}).join(&#x27;&#x27;);
+  else h+=&#x27;&lt;div class=&quot;hint&quot;&gt;Chưa thấy máy khác mở. Máy khác đăng nhập cùng tài khoản, mở Cân Gà là hiện ở đây.&lt;/div&gt;&#x27;;
+  if(box.getAttribute(&#x27;data-h&#x27;)!==h){box.setAttribute(&#x27;data-h&#x27;,h);box.innerHTML=h}
+}
+var HD=&#x27;&lt;p&gt;&lt;b&gt;Để làm gì:&lt;/b&gt; công nhân cân ở trại, chủ ngồi nhà vẫn thấy từng mã cân, số đang bấm, số cân Bluetooth đang nhảy, tiền hàng — và &lt;b&gt;chủ sửa được từ xa&lt;/b&gt;: đặt giá, cách trừ bì, tên khách, phí, cọc, khách trả, sửa / xoá mã cân sai, đổi loại gà đang cân. Công nhân không cần biết cài đặt, chỉ việc bấm số.&lt;/p&gt;&#x27;+
+ &#x27;&lt;p&gt;&lt;b&gt;Cách bật:&lt;/b&gt; đăng nhập &lt;b&gt;cùng 1 tài khoản&lt;/b&gt; trên các máy (có mạng). Vậy là xong — mọi máy dùng chung 1 phiếu đang cân, máy nào bấm gì máy kia đổi theo ngay (khoảng 1 giây).&lt;/p&gt;&#x27;+
+ &#x27;&lt;p&gt;&lt;b&gt;Máy xem:&lt;/b&gt; mở sẵn màn hình Cân Gà là thấy trực tiếp. Tắt màn hình / thoát Cân Gà thì máy đó tạm nghỉ; mở lại là tự lấy đủ, không làm đổi số đang bấm ở máy cân.&lt;/p&gt;&#x27;+
+ &#x27;&lt;p&gt;&lt;b&gt;Mất mạng:&lt;/b&gt; máy vẫn cân bình thường; có mạng lại là tự gửi, tự lấy về. 2 máy sửa 2 chỗ khác nhau cùng lúc không đè nhau; mã cân không bao giờ mất.&lt;/p&gt;&#x27;+
+ &#x27;&lt;p&gt;&lt;b&gt;Phiếu mới / Xoá hết&lt;/b&gt; ở máy nào thì các máy khác theo sang. Máy đang bấm cân dở thì không bị kéo đi giữa chừng — hiện dòng &lt;b&gt;Chuyển sang&lt;/b&gt; để tự bấm.&lt;/p&gt;&#x27;+
+ &#x27;&lt;p&gt;&lt;b&gt;2 nhóm cân 2 nơi cùng lúc:&lt;/b&gt; mỗi phiếu riêng, không đè nhau — chọn phiếu muốn xem ở thanh &lt;b&gt;Phiếu đang mở&lt;/b&gt; dưới tiêu đề.&lt;/p&gt;&#x27;+
+ &#x27;&lt;p&gt;Nút &lt;b&gt;📡&lt;/b&gt; trên đầu cho biết đang đồng bộ / mất mạng; chạm vào để xem máy nào đang mở, đặt tên máy (vd &quot;Máy công nhân&quot;), hoặc tắt đồng bộ ở máy này.&lt;/p&gt;&#x27;+
+ &#x27;&lt;p&gt;Phiếu đã lưu vào Sổ, đã đóng hoặc còn trống quá 3 ngày được tự dọn khỏi máy chủ cho nhẹ — Sổ và phiếu trên máy không mất.&lt;/p&gt;&#x27;;
+function moBang(){
+  var t=ttChu();
+  openModal(&#x27;&lt;h3&gt;📡 Đồng bộ trực tiếp nhiều máy&lt;/h3&gt;&lt;div class=&quot;cgt2-tt &#x27;+t.cls+&#x27;&quot; id=&quot;cgt2TT&quot;&gt;&#x27;+esc(t.s)+&#x27;&lt;/div&gt;&#x27;+
+    (S.loi?&#x27;&lt;div class=&quot;btns&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;btn&quot; data-cgt2=&quot;thulai&quot;&gt;🔄 Thử lại ngay&lt;/button&gt;&lt;/div&gt;&#x27;:&#x27;&#x27;)+
+    &#x27;&lt;label class=&quot;chk&quot;&gt;&lt;input type=&quot;checkbox&quot; id=&quot;cgt2On&quot;&#x27;+(CAI.dongbo?&#x27; checked&#x27;:&#x27;&#x27;)+&#x27;&gt; Đồng bộ trực tiếp với các máy cùng tài khoản&lt;/label&gt;&#x27;+
+    &#x27;&lt;div class=&quot;f&quot;&gt;&lt;label for=&quot;cgt2Ten&quot;&gt;Tên máy này (hiện ở máy khác)&lt;/label&gt;&lt;input id=&quot;cgt2Ten&quot; maxlength=&quot;30&quot; autocomplete=&quot;off&quot; placeholder=&quot;&#x27;+esc(tenMacDinh())+&#x27;&quot; value=&quot;&#x27;+esc(CAI.ten||&#x27;&#x27;)+&#x27;&quot;&gt;&lt;/div&gt;&#x27;+
+    (S.ghim?&#x27;&lt;div class=&quot;btns&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;btn sm&quot; data-cgt2=&quot;bogim&quot;&gt;↺ Tự theo phiếu đang cân mới nhất&lt;/button&gt;&lt;/div&gt;&#x27;:&#x27;&#x27;)+
+    &#x27;&lt;div id=&quot;cgt2Ds&quot; style=&quot;display:flex;flex-direction:column;gap:6px&quot;&gt;&lt;/div&gt;&#x27;+
+    &#x27;&lt;details style=&quot;margin-top:8px&quot;&gt;&lt;summary&gt;Cách dùng&lt;/summary&gt;&#x27;+HD+&#x27;&lt;/details&gt;&#x27;+
+    &#x27;&lt;div class=&quot;btns&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;btn pri&quot; data-m=&quot;close&quot;&gt;Đóng&lt;/button&gt;&lt;/div&gt;&#x27;,&#x27;cgt2&#x27;);
+  veBangDong();
+}
+function veBangDong(){
+  if(modalKind!==&#x27;cgt2&#x27;)return;
+  var t=ttChu(),el=D.getElementById(&#x27;cgt2TT&#x27;);if(el){if(el.textContent!==t.s)el.textContent=t.s;var c=&#x27;cgt2-tt &#x27;+t.cls;if(el.className!==c)el.className=c}
+  var box=D.getElementById(&#x27;cgt2Ds&#x27;);if(box)veDsBang(box);
+}
+function veCaiTT(){var el=D.getElementById(&#x27;cgt2CaiTT&#x27;);if(!el)return;var t=ttChu();if(el.textContent!==t.s)el.textContent=t.s}
+function ganCai(){
+  var tab=D.getElementById(&#x27;tab-cai&#x27;);if(!tab||!tab.firstElementChild)return;
+  if(!tab.querySelector(&#x27;[data-cgt2-the]&#x27;)){
+    var c=D.createElement(&#x27;div&#x27;);c.className=&#x27;card&#x27;;c.setAttribute(&#x27;data-cgt2-the&#x27;,&#x27;1&#x27;);
+    c.innerHTML=&#x27;&lt;h2&gt;📡 Đồng bộ trực tiếp nhiều máy&lt;/h2&gt;&lt;div class=&quot;hint&quot;&gt;Đăng nhập cùng tài khoản trên các máy: mọi máy dùng chung phiếu đang cân, máy nào sửa máy kia đổi theo ngay — chủ ngồi nhà đặt giá, trừ bì, sửa mã cho công nhân.&lt;/div&gt;&#x27;+
+      &#x27;&lt;div class=&quot;hint&quot; id=&quot;cgt2CaiTT&quot;&gt;&lt;/div&gt;&lt;div class=&quot;btns&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;btn&quot; data-cgt2=&quot;bang&quot;&gt;📡 Mở bảng đồng bộ&lt;/button&gt;&lt;/div&gt;&#x27;;
+    var hs=tab.querySelectorAll(&#x27;.card &gt; h2&#x27;),sau=null,i;
+    for(i=0;i&lt;hs.length;i++)if(/^Cách cân$/.test(String(hs[i].textContent||&#x27;&#x27;).trim())){sau=hs[i].parentNode;break}
+    if(sau&amp;&amp;sau.parentNode===tab)tab.insertBefore(c,sau.nextSibling);else tab.appendChild(c);
+    veCaiTT();
+  }
+  var hd=null,h2=tab.querySelectorAll(&#x27;.card &gt; h2&#x27;),j;
+  for(j=0;j&lt;h2.length;j++)if(/Hướng dẫn sử dụng/.test(h2[j].textContent||&#x27;&#x27;)){hd=h2[j].parentNode;break}
+  if(hd&amp;&amp;!hd.querySelector(&#x27;[data-cgt2-hd]&#x27;)){
+    var dt=D.createElement(&#x27;details&#x27;);dt.setAttribute(&#x27;data-cgt2-hd&#x27;,&#x27;1&#x27;);
+    dt.innerHTML=&#x27;&lt;summary&gt;📡 Đồng bộ trực tiếp nhiều máy — chủ ngồi nhà xem và chỉnh cho công nhân&lt;/summary&gt;&#x27;+HD;
+    var dau=hd.querySelector(&#x27;details&#x27;);if(dau&amp;&amp;dau.parentNode===hd)hd.insertBefore(dt,dau.nextSibling);else hd.appendChild(dt);
+  }
+}
+
+/* ═════════ BỌC 5 HÀM CỦA CÂN GÀ (gọi lại hàm gốc y nguyên) ═════════ */
+var G0={saveState:W.saveState,saveCfg:W.saveCfg,saveHist:W.saveHist,renderScale:W.renderScale,undoLast:W.undoLast};
+if(typeof G0.saveState===&#x27;function&#x27;)W.saveState=function(){var r=G0.saveState.apply(this,arguments);if(!daGhi&amp;&amp;S.nghe){try{quet()}catch(e){}}return r};   /* gửi ngay: &quot;Lưu vào Sổ rồi xoá&quot; kịp gửi dấu đã lưu của phiếu cũ trước khi đổi phiếu */
+if(typeof G0.saveCfg===&#x27;function&#x27;)W.saveCfg=function(){var r=G0.saveCfg.apply(this,arguments);if(!daGhi&amp;&amp;S.nghe&amp;&amp;S.app===&#x27;cgp&#x27;){if(S.caiHen)clearTimeout(S.caiHen);S.caiHen=setTimeout(function(){S.caiHen=0;try{quetCai()}catch(e){}},150)}return r};
+if(typeof G0.saveHist===&#x27;function&#x27;)W.saveHist=function(){var r=G0.saveHist.apply(this,arguments);SO.hc=null;if(!daGhi&amp;&amp;S.nghe&amp;&amp;S.app===&#x27;cgp&#x27;)henSo(300);return r};
+if(typeof G0.renderScale===&#x27;function&#x27;)W.renderScale=function(){var r=G0.renderScale.apply(this,arguments);try{veCanXa()}catch(e){}if(S.nghe)henQuet(0);return r};
+/* xoá mã vừa cân: hỏi mã nào thì xoá ĐÚNG mã đó (mã của máy khác tới trong lúc đang hỏi không bị xoá nhầm) */
+if(typeof G0.undoLast===&#x27;function&#x27;)W.undoLast=function(){
+  if(state.sample||!state.entries.length){toast(&#x27;Chưa có mã cân nào&#x27;);return}
+  var e=state.entries[state.entries.length-1],id=e.id;
+  confirmBox(&#x27;Xoá mã vừa cân: &#x27;+fmtKg(e.w)+&#x27; kg?&#x27;,&#x27;Xoá&#x27;,function(){var n=state.entries.length;state.entries=state.entries.filter(function(x){return x.id!==id});if(state.entries.length!==n){touch();renderCan()}else toast(&#x27;Mã đó đã được máy khác xoá rồi&#x27;)});
+};
+
+/* ═════════ SỰ KIỆN ═════════ */
+D.addEventListener(&#x27;click&#x27;,function(e){
+  var b=e.target&amp;&amp;e.target.closest?e.target.closest(&#x27;[data-cgt2]&#x27;):null;if(!b)return;
+  var a=b.getAttribute(&#x27;data-cgt2&#x27;),id=b.getAttribute(&#x27;data-id&#x27;);
+  try{
+    if(a===&#x27;nut&#x27;||a===&#x27;bang&#x27;)moBang();
+    else if(a===&#x27;chon&#x27;||a===&#x27;sang&#x27;){if(own(S.mo,id)){if(modalKind===&#x27;cgt2&#x27;)closeModal();if(id!==S.ptr)chuyen(id,a===&#x27;chon&#x27;?&#x27;chon&#x27;:&#x27;sang&#x27;);else{S.bao=null;veChon()}}}
+    else if(a===&#x27;bogim&#x27;){S.ghim=false;luuP();closeModal();toast(&#x27;Máy này tự theo phiếu đang cân mới nhất&#x27;);theo()}
+    else if(a===&#x27;thulai&#x27;){S.loi=&#x27;&#x27;;S.loiChu=&#x27;&#x27;;S.loiLuc=0;capNhatNghe();closeModal();moBang()}
+  }catch(x){}
+});
+D.addEventListener(&#x27;change&#x27;,function(e){
+  var t=e.target;if(!t||!t.id)return;
+  try{
+    if(t.id===&#x27;cgt2Ten&#x27;){CAI.ten=String(t.value||&#x27;&#x27;).replace(/[\u0000-\u001f\u007f&lt;&gt;]/g,&#x27;&#x27;).replace(/\s+/g,&#x27; &#x27;).trim().slice(0,30);t.value=CAI.ten;luuCai();ping();toast(&#x27;Đã lưu tên máy: &#x27;+tenMay())}
+    else if(t.id===&#x27;cgt2On&#x27;){CAI.dongbo=!!t.checked;luuCai();if(CAI.dongbo){S.loi=&#x27;&#x27;}capNhatNghe();veBangDong();veNut();toast(CAI.dongbo?&#x27;Đã bật đồng bộ trực tiếp&#x27;:&#x27;Đã tắt đồng bộ — máy này cân riêng&#x27;)}
+  }catch(x){}
+});
+D.addEventListener(&#x27;focusout&#x27;,function(e){
+  setTimeout(function(){try{
+    if(S.veTienSau&amp;&amp;curTab===&#x27;tien&#x27;&amp;&amp;!trong(&#x27;#tab-tien&#x27;)){S.veTienSau=false;if($(&#x27;#modal&#x27;).hidden)renderTien()}
+    if(S.veCaiSau&amp;&amp;!trong(&#x27;#tab-&#x27;+curTab)&amp;&amp;$(&#x27;#modal&#x27;).hidden)veLaiCai();
+  }catch(x){}},60);
+},true);
+D.addEventListener(&#x27;visibilitychange&#x27;,function(){try{capNhatNghe();veNut()}catch(e){}});
+W.addEventListener(&#x27;online&#x27;,function(){try{veNut()}catch(e){}});
+W.addEventListener(&#x27;offline&#x27;,function(){try{veNut()}catch(e){}});
+try{var tabCai=D.getElementById(&#x27;tab-cai&#x27;);if(tabCai&amp;&amp;W.MutationObserver)new MutationObserver(function(){try{ganCai()}catch(e){}}).observe(tabCai,{childList:true})}catch(e){}
+
+/* ═════════ NHỊP CHẠY ═════════ */
+setInterval(function(){try{if(S.nghe&amp;&amp;!D.hidden)quet()}catch(e){}},500);
+setInterval(function(){
+  try{
+    if(!S.net){var n=NETc();if(n){S.net=n;S.app=String(n.app||&#x27;&#x27;);n.onUser(function(u){khiTK(u)})}}
+    if(S.loi&amp;&amp;Date.now()-S.loiLuc&gt;(S.loi===&#x27;quyen&#x27;?T.quyen:T.loi)){S.loi=&#x27;&#x27;;S.loiChu=&#x27;&#x27;}
+    capNhatNghe();
+    if(S.nghe){
+      var key=tenMay()+&#x27;|&#x27;+(S.ptr||&#x27;&#x27;)+&#x27;|&#x27;+(Date.now()-S.canLuc&lt;2*T.ban);
+      if(Date.now()-S.pingLuc&gt;T.ping||(key!==S.pingKey&amp;&amp;Date.now()-S.pingLuc&gt;5000))ping();
+      if(S.daCo&amp;&amp;!S.ras)theo();
+      if(S.app===&#x27;cgp&#x27;&amp;&amp;SO.daCo&amp;&amp;(SO.hang.length||Object.keys(SO.cho).length))henSo(0);
+      if(S.base&amp;&amp;S.base.bt&amp;&amp;S.base.bt.on===true&amp;&amp;curTab===&#x27;can&#x27;&amp;&amp;!btXa()&amp;&amp;S.btHien!==false){S.btHien=false;renderScale()}else if(btXa())S.btHien=true;
+    }
+    veNut();veChon();veBangDong();
+  }catch(e){}
+},1000);
+setInterval(function(){try{if(S.nghe&amp;&amp;S.app===&#x27;cgp&#x27;&amp;&amp;SO.daCo)henSo(0)}catch(e){}},6000);
+function khiTK(uid){
+  uid=typeof uid===&#x27;string&#x27;?uid:&#x27;&#x27;;
+  if(uid===S.uid)return;
+  tatNghe();
+  S.uid=uid;S.ptr=&#x27;&#x27;;S.base=null;S.srv=null;S.ghim=false;S.may={};S.mo={};S.moP={};S.loi=&#x27;&#x27;;S.loiChu=&#x27;&#x27;;S.bao=null;S.svCo=false;S.caiBase=null;S.caiCo=false;
+  SO.base=null;SO.t=0;SO.sv={};SO.co=null;SO.cho={};SO.xoa={};SO.hang=[];SO.trong={};SO.bo={};SO.hc=null;
+  capNhatNghe();veNut();veChon();
+}
+CG2.S=S;CG2.SO=SO;CG2.CAI=CAI;CG2.MAY=MAY;CG2.T=T;CG2.stTuDoc=stTuDoc;CG2.docMoi=docMoi;CG2.vaPatch=vaPatch;CG2.apVa=apVa;CG2.onDinh=onDinh;CG2.quet=quet;CG2.moBang=moBang;CG2.chuyen=chuyen;CG2.xuLySo=xuLySo;
+dungNut();dungChon();ganCai();
+}catch(e){try{console.warn(&#x27;[CGT2] khối đồng bộ lỗi — Cân Gà vẫn chạy như cũ&#x27;,e)}catch(_){}}
+})();
+&lt;/script&gt;
+&lt;!-- ═══════════════ HẾT [CGT2] phần màn hình ═══════════════ --&gt;
 &lt;/body&gt;
 &lt;/html&gt;
 "></iframe></div>
@@ -5489,7 +6281,7 @@ if(D.readyState === 'loading') D.addEventListener('DOMContentLoaded', khoiDong);
 <!-- ═════ [QTC21] GÀ NÒI QTC — tài khoản TÍNH PHÍ như Gà Nòi QT bản bán · mua gói · gia hạn · khoá · tin từ xa · hộp thư hỗ trợ · báo về (chỉ thêm, không sửa dòng nào của app) ═════ -->
 <script type="module">
 /* ══════════════════════════════════════════════════════════════════════════════════════════
-   GÀ NÒI QTC — CỔNG TÀI KHOẢN TÍNH PHÍ (bản 2026-12-10-QTC25) — chép khuôn cổng Gà Nòi QT bản bán (GNP13), đổi sang app qtc.
+   GÀ NÒI QTC — CỔNG TÀI KHOẢN TÍNH PHÍ (bản 2026-12-11-QTC27) — chép khuôn cổng Gà Nòi QT bản bán (GNP13), đổi sang app qtc.
    Từ QTC21, Gà Nòi QTC tính phí như mọi app khác (bỏ kiểu tự mở miễn phí của QTC19 · QTC20). Ghép với app Quản Trị — chung Firebase so-no-cc57a:
      • Giấy phép   accounts/{uid}/lic/qtc          (Quản Trị gia hạn / khoá / vĩnh viễn · dùng thử CHỈ khi chủ bật billing/config.thuQtc —
                                                     mặc định TẮT · giấy phép miễn phí đời cũ { mienPhi, vinhVien } ⇒ đã ngưng, phải mua gói)
@@ -5514,7 +6306,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__gnpChay = true;
-const APP = "qtc", TEN = "Gà Nòi QTC", APP_VER = "2026-12-10-QTC25";
+const APP = "qtc", TEN = "Gà Nòi QTC", APP_VER = "2026-12-11-QTC27";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -5739,7 +6531,7 @@ gate.addEventListener("keydown", e => {
 function coThu(){ const c = G.cfg || ((LS(K.bill, null) || {}).cfg) || {}; return c.thuQtc === true && c.choThu !== false; }
 function huongDan(mo){
   const n = G.bill ? " " + ngayThu() + " ngày" : "";
-  return '<details class="gnp-hdan"' + (mo ? " open" : "") + '><summary>❓ Hướng dẫn: mua gói · gia hạn · mất mạng · dữ liệu · đồng bộ nhiều máy</summary><div class="gnp-hb">'
+  return '<details class="gnp-hdan"' + (mo ? " open" : "") + '><summary>❓ Hướng dẫn: mua gói · gia hạn · mất mạng · dữ liệu · đồng bộ nhiều máy · đồng bộ trực tiếp khi cân</summary><div class="gnp-hb">'
     + (coThu() ? "<p><b>🎁 Dùng thử:</b> tài khoản mới tự được dùng thử miễn phí" + n + ", đủ mọi tính năng (tra lịch 120 ngày, tính liều, nhắc lịch, cân gà). Mỗi hộp thư và mỗi điện thoại chỉ dùng thử 1 lần.</p>"
       : "<p><b>💳 Tính phí:</b> " + TEN + " tính phí theo tháng như các app khác của chủ phần mềm, <b>không có dùng thử miễn phí</b>. Tạo tài khoản → mua gói → chủ phần mềm duyệt xong là app <b>tự mở</b>. Chủ phần mềm chưa đặt giá thì app ghi rõ — nhắn hoặc gọi để được mở gói.</p>")
     + "<p><b>💳 Mua · gia hạn:</b> bấm <b>TÀI KHOẢN</b> → <b>💳 Gia hạn</b> → chọn 1 / 3 / 6 / 12 tháng → mở app ngân hàng quét mã QR (số tiền và nội dung đã điền sẵn — giữ nguyên nội dung) → bấm <b>✅ Tôi đã chuyển khoản</b>. Chủ phần mềm duyệt xong là app <b>tự mở</b>, không cần bấm gì thêm. Gia hạn sớm thì hạn mới được cộng nối tiếp, không mất ngày nào.</p>"
@@ -5747,6 +6539,7 @@ function huongDan(mo){
     + "<p><b>📴 Mất mạng:</b> đã kiểm tra hạn dùng thì mất mạng vẫn tra lịch, tính liều, cân gà bình thường. Cứ 7 ngày cần nối mạng 1 lần để app kiểm tra lại. Đừng chỉnh lùi ngày giờ điện thoại — app sẽ khoá lại.</p>"
     + "<p><b>🔔 Thông báo nhắc lịch:</b> chỉ báo trong thời gian tài khoản còn hạn. Gia hạn xong mở app (có mạng) một lần là lịch được gửi lại cho máy chủ.</p>"
     + "<p><b>💾 Dữ liệu · ☁️ đồng bộ nhiều máy:</b> đàn gà (cả thứ tự), giá thuốc ở Máy tính liều, giờ báo nhắc lịch, cài đặt Cân Gà và phiếu cân đã bấm <b>Lưu phiếu vào sổ</b> được lưu theo <b>tài khoản</b>: đăng nhập cùng email + mật khẩu trên điện thoại khác là thấy y như nhau; sửa ở máy nào, máy kia đang mở app tự cập nhật sau vài giây (cần mạng — mất mạng vẫn dùng bình thường, có mạng lại tự gửi). 2 máy sửa cùng lúc thì app gộp lại, không mất của máy nào. Xoá phiếu trong Sổ ở máy nào thì máy khác xoá theo; khôi phục phiếu từ tệp sao lưu thì phiếu đang có trên tài khoản vẫn giữ, không bị xoá. Phiếu đang cân dở (chưa Lưu vào Sổ) và bật / tắt thông báo thì mỗi máy riêng. Dòng <b>☁️</b> dưới tiêu đề ĐÀN GÀ ĐÃ LƯU cho biết đã đồng bộ chưa — bấm vào để xem hoặc đồng bộ ngay. Hết hạn hay đăng xuất <b>không mất</b> dữ liệu — gia hạn / đăng nhập lại là thấy y như cũ.</p>"
+    + "<p><b>📡 Đồng bộ trực tiếp khi cân:</b> đăng nhập <b>cùng tài khoản</b> trên điện thoại công nhân và điện thoại chủ (có mạng) là các máy dùng <b>chung 1 phiếu đang cân</b>: công nhân bấm số kg, máy chủ thấy ngay từng mã cân, số đang bấm, số cân Bluetooth đang nhảy, tiền hàng. Chủ sửa được từ xa: giá, cách trừ bì, tên khách, phí, cọc, khách trả, sửa / xoá mã sai, đổi loại gà đang cân — máy công nhân đổi theo ngay. Mất mạng vẫn cân, có mạng lại tự gửi. Nút <b>📡</b> trên đầu khung Cân Gà cho biết đang đồng bộ / mất mạng, máy nào đang mở, đặt tên máy.</p>"
     + "<p><b>↕ Xếp lại thứ tự đàn:</b> ở mục ĐÀN GÀ ĐÃ LƯU bấm <b>↕ XẾP</b> → giữ nút <b>☰</b> rồi kéo lên / xuống, hoặc bấm <b>▲ ▼</b> → xong bấm <b>✓ XONG</b>. Khung NGÀY MAI LÀM GÌ, phần chọn đàn ở Cân Gà và các máy khác cùng tài khoản đi theo thứ tự mới.</p>"
     + "<p><b>🔑 Mật khẩu:</b> đổi ở nút <b>🔑 Đổi mật khẩu</b> trong thẻ Tài khoản. Quên mật khẩu: ở màn đăng nhập gõ email → bấm <b>Quên mật khẩu</b> → mở thư để đặt lại.</p>"
     + "<p><b>💬 Cần giúp:</b> bấm <b>💬 Nhắn chủ phần mềm</b> (nhắn được cả lúc hết hạn), hoặc gọi <a href=\"tel:" + hotline() + "\">📞 " + hotTxt() + "</a>.</p>"
@@ -6484,7 +7277,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-const APP_ID = "qtc", APP_VERSION = "2026-12-10-QTC25";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+const APP_ID = "qtc", APP_VERSION = "2026-12-11-QTC27";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -7725,7 +8518,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, doc, setDoc, writeBatch, onSnapshot, serverTimestamp, increment, Bytes } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 (function(){
 "use strict";
-const GT = { app:"qtc", fbTen:"[DEFAULT]", buildMac:"2026-12-10-QTC25", ver:"GTT3" };
+const GT = { app:"qtc", fbTen:"[DEFAULT]", buildMac:"2026-12-11-QTC27", ver:"GTT3" };
 if (window.__GTT__) return;
 const API = window.__GTT__ = { ver: GT.ver, app: GT.app };
 const PROJ = "so-no-cc57a";
@@ -9529,5 +10322,123 @@ try{
 })();
 </script>
 <!-- ═══════════════ HẾT: [MT1] 🧮 MÁY TÍNH GẮN VÀO Ô SỐ — Gà Nòi QTC ═══════════════ -->
+<!-- ═══════════════ [CGT2] 📡 ĐỒNG BỘ TRỰC TIẾP 100% NHIỀU MÁY — CỔNG NỐI MÁY CHỦ · app=qtc ═══════════════
+     Khối thêm riêng (2026-12-11) — không sửa dòng code nào của app; hỏng gì trong khối này app vẫn cân y nguyên.
+     • Dùng lại ĐÚNG app Firebase + phiên đăng nhập sẵn có của app (chờ app tự tạo, không khởi tạo lần 2) — y cách khối [GTT].
+     • Cho phần màn hình [CGT2] (nằm cạnh phần Cân Gà — trong khung #canGaFrame) mượn qua window.__CGT2_NET__:
+       onUser · ngheMo / ngheDoc / ghiPhieu (phiếu đang cân, gộp từng ô) · ngheMay / ghiMay (máy đang mở) · ngheCai / ghiCai ·
+       ngheSo / ghiSo (cài đặt + Sổ — chỉ Cân Gà Pro dùng). Dữ liệu đưa vào được dựng lại ở trang này (đúng kiểu Firestore nhận).
+     • Máy chủ: canga_truc/{uid}/phieu · /may · /cai · /so (Firestore Rules VÁ Z16 + Z17). Không chạy ở trang khách (?view= · ?ct= · ?vt=).
+     Ranh giới khối: từ dòng này tới "HẾT [CGT2] cổng nối máy chủ". ═══════════════ -->
+<script type="module" id="cgt2-net">
+import { getApps } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import { getFirestore, doc, setDoc, deleteDoc, getDocs, collection, query, where, limit, onSnapshot, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+(function(){
+"use strict";
+if (window.__CGT2_NET__) return;
+const PROJ = "so-no-cc57a";
+const NET = window.__CGT2_NET__ = { ver: "CGT2", app: "qtc", ban: "2026-12-11-QTC27", uid: "", email: "", loi: "", san: false };
+try { const q = new URLSearchParams(location.search); if (q.get("view") || q.get("ct") || q.get("vt")) { NET.loi = "trang khách"; return; } } catch (e) {}
+const ngheTK = [];
+function baoTK(){ ngheTK.slice().forEach(f => { try { f(NET.uid); } catch (e) {} }); }
+NET.onUser = f => {
+  if (typeof f !== "function") return () => {};
+  ngheTK.push(f); try { f(NET.uid); } catch (e) {}
+  return () => { const i = ngheTK.indexOf(f); if (i >= 0) ngheTK.splice(i, 1); };
+};
+/* dữ liệu máy chủ ⇒ đối tượng thường (giờ = mili-giây) để phần màn hình (có thể nằm trong khung khác) đọc thẳng */
+function thuong(v){
+  if (v === null || typeof v !== "object") return v;
+  if (typeof v.toMillis === "function") { try { return v.toMillis(); } catch (e) { return 0; } }
+  if (Array.isArray(v)) return v.map(thuong);
+  const o = {}; for (const k of Object.keys(v)) o[k] = thuong(v[k]); return o;
+}
+/* dữ liệu từ khung Cân Gà ⇒ dựng lại ở trang này (Firestore chỉ nhận đối tượng thường của chính trang gọi) */
+const dung = d => JSON.parse(JSON.stringify(d == null ? {} : d));
+function appChinh(){ try { return getApps().find(a => a && a.name === "[DEFAULT]" && a.options && a.options.projectId === PROJ) || null; } catch (e) { return null; } }
+const cho = t => new Promise(r => setTimeout(r, t));
+const ID_OK = /^[A-Za-z0-9_-]{1,64}$/, MAY_OK = /^[a-z0-9]{8,40}$/;
+(async function khoiDong(){
+  let fa = null;
+  for (let i = 0; i < 450 && !fa; i++) { fa = appChinh(); if (!fa) await cho(400); }
+  if (!fa) { NET.loi = "không thấy app Firebase"; return; }
+  let auth, db;
+  try { auth = getAuth(fa); db = getFirestore(fa); } catch (e) { NET.loi = "lỗi Firebase"; return; }
+  const goc = () => { if (!NET.uid) throw new Error("chua-dang-nhap"); return NET.uid; };
+  const them = o => { o.v = o.v || 2; o.t = serverTimestamp(); o.app = NET.app; o.ban = NET.ban; return o; };
+  const sai = m => Promise.reject(new Error(m));
+  function nghe(ref, laDoc, cb, cbLoi){
+    const uid = NET.uid;
+    if (!uid) return () => {};
+    try {
+      return onSnapshot(ref, { includeMetadataChanges: true }, snap => {
+        if (NET.uid !== uid) return;
+        try {
+          if (laDoc) { let d = null; if (snap.exists()) { try { d = thuong(snap.data({ serverTimestamps: "estimate" })); } catch (e) { d = null; } }
+            cb(d, { cache: !!snap.metadata.fromCache, pending: !!snap.metadata.hasPendingWrites }); }
+          else { const ds = []; snap.forEach(x => { let d = {}; try { d = thuong(x.data({ serverTimestamps: "estimate" })) || {}; } catch (e) {} ds.push({ id: x.id, d, p: !!x.metadata.hasPendingWrites }); });
+            cb(ds, { cache: !!snap.metadata.fromCache, pending: !!snap.metadata.hasPendingWrites }); }
+        } catch (e) { try { console.warn("[CGT2] nghe", e); } catch (x) {} }
+      }, e => { try { cbLoi && cbLoi(e); } catch (x) {} });
+    } catch (e) { setTimeout(() => { try { cbLoi && cbLoi(e); } catch (x) {} }, 0); return () => {}; }
+  }
+  /* phiếu đang cân — gộp từng ô (merge) · tạo / mở lại phiếu = ghi trọn (không merge) */
+  NET.ghiPhieu = (rid, d, merge) => {
+    try { goc(); } catch (e) { return sai("chua-dang-nhap"); }
+    if (typeof rid !== "string" || !ID_OK.test(rid)) return sai("ma-phieu-sai");
+    return setDoc(doc(db, "canga_truc", NET.uid, "phieu", rid), them(dung(d)), merge ? { merge: true } : {});
+  };
+  NET.ngheMo = (cb, cbLoi) => NET.uid ? nghe(query(collection(db, "canga_truc", NET.uid, "phieu"), where("mo", "==", true)), false, cb, cbLoi) : () => {};
+  NET.ngheDoc = (rid, cb, cbLoi) => (NET.uid && ID_OK.test(String(rid))) ? nghe(doc(db, "canga_truc", NET.uid, "phieu", rid), true, cb, cbLoi) : () => {};
+  /* máy đang mở (dấu 4 phút / lần) — doc riêng từng máy (Rules VÁ Z16) */
+  NET.ghiMay = (may, d) => {
+    try { goc(); } catch (e) { return sai("chua-dang-nhap"); }
+    if (typeof may !== "string" || !MAY_OK.test(may)) return sai("ma-may-sai");
+    const o = dung(d); o.v = 1; o.t = serverTimestamp(); o.app = NET.app === "cgp" ? "cgp" : NET.app; o.ban = NET.ban;
+    return setDoc(doc(db, "canga_truc", NET.uid, "may", may), o, { merge: true });
+  };
+  NET.ngheMay = (cb, cbLoi) => NET.uid ? nghe(query(collection(db, "canga_truc", NET.uid, "may"), where("t", ">", Timestamp.fromMillis(Date.now() - 3 * 864e5))), false, cb, cbLoi) : () => {};
+  /* cài đặt + Sổ (Cân Gà Pro) */
+  NET.ghiCai = (ten, d) => {
+    try { goc(); } catch (e) { return sai("chua-dang-nhap"); }
+    if (!/^[a-z]{1,10}$/.test(String(ten))) return sai("ten-sai");
+    return setDoc(doc(db, "canga_truc", NET.uid, "cai", ten), them(dung(d)), { merge: true });
+  };
+  NET.ngheCai = (ten, cb, cbLoi) => (NET.uid && /^[a-z]{1,10}$/.test(String(ten))) ? nghe(doc(db, "canga_truc", NET.uid, "cai", ten), true, cb, cbLoi) : () => {};
+  NET.ghiSo = (id, d) => {
+    try { goc(); } catch (e) { return sai("chua-dang-nhap"); }
+    if (typeof id !== "string" || !ID_OK.test(id)) return sai("ma-phieu-sai");
+    return setDoc(doc(db, "canga_truc", NET.uid, "so", id), them(dung(d)));
+  };
+  NET.ngheSo = (tu, cb, cbLoi) => {
+    if (!NET.uid) return () => {};
+    const col = collection(db, "canga_truc", NET.uid, "so");
+    return nghe(tu > 0 ? query(col, where("t", ">", Timestamp.fromMillis(tu))) : col, false, cb, cbLoi);
+  };
+  /* dọn phiếu cũ: quá `tuoi` mili-giây không ai sửa VÀ (đã đóng · đã lưu vào Sổ · không còn mã cân) ⇒ xoá doc (≤ 40 doc / lần). Phiếu còn mã chưa lưu thì giữ. */
+  NET.donPhieuCu = async (tuoi, giu) => {
+    if (!NET.uid) return 0;
+    const uid = NET.uid, snap = await getDocs(query(collection(db, "canga_truc", uid, "phieu"), where("t", "<", Timestamp.fromMillis(Date.now() - tuoi)), limit(40)));
+    let n = 0;
+    for (const x of snap.docs) {
+      if (NET.uid !== uid || x.id === giu) continue;
+      let d = {}; try { d = x.data() || {}; } catch (e) { continue; }
+      const e = d.e && typeof d.e === "object" ? d.e : {}, con = Object.keys(e).some(k => e[k] && e[k].x !== true && +e[k].w > 0);
+      if (d.mo === false || d.d === false || !con) { try { await deleteDoc(x.ref); n++; } catch (er) {} }
+    }
+    return n;
+  };
+  onAuthStateChanged(auth, u => {
+    const moi = (u && !u.isAnonymous && u.email) ? u.uid : "";
+    NET.email = moi ? String(u.email || "") : "";
+    if (moi === NET.uid) return;
+    NET.uid = moi; baoTK();
+  });
+  NET.san = true;
+})();
+})();
+</script>
+<!-- ═══════════════ HẾT [CGT2] cổng nối máy chủ ═══════════════ -->
 </body>
 </html>
