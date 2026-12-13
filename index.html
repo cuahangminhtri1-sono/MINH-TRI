@@ -1755,7 +1755,7 @@ function qrInfo(st,c,cf){if(!bankOK(cf))return null;var amt=qrAmt(c);if(amt&lt;=
 /* ===CORE-END=== */
 
 /* ---------- môi trường ---------- */
-var CG_VER=&#x27;2026-12-11-CG12&#x27;;
+var CG_VER=&#x27;2026-12-13-CG13&#x27;;
 /* nhận biết đang nằm trong app quy trình bằng chính thẻ khung chứa — không phụ thuộc trang chính đã chạy xong script hay chưa */
 var EMBED=false;try{EMBED=window.parent!==window&amp;&amp;!!window.frameElement&amp;&amp;window.frameElement.id===&#x27;canGaFrame&#x27;}catch(e){EMBED=false}
 var SA=!!window.CANGA_STANDALONE||EMBED, mem={}, RAW={}, FAIL={};
@@ -4183,9 +4183,22 @@ function noiMoi(cu,st){
 function ban(){var n=Date.now(),a=D.activeElement;return n-S.canLuc&lt;T.ban||n-S.goLuc&lt;T.banGo||!!(a&amp;&amp;/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&amp;&amp;!/^cgt2/.test(a.id||&#x27;&#x27;))}
 function dsMo(){var a=[],id;for(id in S.mo)if(own(S.mo,id))a.push({id:id,v:S.mo[id]});return a}
 function moiNhat(a){return a.slice().sort(function(x,y){return num(y.v.t)-num(x.v.t)||(x.id&lt;y.id?-1:1)})[0]||null}
+/* [CGT2a 13/12] máy KHÁC vừa BẮT ĐẦU CÂN (cộng mã / bấm số trên mặt cân) ở phiếu khác trong 2 phút qua ⇒ trả về phiếu đó để máy này theo
+   sang NGAY (kể cả đang ghim xem phiếu cũ). Lần nạp đầu chỉ ghi nhớ, không kéo. Sửa giá / tên khách / xoá mã không tính là bắt đầu cân. */
+function dangCan(a){
+  var cu=S.hot,moi={},best=null,i,x,k,n,w,c;
+  for(i=0;i&lt;a.length;i++){x=a[i];n=0;
+    if(laObj(x.v.e))for(k in x.v.e)if(own(x.v.e,k)&amp;&amp;laObj(x.v.e[k])&amp;&amp;x.v.e[k].x!==true)n++;
+    w=laObj(x.v.k)?str(x.v.k.w):&#x27;&#x27;;moi[x.id]={n:n,w:w};
+    if(!cu||x.id===S.ptr||str(x.v.by)===MAY||nowSv()-num(x.v.t)&gt;T.auto)continue;
+    c=own(cu,x.id)?cu[x.id]:{n:0,w:&#x27;&#x27;};
+    if((n&gt;c.n||(w!==&#x27;&#x27;&amp;&amp;w!==c.w))&amp;&amp;(!best||num(x.v.t)&gt;num(best.v.t)))best=x;
+  }
+  S.hot=moi;return best;
+}
 function theo(){
   if(!S.daCo||S.ras||!state)return;
-  var a=dsMo();
+  var a=dsMo(),hc=dangCan(a);
   if(!S.ptr){
     if(laMaMoi(state)||billBlank()){var m=moiNhat(a);if(m)chuyen(m.id,&#x27;dau&#x27;)}
     else doiPhieu();
@@ -4194,13 +4207,14 @@ function theo(){
   var v=viewPtr();if(v===undefined)return;
   var nx=a.filter(function(x){return x.id!==S.ptr&amp;&amp;str(x.v.tu)===S.ptr}).sort(function(x,y){return num(y.v.ca)-num(x.v.ca)||num(y.v.t)-num(x.v.t)||(x.id&lt;y.id?-1:1)})[0];
   if(nx){if(ban())S.bao={loai:&#x27;moi&#x27;,id:nx.id,by:str(nx.v.by)};else chuyen(nx.id,&#x27;moi&#x27;);return}
-  if(S.bao&amp;&amp;S.bao.loai===&#x27;moi&#x27;&amp;&amp;!own(S.mo,S.bao.id))S.bao=null;
+  if(S.bao&amp;&amp;(S.bao.loai===&#x27;moi&#x27;||S.bao.loai===&#x27;can&#x27;)&amp;&amp;(!own(S.mo,S.bao.id)||S.bao.id===S.ptr))S.bao=null;
   if(v===null||v.mo===false){
     if(!S.dongLuc||S.dongId!==S.ptr){S.dongLuc=Date.now();S.dongId=S.ptr}
     if(!ban()&amp;&amp;Date.now()-S.dongLuc&gt;4000){var by=v?str(v.by):&#x27;&#x27;,cung=a.filter(function(x){return str(x.v.by)===by}),m2=moiNhat(cung.length?cung:a);if(m2&amp;&amp;m2.id!==S.ptr){chuyen(m2.id,&#x27;dong&#x27;);return}}
     if(v===null&amp;&amp;state.id===S.ptr&amp;&amp;!laMaMoi(state)&amp;&amp;!billBlank()){var dn=docMoi(state,&#x27;&#x27;);ghiPhieu(S.ptr,dn,false);S.base=clone(dn);S.base.__rid=S.ptr}
     return;
   }
+  if(hc&amp;&amp;hc.id!==S.ptr&amp;&amp;num(hc.v.t)&gt;num(v.t)){if(ban()||Date.now()-S.canLuc&lt;T.auto)S.bao={loai:&#x27;can&#x27;,id:hc.id,by:str(hc.v.by)};else{S.ghim=false;chuyen(hc.id,&#x27;nong&#x27;)}return}
   if(!S.ghim&amp;&amp;!ban()){var h=moiNhat(a);if(h&amp;&amp;h.id!==S.ptr&amp;&amp;num(h.v.t)-num(v.t)&gt;T.auto&amp;&amp;nowSv()-num(v.t)&gt;T.auto)chuyen(h.id,&#x27;nong&#x27;)}
 }
 function chuyen(rid,why){
@@ -4466,7 +4480,7 @@ function dungChon(){
 function veChon(){
   var box=dungChon();if(!box)return;
   var h=&#x27;&#x27;,a=S.nghe&amp;&amp;S.daCo?dsMo().filter(function(x){return x.id===S.ptr||num(x.v.t)&gt;nowSv()-864e5}):[];
-  if(S.bao&amp;&amp;S.bao.loai===&#x27;moi&#x27;&amp;&amp;own(S.mo,S.bao.id))h+=&#x27;&lt;div class=&quot;cgt2-bao&quot;&gt;&lt;span&gt;&lt;b&gt;&#x27;+esc(tenCua(S.bao.by))+&#x27;&lt;/b&gt; vừa mở phiếu mới: &#x27;+esc(moTa(S.bao.id,S.mo[S.bao.id]))+&#x27;&lt;/span&gt;&lt;button type=&quot;button&quot; class=&quot;btn sm pri&quot; data-cgt2=&quot;sang&quot; data-id=&quot;&#x27;+esc(S.bao.id)+&#x27;&quot;&gt;Chuyển sang&lt;/button&gt;&lt;/div&gt;&#x27;;
+  if(S.bao&amp;&amp;(S.bao.loai===&#x27;moi&#x27;||S.bao.loai===&#x27;can&#x27;)&amp;&amp;own(S.mo,S.bao.id))h+=&#x27;&lt;div class=&quot;cgt2-bao&quot;&gt;&lt;span&gt;&lt;b&gt;&#x27;+esc(tenCua(S.bao.by))+&#x27;&lt;/b&gt;&#x27;+(S.bao.loai===&#x27;can&#x27;?&#x27; đang cân phiếu: &#x27;:&#x27; vừa mở phiếu mới: &#x27;)+esc(moTa(S.bao.id,S.mo[S.bao.id]))+&#x27;&lt;/span&gt;&lt;button type=&quot;button&quot; class=&quot;btn sm pri&quot; data-cgt2=&quot;sang&quot; data-id=&quot;&#x27;+esc(S.bao.id)+&#x27;&quot;&gt;Chuyển sang&lt;/button&gt;&lt;/div&gt;&#x27;;
   var v=viewPtr();
   if(S.nghe&amp;&amp;S.daCo&amp;&amp;S.ptr&amp;&amp;v&amp;&amp;v.mo===false&amp;&amp;state&amp;&amp;state.id===S.ptr)h+=&#x27;&lt;div class=&quot;cgt2-bao loi&quot;&gt;&lt;span&gt;⚠ Phiếu này đã được &lt;b&gt;&#x27;+esc(tenCua(str(v.by)))+&#x27;&lt;/b&gt; đóng — máy này vẫn cân tiếp được, nhớ &lt;b&gt;Lưu vào Sổ&lt;/b&gt; lại.&lt;/span&gt;&lt;/div&gt;&#x27;;
   if(a.length&gt;1||(a.length&amp;&amp;S.ptr&amp;&amp;!own(S.mo,S.ptr))){
@@ -4502,7 +4516,8 @@ var HD=&#x27;&lt;p&gt;&lt;b&gt;Để làm gì:&lt;/b&gt; công nhân cân ở tr
  &#x27;&lt;p&gt;&lt;b&gt;Máy xem:&lt;/b&gt; mở sẵn màn hình Cân Gà là thấy trực tiếp. Tắt màn hình / thoát Cân Gà thì máy đó tạm nghỉ; mở lại là tự lấy đủ, không làm đổi số đang bấm ở máy cân.&lt;/p&gt;&#x27;+
  &#x27;&lt;p&gt;&lt;b&gt;Mất mạng:&lt;/b&gt; máy vẫn cân bình thường; có mạng lại là tự gửi, tự lấy về. 2 máy sửa 2 chỗ khác nhau cùng lúc không đè nhau; mã cân không bao giờ mất.&lt;/p&gt;&#x27;+
  &#x27;&lt;p&gt;&lt;b&gt;Phiếu mới / Xoá hết&lt;/b&gt; ở máy nào thì các máy khác theo sang. Máy đang bấm cân dở thì không bị kéo đi giữa chừng — hiện dòng &lt;b&gt;Chuyển sang&lt;/b&gt; để tự bấm.&lt;/p&gt;&#x27;+
- &#x27;&lt;p&gt;&lt;b&gt;2 nhóm cân 2 nơi cùng lúc:&lt;/b&gt; mỗi phiếu riêng, không đè nhau — chọn phiếu muốn xem ở thanh &lt;b&gt;Phiếu đang mở&lt;/b&gt; dưới tiêu đề.&lt;/p&gt;&#x27;+
+ &#x27;&lt;p&gt;&lt;b&gt;Bắt đầu cân là đồng bộ ngay:&lt;/b&gt; máy nào cộng mã hoặc bấm số ở phiếu khác thì các máy khác chuyển ngay sang phiếu đó — kể cả máy đang chọn xem phiếu cũ ở thanh &lt;b&gt;Phiếu đang mở&lt;/b&gt;. Máy vừa tự cân trong 2 phút hoặc đang bấm dở thì không bị kéo, chỉ hiện dòng &lt;b&gt;Chuyển sang&lt;/b&gt;.&lt;/p&gt;&#x27;+
+ &#x27;&lt;p&gt;&lt;b&gt;2 nhóm cân 2 nơi cùng lúc:&lt;/b&gt; mỗi phiếu riêng, không đè nhau — chọn phiếu muốn xem ở thanh &lt;b&gt;Phiếu đang mở&lt;/b&gt; dưới tiêu đề; máy đang rảnh tự theo nhóm vừa cân.&lt;/p&gt;&#x27;+
  &#x27;&lt;p&gt;Nút &lt;b&gt;📡&lt;/b&gt; trên đầu cho biết đang đồng bộ / mất mạng; chạm vào để xem máy nào đang mở, đặt tên máy (vd &quot;Máy công nhân&quot;), hoặc tắt đồng bộ ở máy này.&lt;/p&gt;&#x27;+
  &#x27;&lt;p&gt;Phiếu đã lưu vào Sổ, đã đóng hoặc còn trống quá 3 ngày được tự dọn khỏi máy chủ cho nhẹ — Sổ và phiếu trên máy không mất.&lt;/p&gt;&#x27;;
 function moBang(){
@@ -6281,7 +6296,7 @@ if(D.readyState === 'loading') D.addEventListener('DOMContentLoaded', khoiDong);
 <!-- ═════ [QTC21] GÀ NÒI QTC — tài khoản TÍNH PHÍ như Gà Nòi QT bản bán · mua gói · gia hạn · khoá · tin từ xa · hộp thư hỗ trợ · báo về (chỉ thêm, không sửa dòng nào của app) ═════ -->
 <script type="module">
 /* ══════════════════════════════════════════════════════════════════════════════════════════
-   GÀ NÒI QTC — CỔNG TÀI KHOẢN TÍNH PHÍ (bản 2026-12-11-QTC27) — chép khuôn cổng Gà Nòi QT bản bán (GNP13), đổi sang app qtc.
+   GÀ NÒI QTC — CỔNG TÀI KHOẢN TÍNH PHÍ (bản 2026-12-13-QTC28) — chép khuôn cổng Gà Nòi QT bản bán (GNP13), đổi sang app qtc.
    Từ QTC21, Gà Nòi QTC tính phí như mọi app khác (bỏ kiểu tự mở miễn phí của QTC19 · QTC20). Ghép với app Quản Trị — chung Firebase so-no-cc57a:
      • Giấy phép   accounts/{uid}/lic/qtc          (Quản Trị gia hạn / khoá / vĩnh viễn · dùng thử CHỈ khi chủ bật billing/config.thuQtc —
                                                     mặc định TẮT · giấy phép miễn phí đời cũ { mienPhi, vinhVien } ⇒ đã ngưng, phải mua gói)
@@ -6306,7 +6321,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__gnpChay = true;
-const APP = "qtc", TEN = "Gà Nòi QTC", APP_VER = "2026-12-11-QTC27";
+const APP = "qtc", TEN = "Gà Nòi QTC", APP_VER = "2026-12-13-QTC28";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -6539,7 +6554,7 @@ function huongDan(mo){
     + "<p><b>📴 Mất mạng:</b> đã kiểm tra hạn dùng thì mất mạng vẫn tra lịch, tính liều, cân gà bình thường. Cứ 7 ngày cần nối mạng 1 lần để app kiểm tra lại. Đừng chỉnh lùi ngày giờ điện thoại — app sẽ khoá lại.</p>"
     + "<p><b>🔔 Thông báo nhắc lịch:</b> chỉ báo trong thời gian tài khoản còn hạn. Gia hạn xong mở app (có mạng) một lần là lịch được gửi lại cho máy chủ.</p>"
     + "<p><b>💾 Dữ liệu · ☁️ đồng bộ nhiều máy:</b> đàn gà (cả thứ tự), giá thuốc ở Máy tính liều, giờ báo nhắc lịch, cài đặt Cân Gà và phiếu cân đã bấm <b>Lưu phiếu vào sổ</b> được lưu theo <b>tài khoản</b>: đăng nhập cùng email + mật khẩu trên điện thoại khác là thấy y như nhau; sửa ở máy nào, máy kia đang mở app tự cập nhật sau vài giây (cần mạng — mất mạng vẫn dùng bình thường, có mạng lại tự gửi). 2 máy sửa cùng lúc thì app gộp lại, không mất của máy nào. Xoá phiếu trong Sổ ở máy nào thì máy khác xoá theo; khôi phục phiếu từ tệp sao lưu thì phiếu đang có trên tài khoản vẫn giữ, không bị xoá. Phiếu đang cân dở (chưa Lưu vào Sổ) và bật / tắt thông báo thì mỗi máy riêng. Dòng <b>☁️</b> dưới tiêu đề ĐÀN GÀ ĐÃ LƯU cho biết đã đồng bộ chưa — bấm vào để xem hoặc đồng bộ ngay. Hết hạn hay đăng xuất <b>không mất</b> dữ liệu — gia hạn / đăng nhập lại là thấy y như cũ.</p>"
-    + "<p><b>📡 Đồng bộ trực tiếp khi cân:</b> đăng nhập <b>cùng tài khoản</b> trên điện thoại công nhân và điện thoại chủ (có mạng) là các máy dùng <b>chung 1 phiếu đang cân</b>: công nhân bấm số kg, máy chủ thấy ngay từng mã cân, số đang bấm, số cân Bluetooth đang nhảy, tiền hàng. Chủ sửa được từ xa: giá, cách trừ bì, tên khách, phí, cọc, khách trả, sửa / xoá mã sai, đổi loại gà đang cân — máy công nhân đổi theo ngay. Mất mạng vẫn cân, có mạng lại tự gửi. Nút <b>📡</b> trên đầu khung Cân Gà cho biết đang đồng bộ / mất mạng, máy nào đang mở, đặt tên máy.</p>"
+    + "<p><b>📡 Đồng bộ trực tiếp khi cân:</b> đăng nhập <b>cùng tài khoản</b> trên điện thoại công nhân và điện thoại chủ (có mạng) là các máy dùng <b>chung 1 phiếu đang cân</b>: công nhân bấm số kg, máy chủ thấy ngay từng mã cân, số đang bấm, số cân Bluetooth đang nhảy, tiền hàng. Chủ sửa được từ xa: giá, cách trừ bì, tên khách, phí, cọc, khách trả, sửa / xoá mã sai, đổi loại gà đang cân — máy công nhân đổi theo ngay. Máy nào bắt đầu cân (cộng mã / bấm số) thì các máy khác đang mở Cân Gà chuyển ngay sang phiếu đó. Mất mạng vẫn cân, có mạng lại tự gửi. Nút <b>📡</b> trên đầu khung Cân Gà cho biết đang đồng bộ / mất mạng, máy nào đang mở, đặt tên máy.</p>"
     + "<p><b>↕ Xếp lại thứ tự đàn:</b> ở mục ĐÀN GÀ ĐÃ LƯU bấm <b>↕ XẾP</b> → giữ nút <b>☰</b> rồi kéo lên / xuống, hoặc bấm <b>▲ ▼</b> → xong bấm <b>✓ XONG</b>. Khung NGÀY MAI LÀM GÌ, phần chọn đàn ở Cân Gà và các máy khác cùng tài khoản đi theo thứ tự mới.</p>"
     + "<p><b>🔑 Mật khẩu:</b> đổi ở nút <b>🔑 Đổi mật khẩu</b> trong thẻ Tài khoản. Quên mật khẩu: ở màn đăng nhập gõ email → bấm <b>Quên mật khẩu</b> → mở thư để đặt lại.</p>"
     + "<p><b>💬 Cần giúp:</b> bấm <b>💬 Nhắn chủ phần mềm</b> (nhắn được cả lúc hết hạn), hoặc gọi <a href=\"tel:" + hotline() + "\">📞 " + hotTxt() + "</a>.</p>"
@@ -7277,7 +7292,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-const APP_ID = "qtc", APP_VERSION = "2026-12-11-QTC27";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+const APP_ID = "qtc", APP_VERSION = "2026-12-13-QTC28";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -8518,7 +8533,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, doc, setDoc, writeBatch, onSnapshot, serverTimestamp, increment, Bytes } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 (function(){
 "use strict";
-const GT = { app:"qtc", fbTen:"[DEFAULT]", buildMac:"2026-12-11-QTC27", ver:"GTT3" };
+const GT = { app:"qtc", fbTen:"[DEFAULT]", buildMac:"2026-12-13-QTC28", ver:"GTT3" };
 if (window.__GTT__) return;
 const API = window.__GTT__ = { ver: GT.ver, app: GT.app };
 const PROJ = "so-no-cc57a";
@@ -10338,7 +10353,7 @@ import { getFirestore, doc, setDoc, deleteDoc, getDocs, collection, query, where
 "use strict";
 if (window.__CGT2_NET__) return;
 const PROJ = "so-no-cc57a";
-const NET = window.__CGT2_NET__ = { ver: "CGT2", app: "qtc", ban: "2026-12-11-QTC27", uid: "", email: "", loi: "", san: false };
+const NET = window.__CGT2_NET__ = { ver: "CGT2", app: "qtc", ban: "2026-12-13-QTC28", uid: "", email: "", loi: "", san: false };
 try { const q = new URLSearchParams(location.search); if (q.get("view") || q.get("ct") || q.get("vt")) { NET.loi = "trang khách"; return; } } catch (e) {}
 const ngheTK = [];
 function baoTK(){ ngheTK.slice().forEach(f => { try { f(NET.uid); } catch (e) {} }); }
