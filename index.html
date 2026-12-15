@@ -5288,7 +5288,8 @@ if (standalone()){ hideBar(); }
 </script>
 
 <!-- ===== [NL1] NHẮC LỊCH TRƯỚC 1 NGÀY · PHẦN THÊM (không sửa lịch S, cân nặng W, liều, đàn gà, máy tính liều, Cân Gà) =====
-     • Khung 🔔 NGÀY MAI LÀM GÌ (ngay dưới ĐÀN GÀ ĐÃ LƯU): việc ngày mai của từng đàn, ngày đầu mỗi đợt kèm liều 1 ngày.
+     • Khung 🔔 NGÀY MAI LÀM GÌ (ngay dưới ĐÀN GÀ ĐÃ LƯU): việc ngày mai của từng đàn, mỗi ngày trong đợt thuốc kèm liều 1 ngày (= liều ngày đầu đợt).
+     • [NL7] Liều báo MỌI NGÀY trong đợt, lấy đúng liều NGÀY ĐẦU ĐỢT (cân nặng chuẩn ngày đầu đợt) cho cả đợt — dòng ⚖ ghi rõ cân của ngày đầu đợt nào. Chiều tính lại cả ở ngày đầu đợt sáng (như bản cũ).
      • Bảng ⚙ THÔNG BÁO: bật / tắt, giờ báo (mặc định 18:00 tối hôm trước), gửi thử, xem trước 7 ngày, cách dùng.
      • [NL4] Xem thông báo NGÀY BẤT KỲ: nút 📅 dưới khung NGÀY MAI + mục cùng tên trong bảng ⚙ (chọn ngày · ◀ ▶ · hôm nay / ngày mai · ngày tuổi N) — chỉ xem, không gửi gì.
      • [NL5] Mục ngày bất kỳ CHỮ TO, nút to (máy đặt cỡ chữ lớn tới 200% vẫn không tràn) — chỉ mục này, khung 7 ngày giữ nguyên.
@@ -5477,6 +5478,25 @@ var NLC = (function(){
     var e = nfc(x.e).trim(), p = M[N - 1] ? nfc(M[N - 1].e).trim() : null, nuoc = laNuoc(e);
     return { goc: e, nuoc: nuoc, bd: !nuoc && !(p != null && hoa(p) === hoa(e)), thuoc: tachThuoc(e) };
   }
+  /* [NL7] NGÀY ĐẦU ĐỢT buổi SÁNG: lùi về chừng nào hôm trước còn cùng đợt (có (k/n) thì k giảm đúng 1; không có thì cùng một việc) */
+  function dauSang(M, N){
+    var d = N, a, b;
+    while(d > 1 && M[d - 1] && M[d]){
+      a = tachVi(M[d].m); b = tachVi(M[d - 1].m);
+      if(b.goc !== a.goc) break;
+      if(a.k){ if(!(b.k && b.k === a.k - 1)) break; }
+      else if(b.k) break;
+      d--;
+    }
+    return d;
+  }
+  /* [NL7] NGÀY ĐẦU ĐỢT buổi CHIỀU: lùi về chừng nào hôm trước chiều cùng một việc */
+  function dauChieu(M, N){
+    var d = N, e = M[N] ? hoa(M[N].e) : '';
+    if(!e || laNuoc(e)) return N;
+    while(d > 1 && M[d - 1] && hoa(M[d - 1].e) === e) d--;
+    return d;
+  }
 
   /* Số con × cân nặng chuẩn ngày đó → tổng kg + cám/ngày (làm tròn y như máy tính liều) */
   function coSo(W, N, so, cf){
@@ -5544,11 +5564,14 @@ var NLC = (function(){
   /* Một ngày N của một đàn → {N, tieuDe, dong[], coLieu, t (loại màu)} */
   function soanNgay(ctx, N, ngayN){
     var x = ctx.M[N]; if(!x) return null;
-    var s = dotSang(ctx.M, N), c = dotChieu(ctx.M, N), cs = coSo(ctx.W, N, ctx.so, ctx.cf);
+    var s = dotSang(ctx.M, N), c = dotChieu(ctx.M, N);
+    /* [NL7] mỗi ngày trong đợt đều báo liều — liều = liều NGÀY ĐẦU ĐỢT (cân nặng chuẩn + ghi chú của ngày đầu đợt), cả đợt pha 1 liều
+       · CHIỀU giữ cách cũ: tính lại ở ngày đầu đợt chiều HOẶC ngày đầu đợt sáng (ngày nào gần hơn), các ngày sau giữ liều đó */
+    var nS = dauSang(ctx.M, N), nC = Math.max(dauChieu(ctx.M, N), nS), csS = coSo(ctx.W, nS, ctx.so, ctx.cf), csC = coSo(ctx.W, nC, ctx.so, ctx.cf);
     var T = ctx.T, coBang = !!(T && T.__n > 0), dung = { lieu: false, cam: false, tron: 0 }, ls = '', lc = '', dong = [], sang;
-    if(coBang && s.thuoc.length && s.bd) ls = lieuNhom(T, s.thuoc, cs, x.n, dung);
+    if(coBang && s.thuoc.length) ls = lieuNhom(T, s.thuoc, csS, ctx.M[nS].n, dung);
     var dungC = { lieu: false, cam: false, tron: 0 };
-    if(coBang && c.thuoc.length && (c.bd || s.bd)) lc = lieuNhom(T, c.thuoc, cs, x.n, dungC);
+    if(coBang && c.thuoc.length) lc = lieuNhom(T, c.thuoc, csC, ctx.M[nC].n, dungC);
     if(s.vac || !s.thuoc.length) sang = s.goc;
     else if(s.bd && s.vi === 1) sang = s.goc + (s.dai > 1 ? ' · bắt đầu đợt ' + s.dai + ' ngày (N' + s.dau + '–' + s.cuoi + ')' : ' · 1 ngày');
     else sang = s.goc + ' · ngày ' + s.vi + '/' + s.dai + (s.vi >= s.dai ? ' (cuối đợt)' : ' (tiếp tục)');
@@ -5556,7 +5579,12 @@ var NLC = (function(){
     dong.push('🌙 Chiều: ' + (c.nuoc ? 'nước sạch' : c.goc + (lc ? ' → ' + lc : '')));
     var n = nfc(x.n).trim();
     if(n && (s.bd || /⚠|🏁/.test(n))) dong.push('📝 ' + n);
-    if((ls || lc) && cs) dong.push('⚖ ' + ctx.so + ' con × ' + cs.kgCon.toFixed(3) + ' kg = ' + gon(cs.kg) + ' kg' + ((dung.cam || dungC.cam) ? ' · cám ' + gon(cs.cam) + ' kg/ngày' : ''));
+    function can(cs, n, cam, buoi){ return '⚖ ' + buoi + ctx.so + ' con × ' + cs.kgCon.toFixed(3) + ' kg = ' + gon(cs.kg) + ' kg' + (cam ? ' · cám ' + gon(cs.cam) + ' kg/ngày' : '') + ' · theo cân ngày đầu đợt N' + n; }
+    if(ls && lc && nS === nC && csS) dong.push(can(csS, nS, dung.cam || dungC.cam, ''));
+    else{
+      if(ls && csS) dong.push(can(csS, nS, dung.cam, lc ? 'Sáng: ' : ''));
+      if(lc && csC) dong.push(can(csC, nC, dungC.cam, ls ? 'Chiều: ' : ''));
+    }
     var td = '🐔 ' + ctx.ten + ' · Mai N' + N + (ngayN ? ' (' + thu(ngayN) + ', ' + ddmm(ngayN) + ')' : '');
     return { N: N, tieuDe: td, dong: dong, coLieu: !!(ls || lc), t: x.t, bd: s.bd };
   }
@@ -5706,7 +5734,7 @@ function veBang(){
   var S_ = lichS(), W_ = canW();
   if(!S_ || !W_){ h.style.display = 'none'; return; }
   var ds = dsDan(), IT = bangThuoc(), cf = cauHinh(), html = '', i;
-  if(!ds.length) html = '<div class="nl-empty">Lưu đàn (ngày vào gà + số con) ở mục <b>🐔 ĐÀN GÀ ĐÃ LƯU</b> — app sẽ báo việc ngày mai của từng đàn, ngày đầu mỗi đợt có kèm liều.</div>';
+  if(!ds.length) html = '<div class="nl-empty">Lưu đàn (ngày vào gà + số con) ở mục <b>🐔 ĐÀN GÀ ĐÃ LƯU</b> — app sẽ báo việc ngày mai của từng đàn, mỗi ngày trong đợt thuốc có kèm liều (lấy liều ngày đầu đợt).</div>';
   for(i = 0; i < ds.length; i++){
     var f = ds[i], d = null;
     try{ d = NLC.ngayMai(S_, W_, IT, f, cf); }catch(e){ d = null; }
@@ -5717,7 +5745,7 @@ function veBang(){
     else{
       var c = mau(d.t);
       html += '<div class="nl-card" data-nl="xem" data-id="' + esc(f.id) + '" data-n="' + d.N + '" style="border-left-color:' + c + '">' + dau
-        + '<div class="nl-cs" style="color:' + c + '">NGÀY MAI · N' + d.N + ' · ' + esc(d.thu) + ', ' + d.ddmm + (d.coLieu ? ' · CÓ LIỀU NGÀY ĐẦU' : '') + '</div>'
+        + '<div class="nl-cs" style="color:' + c + '">NGÀY MAI · N' + d.N + ' · ' + esc(d.thu) + ', ' + d.ddmm + (d.coLieu ? ' · CÓ LIỀU' : '') + '</div>'
         + d.dong.map(dongHTML).join('')
         + (IT ? '' : '<div class="nl-l nl-nho">⏳ Đang mở máy tính liều để tính liều…</div>')
         + '<div class="nl-xem">Bấm để xem ngày mai trong máy tính liều ›</div></div>';
@@ -5788,7 +5816,7 @@ function chuTT(){
 }
 
 /* ═════════ BẢNG ⚙ THÔNG BÁO ═════════ */
-var HUONG_DAN = '<p><b>Báo cái gì?</b> Mỗi đàn đã lưu (ngày vào gà + số con) có 1 thông báo mỗi tối: ngày mai Sáng làm gì, Chiều làm gì. <b>Ngày đầu của một đợt</b> có kèm <b>liều 1 ngày</b>, tính y như Máy tính liều PRO (số con × cân nặng chuẩn của ngày đó). Ngày 2, 3… của đợt chỉ nhắc tên — bạn tự tính.</p>'
+var HUONG_DAN = '<p><b>Báo cái gì?</b> Mỗi đàn đã lưu (ngày vào gà + số con) có 1 thông báo mỗi tối: ngày mai Sáng làm gì, Chiều làm gì. <b>Mỗi ngày trong đợt thuốc</b> có kèm <b>liều 1 ngày</b>, tính y như Máy tính liều PRO theo <b>cân nặng chuẩn của ngày đầu đợt</b> (số con × cân nặng ngày đầu đợt). Ngày 2, 3… của đợt pha <b>đúng liều ngày đầu</b>, không phải tự tính lại. Liều <b>chiều</b> tính lại vào ngày đầu mỗi đợt chiều và ngày đầu mỗi đợt sáng. Dòng ⚖ ghi rõ tính theo cân ngày nào.</p>'
   + '<p><b>📅 Xem thông báo ngày bất kỳ:</b> bấm <b>📅 XEM THÔNG BÁO NGÀY BẤT KỲ</b> dưới khung NGÀY MAI LÀM GÌ (hoặc kéo xuống mục cùng tên trong bảng này) → chọn ngày trên lịch, bấm <b>◀ NGÀY TRƯỚC</b> / <b>NGÀY SAU ▶</b> để lùi / tới từng ngày, bấm HÔM NAY / NGÀY MAI, hoặc gõ <b>ngày tuổi N</b> của đàn. App hiện đúng nội dung thông báo của ngày đó cho từng đàn — ngày đã qua hay ngày còn xa đều xem được. Ngày chọn là ngày làm việc; điện thoại báo tin của ngày đó vào tối hôm trước. Chỉ để xem: không gửi gì, không đổi lịch.</p>'
   + '<p><b>Thêm đàn / đổi số con / đổi ngày vào gà / xoá đàn:</b> làm ở mục 🐔 ĐÀN GÀ ĐÃ LƯU — vài giây sau app tự gửi lịch mới lên máy chủ (cần có mạng; mất mạng thì khi có mạng lại hoặc mở lại app sẽ tự gửi). Sửa <b>sau</b> giờ báo của tối đó thì tin tối đó đã gửi theo số cũ — từ tối hôm sau theo số mới (khung NGÀY MAI LÀM GÌ đổi ngay).</p>'
   + '<p><b>App có bản mới (đổi lịch 120 ngày, đổi liều…):</b> mở app 1 lần khi có mạng là app tự gửi lịch mới. Máy nào chưa mở thì thông báo có thêm dòng ⚠ nhắc mở app.</p>'
@@ -5805,7 +5833,7 @@ function dungBang(){
   mask = D.createElement('div'); mask.id = 'nlMask'; mask.className = 'nl-mask';
   mask.innerHTML = '<div class="nl-pn" role="dialog" aria-label="Thông báo lịch">'
     + '<div class="nl-ph">🔔 THÔNG BÁO LỊCH · BÁO TRƯỚC 1 NGÀY</div>'
-    + '<div class="nl-psub">Tối hôm trước, đúng giờ chọn bên dưới, điện thoại tự báo việc ngày mai của từng đàn — kể cả khi đã tắt app. Ngày đầu mỗi đợt có kèm liều.</div>'
+    + '<div class="nl-psub">Tối hôm trước, đúng giờ chọn bên dưới, điện thoại tự báo việc ngày mai của từng đàn — kể cả khi đã tắt app. Mỗi ngày trong đợt thuốc có kèm liều (lấy liều ngày đầu đợt).</div>'
     + '<div id="nlTT" class="nl-tt"></div>'
     + '<button type="button" id="nlBat" class="nl-b nl-b1" data-nl="bat">🔔 BẬT THÔNG BÁO</button>'
     + '<div class="nl-gr"><label for="nlGio">GIỜ BÁO · TỐI HÔM TRƯỚC</label><select id="nlGio" class="nl-sel">' + op + '</select></div>'
@@ -5896,7 +5924,7 @@ function veXemTruoc(){
 }
 /* ═════════ [NL4] XEM THÔNG BÁO NGÀY BẤT KỲ (CHỈ XEM — không gửi gì lên máy chủ, không đổi lịch / đàn / giờ báo) ═════════
    • Ngày chọn = NGÀY LÀM VIỆC (ngày được nhắc). Tin của ngày đó điện thoại báo lúc giờ báo TỐI HÔM TRƯỚC — y khung xem trước 7 ngày.
-   • Nội dung lấy từ đúng NLC.soanDan (cùng hàm soạn lịch gửi máy chủ) ⇒ y hệt tin thật, kể cả liều ngày đầu đợt.
+   • Nội dung lấy từ đúng NLC.soanDan (cùng hàm soạn lịch gửi máy chủ) ⇒ y hệt tin thật, kể cả liều mỗi ngày trong đợt (= liều ngày đầu đợt).
    • Mở bằng nút 📅 dưới khung NGÀY MAI LÀM GÌ (cuộn thẳng tới mục) hoặc kéo xuống trong bảng ⚙ THÔNG BÁO. */
 var _nkKieu = 'mai', _nk = null, _nkDan = '';      /* 'mai' | 'nay' = luôn theo ngày mai / hôm nay · 'tay' = ngày tự chọn (_nk) */
 var NGAY_MS = 86400000;
@@ -6296,7 +6324,7 @@ if(D.readyState === 'loading') D.addEventListener('DOMContentLoaded', khoiDong);
 <!-- ═════ [QTC21] GÀ NÒI QTC — tài khoản TÍNH PHÍ như Gà Nòi QT bản bán · mua gói · gia hạn · khoá · tin từ xa · hộp thư hỗ trợ · báo về (chỉ thêm, không sửa dòng nào của app) ═════ -->
 <script type="module">
 /* ══════════════════════════════════════════════════════════════════════════════════════════
-   GÀ NÒI QTC — CỔNG TÀI KHOẢN TÍNH PHÍ (bản 2026-12-15-QTC30) — chép khuôn cổng Gà Nòi QT bản bán (GNP13), đổi sang app qtc.
+   GÀ NÒI QTC — CỔNG TÀI KHOẢN TÍNH PHÍ (bản 2026-12-15-QTC31) — chép khuôn cổng Gà Nòi QT bản bán (GNP13), đổi sang app qtc.
    Từ QTC21, Gà Nòi QTC tính phí như mọi app khác (bỏ kiểu tự mở miễn phí của QTC19 · QTC20). Ghép với app Quản Trị — chung Firebase so-no-cc57a:
      • Giấy phép   accounts/{uid}/lic/qtc          (Quản Trị gia hạn / khoá / vĩnh viễn · dùng thử CHỈ khi chủ bật billing/config.thuQtc —
                                                     mặc định TẮT · giấy phép miễn phí đời cũ { mienPhi, vinhVien } ⇒ đã ngưng, phải mua gói)
@@ -6321,7 +6349,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__gnpChay = true;
-const APP = "qtc", TEN = "Gà Nòi QTC", APP_VER = "2026-12-15-QTC30";
+const APP = "qtc", TEN = "Gà Nòi QTC", APP_VER = "2026-12-15-QTC31";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -7293,7 +7321,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-const APP_ID = "qtc", APP_VERSION = "2026-12-15-QTC30";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+const APP_ID = "qtc", APP_VERSION = "2026-12-15-QTC31";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -8534,7 +8562,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, doc, setDoc, writeBatch, onSnapshot, serverTimestamp, increment, Bytes } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 (function(){
 "use strict";
-const GT = { app:"qtc", fbTen:"[DEFAULT]", buildMac:"2026-12-15-QTC30", ver:"GTT3" };
+const GT = { app:"qtc", fbTen:"[DEFAULT]", buildMac:"2026-12-15-QTC31", ver:"GTT3" };
 if (window.__GTT__) return;
 const API = window.__GTT__ = { ver: GT.ver, app: GT.app };
 const PROJ = "so-no-cc57a";
@@ -10354,7 +10382,7 @@ import { getFirestore, doc, setDoc, deleteDoc, getDocs, collection, query, where
 "use strict";
 if (window.__CGT2_NET__) return;
 const PROJ = "so-no-cc57a";
-const NET = window.__CGT2_NET__ = { ver: "CGT2", app: "qtc", ban: "2026-12-15-QTC30", uid: "", email: "", loi: "", san: false };
+const NET = window.__CGT2_NET__ = { ver: "CGT2", app: "qtc", ban: "2026-12-15-QTC31", uid: "", email: "", loi: "", san: false };
 try { const q = new URLSearchParams(location.search); if (q.get("view") || q.get("ct") || q.get("vt")) { NET.loi = "trang khách"; return; } } catch (e) {}
 const ngheTK = [];
 function baoTK(){ ngheTK.slice().forEach(f => { try { f(NET.uid); } catch (e) {} }); }
