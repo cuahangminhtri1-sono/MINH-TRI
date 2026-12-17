@@ -16484,6 +16484,7 @@ onAuthStateChanged(auth, u => {
     return s;
   }
   function moCan() {
+    if (LT || (CO && ltBat())) { bat(moLienTuc); return; }   /* [NS2] nói liên tục (mặc định) */
     var K = G.K, cfg = G.cfg;
     var f = K.kind === 'b' ? 'w' : K.field, con = f === 'c';
     nghe({
@@ -16502,6 +16503,230 @@ onAuthStateChanged(auth, u => {
         G.renderScale();
       }
     });
+  }
+
+  /* ═════ [NS2] BÀN CÂN: NÓI LIÊN TỤC — bấm 🎤 MỘT lần, mỗi số kg nói ra tự cộng thành một mã (17/12/2026) ═════
+     MINH TRÍ: "Phần cân gà bằng giọng nói mà ghi cách như thế quá chậm, chậm hơn bằng thao tác bấm tay nhiều… Bạn có cách nào để nó nhanh nhất không".
+     Trước: mỗi mã = bấm 🎤 + nói + chờ + bấm CỘNG MÃ. Nay (mặc định, tắt được ở Cài đặt → Cách cân):
+       • bấm 🎤 một lần ⇒ máy nghe liên tục; nói số kg ⇒ cộng mã y như bấm CỘNG MÃ (vẫn hỏi lại khi số con trông sai, vẫn đọc to / kêu bíp) ⇒ nghe tiếp mã sau
+       • "mười hai con" (hoặc đang chọn ô Số con) ⇒ đổi số con, chưa cộng mã · "xoá" / "sai" ⇒ bỏ mã giọng nói vừa cộng (phải là mã cuối)
+       • "dừng", bấm 🎤 hoặc nút Dừng ⇒ thôi nghe · rời thẻ Cân, tắt màn hình, 3 phút không nghe thấy gì ⇒ tự thôi
+       • câu lẫn tiếng không phải số (người bên cạnh nói chuyện…) ⇒ KHÔNG ghi, báo để nói lại
+       • máy đang đọc to số vừa cộng ⇒ tạm tắt micro (không tự nghe lại tiếng đọc của máy thành một mã nữa)
+     Chỉ thêm hàm mới; moCan chỉ thêm 1 dòng rẽ sang đây. Tắt "nói liên tục" ⇒ 🎤 y như [NS1]. */
+  var K_LT = 'ns_lientuc_v1', LT = null;
+  function ltBat() { try { return G.localStorage.getItem(K_LT) !== '0'; } catch (e) { return true; } }
+  function datLt(b) { try { if (b) G.localStorage.removeItem(K_LT); else G.localStorage.setItem(K_LT, '0'); } catch (e) {} }
+  function chuan(s) {
+    s = String(s == null ? '' : s);
+    try { s = s.normalize('NFC'); } catch (e) {}
+    return s.toLowerCase().replace(/[.,!?;:"“”'‘’()…]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  var L_DUNG = { 'dừng': 1, 'dừng lại': 1, 'dừng nghe': 1, 'ngừng': 1, 'ngưng': 1, 'thôi': 1, 'thôi dừng': 1, 'tắt': 1, 'tắt mic': 1, 'tắt micro': 1 };
+  var L_XOA = { 'xoá': 1, 'xóa': 1, 'xoá đi': 1, 'xóa đi': 1, 'xoá mã': 1, 'xóa mã': 1, 'xoá mã đó': 1, 'xóa mã đó': 1, 'xoá mã cuối': 1, 'xóa mã cuối': 1,
+    'xoá mã vừa rồi': 1, 'xóa mã vừa rồi': 1, 'sai': 1, 'sai rồi': 1, 'nhầm': 1, 'nhầm rồi': 1, 'bỏ': 1, 'bỏ mã': 1 };
+  function ltCss() {
+    if (D.getElementById('ns2-css')) return;
+    var st = D.createElement('style'); st.id = 'ns2-css';
+    st.textContent = '.pad .k.ns-k.ns-on{background:#d93025!important;color:#fff!important;animation:nsNhip 1s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.pad .k.ns-k.ns-on{animation:none}}';
+    (D.head || D.documentElement).appendChild(st);
+  }
+  function ltNut(on) { var k = D.querySelector('#pad .ns-k'); if (k && k.classList.contains('ns-on') !== !!on) k.classList.toggle('ns-on', !!on); }
+  function maSo() {                                      /* số thứ tự mã sắp cộng (như dòng "Mã cân thứ N" trên mặt cân) */
+    var K = G.K, st = G.state;
+    if (!K || !st || st.sample || !st.entries) return 1;
+    return st.entries.filter(function (e) { return e.kind !== 'b' && e.gid === K.gid; }).length + 1;
+  }
+  /* các câu máy nghe được ⇒ {lenh:'dung'|'xoa'} · {con:true, v} · {con:false, v, s (chuỗi như bấm phím)} · {loi, nghe} — thuần, không đụng giao diện */
+  function ltDoc(ds, K, cfg) {
+    var c0 = chuan(ds[0]);
+    if (L_DUNG[c0] === 1) return { lenh: 'dung' };
+    if (L_XOA[c0] === 1) return { lenh: 'xoa' };
+    var bi = K.kind === 'b', oCon = K.field === 'c' && !bi, loi = '';
+    for (var k = 0; k < ds.length; k++) {
+      var tk = tach(ds[k]), coCon = false, coDv = false;
+      for (var i = 0; i < tk.length; i++) { var t = tk[i].t; if (t === 'CON') coCon = true; else if (t === 'KG' || t === 'LANG' || t === 'GAM') coDv = true; }
+      if (coCon && (coDv || bi)) { if (!loi) loi = bi ? 'Đang cân bì rỗng: chỉ nói số kg' : 'Nói số kg và số con riêng từng lần'; continue; }
+      var laCon = coCon || oCon;
+      var d = doc(ds[k], laCon ? 'nguyen' : 'kg');
+      if (!d.ok) { if (!loi) loi = d.loi; continue; }
+      if (d.la) { if (!loi) loi = 'Câu có tiếng không phải số nên chưa ghi'; continue; }
+      if (laCon) {
+        if (!(d.v >= 1 && d.v <= 9999)) { if (!loi) loi = 'Số con phải từ 1 đến 9.999'; continue; }
+        return { con: true, v: d.v, nghe: ds[k] };
+      }
+      var g = Math.round(d.v * 100) * 10;
+      if (!(g > 0)) { if (!loi) loi = 'Số kg phải lớn hơn 0'; continue; }
+      var sc = soKgChuoi(g, cfg);
+      if (sc === null) { if (!loi) loi = 'Số kg quá lớn'; continue; }
+      return { con: false, v: g / 1000, s: sc, nghe: ds[k] };
+    }
+    return { loi: loi || 'Chưa hiểu số', nghe: ds[0] || '' };
+  }
+  function ltVe(n, tam) {
+    if (n.huy || LT !== n) return;
+    var K = G.K || {}, bi = K.kind === 'b', con = K.field === 'c' && !bi;
+    NG = n;
+    veBang('dang', '🎤 Đang nghe — nói ' + (con ? 'số con' : bi ? 'số kg bì rỗng' : 'số kg mã thứ ' + maSo()),
+      tam ? '“' + esc(tam) + '”' : (n.dong || ''),
+      'Mỗi số kg nói ra tự cộng thành một mã. Nói <b>“xoá”</b> để bỏ mã vừa ghi, <b>“mười hai con”</b> để đổi số con, <b>“dừng”</b> để thôi.', false);
+    var b = OV && OV.querySelector('[data-ns="dong"]'); if (b) b.textContent = 'Dừng';
+    ltNut(true);
+  }
+  function ltXong(n) {
+    clearTimeout(n.cho); clearTimeout(n.hen);
+    if (NG === n) NG = null;
+    if (LT === n) { LT = null; ltNut(false); }
+  }
+  function ltDung(n, trang, tde, nd, cham) {             /* thôi nghe; có tde ⇒ hiện lời báo, không có ⇒ ẩn bảng */
+    if (!n) return;
+    var dang = !n.huy && LT === n;
+    n.huy = true;
+    try { if (n.r) n.r.abort(); } catch (e) {}
+    ltXong(n);
+    if (!dang) return;
+    if (tde) { NG = null; veBang(trang || 'loi', tde, nd || '', '', false); if (cham) anBang(cham); }
+    else anBang();
+  }
+  function moLienTuc() {
+    if (LT) { var c = LT; ltDung(c, 'xong', 'Đã thôi nghe', c.dem ? 'Giọng nói đã cộng ' + c.dem + ' mã.' : '', 1500); return; }
+    dung(false);
+    ltCss();
+    var n = LT = NG = { lt: true, huy: false, r: null, them: [], dem: 0, dong: '', hen: 0, cho: 0, loi: 0, nhanh: 0, lan: 0, tLan: Date.now(), xnId: null, choBd: 0, choTu: 0 };
+    try { if (G.speechSynthesis) G.speechSynthesis.cancel(); } catch (e) {}
+    try { if (typeof G.wake === 'function') G.wake(); } catch (e) {}
+    ltVe(n);
+    ltNghe(n);
+  }
+  function ltNghe(n) {
+    clearTimeout(n.cho);
+    if (n.huy || LT !== n) return ltXong(n);
+    if (!hienNut() || !ltBat() || D.hidden || !D.getElementById('pad') || (typeof G.curTab === 'string' && G.curTab !== 'can') ||
+      (typeof G.isOpen === 'function' && !G.isOpen())) return ltDung(n);
+    var md = D.getElementById('modal'), moHop = !!(md && !md.hidden);
+    var doc2 = false; try { var ss = G.speechSynthesis; doc2 = !!(ss && (ss.speaking || ss.pending)); } catch (e) {}
+    var bay = Date.now();
+    if (n.choTu && bay < n.choTu) doc2 = true;           /* vừa cộng mã: chờ app bắt đầu đọc to số */
+    if (doc2 && bay - n.choBd > 8000) doc2 = false;      /* đọc quá 8 giây (máy báo sai) ⇒ nghe tiếp */
+    if (moHop || doc2) {
+      if (moHop && OV) OV.style.display = 'none';        /* hộp hỏi lại số con đang mở: ẩn bảng để bấm được nút */
+      if (bay - n.tLan > 180000) return ltDung(n, 'loi', 'Đã tạm thôi nghe', 'Ba phút không nghe thấy số nào. Bấm 🎤 để nói tiếp.');
+      n.cho = setTimeout(function () { ltNghe(n); }, 200); return;
+    }
+    if (n.xnId !== null) {                               /* vừa có hộp hỏi lại: bấm "Đúng, vẫn cộng" thì mã đã vào phiếu */
+      var K0 = G.K, xn = n.xnId; n.xnId = null;
+      if (K0 && K0.lastId && K0.lastId !== xn.id) { ltDaThem(n, K0.lastId, xn.v, xn.so, xn.bi, true); n.cho = setTimeout(function () { ltNghe(n); }, 0); return; }   /* chờ app đọc to xong */
+      n.dong = '<span style="color:#ffd27a">⚠ Mã ' + hien(xn.v) + ' kg chưa cộng.</span> Nói lại số kg.';
+    }
+    if (bay - n.tLan > 180000) return ltDung(n, 'loi', 'Đã tạm thôi nghe', 'Ba phút không nghe thấy số nào. Bấm 🎤 để nói tiếp.');
+    ltVe(n);
+    var r;
+    try { r = new SR(); r.lang = 'vi-VN'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false; }
+    catch (e) { return ltDung(n, 'loi', 'Không mở được bộ nghe', 'Trình duyệt báo lỗi khi mở bộ nhận giọng nói. Thử mở bằng Chrome (Android) hoặc Safari (iPhone).'); }
+    var s = { r: r, xong: false, ket: false, tam: '', loi: '', hen: 0, on: 0, them: false, bd: bay };
+    n.r = r; n.lan++;
+    function chot(ds) { s.xong = true; clearTimeout(s.on); s.them = ltChot(n, ds); try { r.abort(); } catch (e) {} }
+    r.onresult = function (ev) {
+      bat(function () {
+        if (n.huy || s.xong || n.r !== r) return;
+        var tam = '', cuoi = null;
+        for (var i = ev.resultIndex || 0; i < ev.results.length; i++) {
+          var kq = ev.results[i];
+          if (kq.isFinal) { cuoi = kq; break; }
+          tam += (kq[0] && kq[0].transcript) || '';
+        }
+        n.tLan = Date.now();
+        if (!cuoi) {
+          s.tam = tam; ltVe(n, tam);
+          clearTimeout(s.on);                            /* máy chậm chốt câu: câu đang nghe đứng yên 1,6 giây và đọc ra đúng số ⇒ dùng luôn */
+          if (String(tam).trim()) s.on = setTimeout(function () {
+            if (n.huy || s.xong || s.tam !== tam) return;
+            var t = ltDoc([tam], G.K || {}, G.cfg || {});
+            if (t.lenh || t.v !== undefined) bat(function () { chot([tam]); });
+          }, 1600);
+          return;
+        }
+        var ds = [];
+        for (var j = 0; j < cuoi.length; j++) { var tx = cuoi[j] && cuoi[j].transcript; if (tx && ds.indexOf(tx) < 0) ds.push(tx); }
+        if (ds.length) chot(ds);
+      });
+    };
+    r.onerror = function (ev) { s.loi = (ev && ev.error) || 'loi'; };
+    r.onend = function () { bat(function () { ltHet(n, s); }); };
+    n.hen = s.hen = setTimeout(function () {             /* bộ nghe không tự dừng ⇒ 15 giây thì dừng; 3 giây nữa vẫn không báo thì tự kết thúc lần nghe */
+      try { r.stop(); } catch (e) {}
+      n.hen = s.hen = setTimeout(function () { try { r.abort(); } catch (e) {} bat(function () { ltHet(n, s); }); }, 3000);
+    }, 15000);
+    try { r.start(); } catch (e) { s.loi = 'start'; bat(function () { ltHet(n, s); }); }
+  }
+  function ltHet(n, s) {                                 /* hết một lần nghe ⇒ nghe tiếp (hoặc thôi nếu lỗi không tự sửa được) */
+    if (s.ket) return;
+    s.ket = true; clearTimeout(s.hen); clearTimeout(s.on);
+    if (n.r === s.r) n.r = null;
+    if (n.huy || LT !== n) return ltXong(n);
+    if (!s.xong && s.tam && String(s.tam).trim()) { s.xong = true; s.them = ltChot(n, [s.tam]); }   /* máy dừng nghe mà chưa đánh dấu câu cuối ⇒ dùng câu đang nghe */
+    if (n.huy || LT !== n) return ltXong(n);
+    var c = s.loi, cho = s.them ? 0 : 60;
+    if (c && c !== 'no-speech' && c !== 'aborted') {
+      if (c === 'not-allowed' || c === 'service-not-allowed' || c === 'audio-capture' || c === 'network' || c === 'language-not-supported')
+        return ltDung(n, 'loi', 'Đã thôi nghe', (n.lan > 1 && (c === 'not-allowed' || c === 'service-not-allowed') ? 'Máy không cho nghe tiếp tự động. Bấm 🎤 để nói tiếp, hoặc tắt ô <b>nói liên tục</b> ở Cài đặt → Cách cân. ' : '') + (LOI[c] || ''));
+      if (++n.loi >= 3) return ltDung(n, 'loi', 'Đã thôi nghe', 'Bộ nghe báo lỗi (' + esc(c) + ') nhiều lần. Bấm 🎤 để thử lại, hoặc bấm số như thường.');
+      cho = 600;
+    } else n.loi = 0;
+    if (!s.xong && Date.now() - s.bd < 700) {            /* máy tắt nghe ngay khi vừa mở, nhiều lần liền ⇒ thôi (không chạy vòng vô ích) */
+      if (++n.nhanh >= 6) return ltDung(n, 'loi', 'Đã thôi nghe', 'Máy tắt micro liên tục. Bấm 🎤 để thử lại, hoặc tắt ô <b>nói liên tục</b> ở Cài đặt → Cách cân.');
+      cho = Math.max(cho, 300 * n.nhanh);
+    } else n.nhanh = 0;
+    n.cho = setTimeout(function () { ltNghe(n); }, cho);
+  }
+  function ltDaThem(n, id, v, so, bi, xn) {
+    n.them.push(id); n.dem++; n.tLan = Date.now();
+    n.dong = '<b>✓ ' + (bi ? 'Bì rỗng' : 'Mã ' + so) + ': ' + hien(v) + ' kg</b>' + (xn ? '' : ' · sai thì nói “xoá”');
+    var cfg = G.cfg || {};
+    if (!cfg.speak) { try { if (typeof G.beep === 'function') G.beep(); } catch (e) {} }   /* không bật đọc to ⇒ kêu bíp để biết đã ghi, khỏi nhìn màn hình */
+    n.choBd = Date.now(); n.choTu = cfg.speak ? n.choBd + 500 : 0;
+  }
+  function ltChot(n, ds) {                               /* ⇒ true khi vừa cộng một mã (để chờ app đọc to xong rồi mới mở micro) */
+    var K = G.K, cfg = G.cfg;
+    if (!K || !cfg || typeof G.press !== 'function') return false;
+    var t = ltDoc(ds, K, cfg);
+    if (t.lenh === 'dung') { ltDung(n, 'xong', 'Đã thôi nghe', n.dem ? 'Giọng nói đã cộng ' + n.dem + ' mã.' : '', 1500); return false; }
+    if (t.lenh === 'xoa') { ltXoa(n); return false; }
+    if (t.v === undefined) {
+      n.dong = '<span style="color:#ffd27a">⚠ Chưa ghi: “' + esc(t.nghe) + '”. ' + esc(t.loi) + '.</span> Nói lại.';
+      try { if (G.navigator && G.navigator.vibrate) G.navigator.vibrate([30, 50, 30]); } catch (e) {}
+      ltVe(n); return false;
+    }
+    var md0 = D.getElementById('modal');
+    if ((typeof G.curTab === 'string' && G.curTab !== 'can') || (typeof G.isOpen === 'function' && !G.isOpen()) || D.hidden) { ltDung(n); return false; }   /* đã rời bàn cân ⇒ không ghi */
+    if (md0 && !md0.hidden) return false;               /* đang mở hộp khác ⇒ không ghi sau lưng hộp */
+    if (t.con) {
+      K.c = String(t.v); K.field = 'w'; K.fresh = false;
+      try { G.renderScale(); } catch (e) {}
+      n.dong = '<b>✓ Số con: ' + hien(t.v) + ' con</b> — nói số kg';
+      ltVe(n); return false;
+    }
+    var id0 = K.lastId, so = maSo(), bi = K.kind === 'b';
+    K.w = t.s; K.field = 'w'; K.fresh = false;
+    G.press('add');                                      /* y như bấm CỘNG MÃ */
+    if (K.lastId && K.lastId !== id0) { ltDaThem(n, K.lastId, t.v, so, bi, false); ltVe(n); return true; }
+    var md = D.getElementById('modal');
+    if (md && !md.hidden) { n.xnId = { id: id0, v: t.v, so: so, bi: bi }; return false; }   /* hộp hỏi lại số con: chờ bạn bấm */
+    n.dong = '<span style="color:#ffd27a">⚠ Chưa cộng được mã ' + hien(t.v) + ' kg.</span> Bấm CỘNG MÃ hoặc nói lại.';
+    ltVe(n); return false;
+  }
+  function ltXoa(n) {
+    var st = G.state, id = n.them[n.them.length - 1], e = st && st.entries && st.entries[st.entries.length - 1];
+    if (!id || !e || e.id !== id) {
+      n.dong = '<span style="color:#ffd27a">⚠ Không có mã nào vừa nói để xoá.</span> Muốn xoá mã khác thì bấm <b>Xoá mã cuối</b>.';
+      ltVe(n); return;
+    }
+    st.entries.pop(); n.them.pop(); n.dem--;
+    try { G.touch(); } catch (x) {}
+    try { G.renderCan(); } catch (x) {}
+    n.dong = '<b>🗑 Đã xoá mã ' + hien(e.w / 1000) + ' kg</b> — nói lại số đúng';
+    try { if (G.navigator && G.navigator.vibrate) G.navigator.vibrate([40, 60, 40]); } catch (x) {}
+    ltVe(n);
   }
 
   /* 3b) máy tính bỏ túi [MT1]: nút 🎤 Nói ở đầu bảng — số đi qua đúng phím của máy tính */
@@ -16568,10 +16793,12 @@ onAuthStateChanged(auth, u => {
   /* 3d) Cân Gà Pro — Cài đặt (bật / tắt) + Hướng dẫn sử dụng */
   function ttChu() {
     if (!CO) return 'Máy / trình duyệt này chưa nhận được giọng nói (thường do mở app bên trong Zalo / Facebook, hoặc dùng Firefox) nên không hiện nút 🎤. Mở app bằng Chrome (Android) hoặc Safari (iPhone) là dùng được.';
-    return 'Bấm 🎤 rồi nói số, ví dụ “hai mươi ba ký rưỡi”. Cần có mạng: tiếng nói được gửi tới dịch vụ nhận giọng nói của Google (Android) hoặc Apple (iPhone) để đổi thành chữ. Lần đầu máy hỏi quyền micro thì bấm Cho phép.';
+    return 'Bàn cân: bấm 🎤 một lần rồi cứ nói số kg từng mã, ví dụ “bốn tám phẩy sáu” — mỗi số tự cộng thành một mã, máy nghe luôn mã sau. Ô khác: bấm 🎤 rồi nói số. Cần có mạng: tiếng nói được gửi tới dịch vụ nhận giọng nói của Google (Android) hoặc Apple (iPhone) để đổi thành chữ. Lần đầu máy hỏi quyền micro thì bấm Cho phép.';
   }
   var HD = '<summary>🎤 Nhập số bằng giọng nói — nói số kg, số con, giá tiền thay vì bấm</summary>'
-    + '<p><b>Bàn cân</b> (thẻ Cân): bấm phím <b>🎤</b> cạnh dấu phẩy rồi nói số kg, ví dụ <b>“hai mươi ba ký rưỡi”</b> (23,5), <b>“hai ký ba”</b> (2,3), <b>“hai ký không năm”</b> (2,05), <b>“ba lạng”</b> (0,3), <b>“hai mươi ba phẩy bốn”</b>. Số hiện lên mặt cân như vừa bấm — xem lại rồi bấm <b>CỘNG MÃ</b>. Đang chọn ô <b>Số con</b> thì nói số con (“mười hai”), app điền xong tự quay về ô số kg.</p>'
+    + '<p><b>Bàn cân — nói liên tục, nhanh nhất</b> (thẻ Cân): bấm phím <b>🎤</b> cạnh dấu phẩy <b>một lần</b>, rồi cứ đặt lồng lên cân và nói số kg, ví dụ <b>“bốn tám phẩy sáu”</b> hay <b>“bốn tám ký sáu”</b> (48,6), <b>“hai mươi ba ký rưỡi”</b> (23,5), <b>“hai ký không năm”</b> (2,05). Mỗi số nói ra <b>tự cộng thành một mã</b> như bấm CỘNG MÃ, app đọc to số (hoặc kêu bíp) rồi nghe luôn mã sau, không cần chạm máy. Lúc app đang đọc to thì micro tạm tắt, đọc xong mới nghe tiếp.</p>'
+    + '<p>Nói <b>“xoá”</b> hoặc <b>“sai”</b> để bỏ mã vừa nói. Nói <b>“mười hai con”</b> để đổi số con cho các mã sau. Nói <b>“dừng”</b>, bấm 🎤 hoặc nút <b>Dừng</b> để thôi nghe. Câu có lẫn tiếng khác (người bên cạnh nói chuyện) thì app <b>không ghi</b> và báo nói lại. Số con trông sai thì app vẫn hỏi lại như khi bấm tay. Rời thẻ Cân, tắt màn hình, hoặc 3 phút không nghe thấy số thì app tự thôi nghe. Mẹo: nói gọn <b>“bốn tám phẩy sáu”</b> nhanh hơn “bốn mươi tám phẩy sáu”.</p>'
+    + '<p>Muốn kiểu cũ (nói một số, xem lại trên mặt cân rồi tự bấm <b>CỘNG MÃ</b>): <b>Cài đặt → Cách cân</b> → bỏ dấu ô <b>nói liên tục</b>. Đang chọn ô <b>Số con</b> thì nói số con (“mười hai”), app điền xong tự quay về ô số kg.</p>'
     + '<p><b>Ô tiền, ô kg trừ bì…</b>: chạm ô để mở <b>máy tính bỏ túi</b>, bấm nút <b>🎤 Nói</b> ở đầu máy tính rồi nói, ví dụ <b>“sáu mươi hai nghìn”</b>, <b>“một triệu hai”</b> (1.200.000), <b>“hai triệu rưỡi”</b>, <b>“năm trăm k”</b>. Đang dở phép tính (vd 500.000 −) thì số nói ra là số tiếp theo của phép tính.</p>'
     + '<p><b>Siêu Máy Tính</b>: chạm <b>🎤</b> ở góc phải ô số rồi nói.</p>'
     + '<p>Nói rõ từng tiếng, gần điện thoại. Nghe sai thì bấm <b>🎤 Nói lại</b>, hoặc bấm số như thường. Cần có mạng; tiếng nói được gửi tới dịch vụ nhận giọng nói của Google (Android) hoặc Apple (iPhone). Mở app trong Zalo / Facebook hay dùng Firefox thì không có nút 🎤 — mở bằng Chrome hoặc Safari. Không muốn thấy nút 🎤: <b>Cài đặt → Cách cân</b> → bỏ dấu ô <b>Nút 🎤 nhập số bằng giọng nói</b>.</p>';
@@ -16586,7 +16813,8 @@ onAuthStateChanged(auth, u => {
     if (cach && !cach.querySelector('[data-ns="cai"]')) {
       var w = D.createElement('div'); w.setAttribute('data-ns', 'cai');
       w.innerHTML = '<label class="chk"><input type="checkbox" id="ns-bat"' + (hienNut() ? ' checked' : '') + (CO ? '' : ' disabled') + '> Nút 🎤 nhập số bằng giọng nói (bàn cân, máy tính bỏ túi, Siêu Máy Tính)</label>'
-        + '<div class="hint" id="ns-tt">' + esc(ttChu()) + '</div>';
+        + '<div class="hint" id="ns-tt">' + esc(ttChu()) + '</div>'
+        + '<label class="chk"><input type="checkbox" id="ns-lt"' + (ltBat() ? ' checked' : '') + (CO ? '' : ' disabled') + '> 🎤 ở bàn cân: <b>nói liên tục</b> — mỗi số kg nói ra tự cộng thành một mã, máy nghe luôn mã sau (nhanh nhất). Bỏ dấu: nói một số rồi tự bấm CỘNG MÃ như trước.</label>';
       cach.appendChild(w);
     }
     if (hd && !hd.querySelector('[data-ns="hd"]')) {
@@ -16596,6 +16824,7 @@ onAuthStateChanged(auth, u => {
     }
   }
   D.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'ns-lt') { try { e.stopPropagation(); } catch (x) {} datLt(!!e.target.checked); if (!e.target.checked && LT) ltDung(LT); return; }   /* [NS2] */
     if (!e.target || e.target.id !== 'ns-bat') return;
     try { e.stopPropagation(); } catch (x) {}
     datTat(!e.target.checked); quet();
@@ -16612,7 +16841,7 @@ onAuthStateChanged(auth, u => {
     G.addEventListener('load', henQuet);
   });
 
-  G.NoiSo = { doc: doc, hien: hien, nghe: nghe, co: function () { return hienNut(); }, coBoNghe: CO, quet: quet, ver: 'NS1' };
+  G.NoiSo = { doc: doc, hien: hien, nghe: nghe, co: function () { return hienNut(); }, coBoNghe: CO, quet: quet, ver: 'NS1', lienTuc: { doc: function (ds) { return ltDoc(ds, G.K || {}, G.cfg || {}); }, dang: function () { return !!LT; }, bat: ltBat } };
 })(window);
 </script>
 <script id="smt-gn">
@@ -17086,6 +17315,7 @@ onAuthStateChanged(auth, u => {
     return s;
   }
   function moCan() {
+    if (LT || (CO && ltBat())) { bat(moLienTuc); return; }   /* [NS2] nói liên tục (mặc định) */
     var K = G.K, cfg = G.cfg;
     var f = K.kind === 'b' ? 'w' : K.field, con = f === 'c';
     nghe({
@@ -17104,6 +17334,230 @@ onAuthStateChanged(auth, u => {
         G.renderScale();
       }
     });
+  }
+
+  /* ═════ [NS2] BÀN CÂN: NÓI LIÊN TỤC — bấm 🎤 MỘT lần, mỗi số kg nói ra tự cộng thành một mã (17/12/2026) ═════
+     MINH TRÍ: "Phần cân gà bằng giọng nói mà ghi cách như thế quá chậm, chậm hơn bằng thao tác bấm tay nhiều… Bạn có cách nào để nó nhanh nhất không".
+     Trước: mỗi mã = bấm 🎤 + nói + chờ + bấm CỘNG MÃ. Nay (mặc định, tắt được ở Cài đặt → Cách cân):
+       • bấm 🎤 một lần ⇒ máy nghe liên tục; nói số kg ⇒ cộng mã y như bấm CỘNG MÃ (vẫn hỏi lại khi số con trông sai, vẫn đọc to / kêu bíp) ⇒ nghe tiếp mã sau
+       • "mười hai con" (hoặc đang chọn ô Số con) ⇒ đổi số con, chưa cộng mã · "xoá" / "sai" ⇒ bỏ mã giọng nói vừa cộng (phải là mã cuối)
+       • "dừng", bấm 🎤 hoặc nút Dừng ⇒ thôi nghe · rời thẻ Cân, tắt màn hình, 3 phút không nghe thấy gì ⇒ tự thôi
+       • câu lẫn tiếng không phải số (người bên cạnh nói chuyện…) ⇒ KHÔNG ghi, báo để nói lại
+       • máy đang đọc to số vừa cộng ⇒ tạm tắt micro (không tự nghe lại tiếng đọc của máy thành một mã nữa)
+     Chỉ thêm hàm mới; moCan chỉ thêm 1 dòng rẽ sang đây. Tắt "nói liên tục" ⇒ 🎤 y như [NS1]. */
+  var K_LT = 'ns_lientuc_v1', LT = null;
+  function ltBat() { try { return G.localStorage.getItem(K_LT) !== '0'; } catch (e) { return true; } }
+  function datLt(b) { try { if (b) G.localStorage.removeItem(K_LT); else G.localStorage.setItem(K_LT, '0'); } catch (e) {} }
+  function chuan(s) {
+    s = String(s == null ? '' : s);
+    try { s = s.normalize('NFC'); } catch (e) {}
+    return s.toLowerCase().replace(/[.,!?;:"“”'‘’()…]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  var L_DUNG = { 'dừng': 1, 'dừng lại': 1, 'dừng nghe': 1, 'ngừng': 1, 'ngưng': 1, 'thôi': 1, 'thôi dừng': 1, 'tắt': 1, 'tắt mic': 1, 'tắt micro': 1 };
+  var L_XOA = { 'xoá': 1, 'xóa': 1, 'xoá đi': 1, 'xóa đi': 1, 'xoá mã': 1, 'xóa mã': 1, 'xoá mã đó': 1, 'xóa mã đó': 1, 'xoá mã cuối': 1, 'xóa mã cuối': 1,
+    'xoá mã vừa rồi': 1, 'xóa mã vừa rồi': 1, 'sai': 1, 'sai rồi': 1, 'nhầm': 1, 'nhầm rồi': 1, 'bỏ': 1, 'bỏ mã': 1 };
+  function ltCss() {
+    if (D.getElementById('ns2-css')) return;
+    var st = D.createElement('style'); st.id = 'ns2-css';
+    st.textContent = '.pad .k.ns-k.ns-on{background:#d93025!important;color:#fff!important;animation:nsNhip 1s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.pad .k.ns-k.ns-on{animation:none}}';
+    (D.head || D.documentElement).appendChild(st);
+  }
+  function ltNut(on) { var k = D.querySelector('#pad .ns-k'); if (k && k.classList.contains('ns-on') !== !!on) k.classList.toggle('ns-on', !!on); }
+  function maSo() {                                      /* số thứ tự mã sắp cộng (như dòng "Mã cân thứ N" trên mặt cân) */
+    var K = G.K, st = G.state;
+    if (!K || !st || st.sample || !st.entries) return 1;
+    return st.entries.filter(function (e) { return e.kind !== 'b' && e.gid === K.gid; }).length + 1;
+  }
+  /* các câu máy nghe được ⇒ {lenh:'dung'|'xoa'} · {con:true, v} · {con:false, v, s (chuỗi như bấm phím)} · {loi, nghe} — thuần, không đụng giao diện */
+  function ltDoc(ds, K, cfg) {
+    var c0 = chuan(ds[0]);
+    if (L_DUNG[c0] === 1) return { lenh: 'dung' };
+    if (L_XOA[c0] === 1) return { lenh: 'xoa' };
+    var bi = K.kind === 'b', oCon = K.field === 'c' && !bi, loi = '';
+    for (var k = 0; k < ds.length; k++) {
+      var tk = tach(ds[k]), coCon = false, coDv = false;
+      for (var i = 0; i < tk.length; i++) { var t = tk[i].t; if (t === 'CON') coCon = true; else if (t === 'KG' || t === 'LANG' || t === 'GAM') coDv = true; }
+      if (coCon && (coDv || bi)) { if (!loi) loi = bi ? 'Đang cân bì rỗng: chỉ nói số kg' : 'Nói số kg và số con riêng từng lần'; continue; }
+      var laCon = coCon || oCon;
+      var d = doc(ds[k], laCon ? 'nguyen' : 'kg');
+      if (!d.ok) { if (!loi) loi = d.loi; continue; }
+      if (d.la) { if (!loi) loi = 'Câu có tiếng không phải số nên chưa ghi'; continue; }
+      if (laCon) {
+        if (!(d.v >= 1 && d.v <= 9999)) { if (!loi) loi = 'Số con phải từ 1 đến 9.999'; continue; }
+        return { con: true, v: d.v, nghe: ds[k] };
+      }
+      var g = Math.round(d.v * 100) * 10;
+      if (!(g > 0)) { if (!loi) loi = 'Số kg phải lớn hơn 0'; continue; }
+      var sc = soKgChuoi(g, cfg);
+      if (sc === null) { if (!loi) loi = 'Số kg quá lớn'; continue; }
+      return { con: false, v: g / 1000, s: sc, nghe: ds[k] };
+    }
+    return { loi: loi || 'Chưa hiểu số', nghe: ds[0] || '' };
+  }
+  function ltVe(n, tam) {
+    if (n.huy || LT !== n) return;
+    var K = G.K || {}, bi = K.kind === 'b', con = K.field === 'c' && !bi;
+    NG = n;
+    veBang('dang', '🎤 Đang nghe — nói ' + (con ? 'số con' : bi ? 'số kg bì rỗng' : 'số kg mã thứ ' + maSo()),
+      tam ? '“' + esc(tam) + '”' : (n.dong || ''),
+      'Mỗi số kg nói ra tự cộng thành một mã. Nói <b>“xoá”</b> để bỏ mã vừa ghi, <b>“mười hai con”</b> để đổi số con, <b>“dừng”</b> để thôi.', false);
+    var b = OV && OV.querySelector('[data-ns="dong"]'); if (b) b.textContent = 'Dừng';
+    ltNut(true);
+  }
+  function ltXong(n) {
+    clearTimeout(n.cho); clearTimeout(n.hen);
+    if (NG === n) NG = null;
+    if (LT === n) { LT = null; ltNut(false); }
+  }
+  function ltDung(n, trang, tde, nd, cham) {             /* thôi nghe; có tde ⇒ hiện lời báo, không có ⇒ ẩn bảng */
+    if (!n) return;
+    var dang = !n.huy && LT === n;
+    n.huy = true;
+    try { if (n.r) n.r.abort(); } catch (e) {}
+    ltXong(n);
+    if (!dang) return;
+    if (tde) { NG = null; veBang(trang || 'loi', tde, nd || '', '', false); if (cham) anBang(cham); }
+    else anBang();
+  }
+  function moLienTuc() {
+    if (LT) { var c = LT; ltDung(c, 'xong', 'Đã thôi nghe', c.dem ? 'Giọng nói đã cộng ' + c.dem + ' mã.' : '', 1500); return; }
+    dung(false);
+    ltCss();
+    var n = LT = NG = { lt: true, huy: false, r: null, them: [], dem: 0, dong: '', hen: 0, cho: 0, loi: 0, nhanh: 0, lan: 0, tLan: Date.now(), xnId: null, choBd: 0, choTu: 0 };
+    try { if (G.speechSynthesis) G.speechSynthesis.cancel(); } catch (e) {}
+    try { if (typeof G.wake === 'function') G.wake(); } catch (e) {}
+    ltVe(n);
+    ltNghe(n);
+  }
+  function ltNghe(n) {
+    clearTimeout(n.cho);
+    if (n.huy || LT !== n) return ltXong(n);
+    if (!hienNut() || !ltBat() || D.hidden || !D.getElementById('pad') || (typeof G.curTab === 'string' && G.curTab !== 'can') ||
+      (typeof G.isOpen === 'function' && !G.isOpen())) return ltDung(n);
+    var md = D.getElementById('modal'), moHop = !!(md && !md.hidden);
+    var doc2 = false; try { var ss = G.speechSynthesis; doc2 = !!(ss && (ss.speaking || ss.pending)); } catch (e) {}
+    var bay = Date.now();
+    if (n.choTu && bay < n.choTu) doc2 = true;           /* vừa cộng mã: chờ app bắt đầu đọc to số */
+    if (doc2 && bay - n.choBd > 8000) doc2 = false;      /* đọc quá 8 giây (máy báo sai) ⇒ nghe tiếp */
+    if (moHop || doc2) {
+      if (moHop && OV) OV.style.display = 'none';        /* hộp hỏi lại số con đang mở: ẩn bảng để bấm được nút */
+      if (bay - n.tLan > 180000) return ltDung(n, 'loi', 'Đã tạm thôi nghe', 'Ba phút không nghe thấy số nào. Bấm 🎤 để nói tiếp.');
+      n.cho = setTimeout(function () { ltNghe(n); }, 200); return;
+    }
+    if (n.xnId !== null) {                               /* vừa có hộp hỏi lại: bấm "Đúng, vẫn cộng" thì mã đã vào phiếu */
+      var K0 = G.K, xn = n.xnId; n.xnId = null;
+      if (K0 && K0.lastId && K0.lastId !== xn.id) { ltDaThem(n, K0.lastId, xn.v, xn.so, xn.bi, true); n.cho = setTimeout(function () { ltNghe(n); }, 0); return; }   /* chờ app đọc to xong */
+      n.dong = '<span style="color:#ffd27a">⚠ Mã ' + hien(xn.v) + ' kg chưa cộng.</span> Nói lại số kg.';
+    }
+    if (bay - n.tLan > 180000) return ltDung(n, 'loi', 'Đã tạm thôi nghe', 'Ba phút không nghe thấy số nào. Bấm 🎤 để nói tiếp.');
+    ltVe(n);
+    var r;
+    try { r = new SR(); r.lang = 'vi-VN'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false; }
+    catch (e) { return ltDung(n, 'loi', 'Không mở được bộ nghe', 'Trình duyệt báo lỗi khi mở bộ nhận giọng nói. Thử mở bằng Chrome (Android) hoặc Safari (iPhone).'); }
+    var s = { r: r, xong: false, ket: false, tam: '', loi: '', hen: 0, on: 0, them: false, bd: bay };
+    n.r = r; n.lan++;
+    function chot(ds) { s.xong = true; clearTimeout(s.on); s.them = ltChot(n, ds); try { r.abort(); } catch (e) {} }
+    r.onresult = function (ev) {
+      bat(function () {
+        if (n.huy || s.xong || n.r !== r) return;
+        var tam = '', cuoi = null;
+        for (var i = ev.resultIndex || 0; i < ev.results.length; i++) {
+          var kq = ev.results[i];
+          if (kq.isFinal) { cuoi = kq; break; }
+          tam += (kq[0] && kq[0].transcript) || '';
+        }
+        n.tLan = Date.now();
+        if (!cuoi) {
+          s.tam = tam; ltVe(n, tam);
+          clearTimeout(s.on);                            /* máy chậm chốt câu: câu đang nghe đứng yên 1,6 giây và đọc ra đúng số ⇒ dùng luôn */
+          if (String(tam).trim()) s.on = setTimeout(function () {
+            if (n.huy || s.xong || s.tam !== tam) return;
+            var t = ltDoc([tam], G.K || {}, G.cfg || {});
+            if (t.lenh || t.v !== undefined) bat(function () { chot([tam]); });
+          }, 1600);
+          return;
+        }
+        var ds = [];
+        for (var j = 0; j < cuoi.length; j++) { var tx = cuoi[j] && cuoi[j].transcript; if (tx && ds.indexOf(tx) < 0) ds.push(tx); }
+        if (ds.length) chot(ds);
+      });
+    };
+    r.onerror = function (ev) { s.loi = (ev && ev.error) || 'loi'; };
+    r.onend = function () { bat(function () { ltHet(n, s); }); };
+    n.hen = s.hen = setTimeout(function () {             /* bộ nghe không tự dừng ⇒ 15 giây thì dừng; 3 giây nữa vẫn không báo thì tự kết thúc lần nghe */
+      try { r.stop(); } catch (e) {}
+      n.hen = s.hen = setTimeout(function () { try { r.abort(); } catch (e) {} bat(function () { ltHet(n, s); }); }, 3000);
+    }, 15000);
+    try { r.start(); } catch (e) { s.loi = 'start'; bat(function () { ltHet(n, s); }); }
+  }
+  function ltHet(n, s) {                                 /* hết một lần nghe ⇒ nghe tiếp (hoặc thôi nếu lỗi không tự sửa được) */
+    if (s.ket) return;
+    s.ket = true; clearTimeout(s.hen); clearTimeout(s.on);
+    if (n.r === s.r) n.r = null;
+    if (n.huy || LT !== n) return ltXong(n);
+    if (!s.xong && s.tam && String(s.tam).trim()) { s.xong = true; s.them = ltChot(n, [s.tam]); }   /* máy dừng nghe mà chưa đánh dấu câu cuối ⇒ dùng câu đang nghe */
+    if (n.huy || LT !== n) return ltXong(n);
+    var c = s.loi, cho = s.them ? 0 : 60;
+    if (c && c !== 'no-speech' && c !== 'aborted') {
+      if (c === 'not-allowed' || c === 'service-not-allowed' || c === 'audio-capture' || c === 'network' || c === 'language-not-supported')
+        return ltDung(n, 'loi', 'Đã thôi nghe', (n.lan > 1 && (c === 'not-allowed' || c === 'service-not-allowed') ? 'Máy không cho nghe tiếp tự động. Bấm 🎤 để nói tiếp, hoặc tắt ô <b>nói liên tục</b> ở Cài đặt → Cách cân. ' : '') + (LOI[c] || ''));
+      if (++n.loi >= 3) return ltDung(n, 'loi', 'Đã thôi nghe', 'Bộ nghe báo lỗi (' + esc(c) + ') nhiều lần. Bấm 🎤 để thử lại, hoặc bấm số như thường.');
+      cho = 600;
+    } else n.loi = 0;
+    if (!s.xong && Date.now() - s.bd < 700) {            /* máy tắt nghe ngay khi vừa mở, nhiều lần liền ⇒ thôi (không chạy vòng vô ích) */
+      if (++n.nhanh >= 6) return ltDung(n, 'loi', 'Đã thôi nghe', 'Máy tắt micro liên tục. Bấm 🎤 để thử lại, hoặc tắt ô <b>nói liên tục</b> ở Cài đặt → Cách cân.');
+      cho = Math.max(cho, 300 * n.nhanh);
+    } else n.nhanh = 0;
+    n.cho = setTimeout(function () { ltNghe(n); }, cho);
+  }
+  function ltDaThem(n, id, v, so, bi, xn) {
+    n.them.push(id); n.dem++; n.tLan = Date.now();
+    n.dong = '<b>✓ ' + (bi ? 'Bì rỗng' : 'Mã ' + so) + ': ' + hien(v) + ' kg</b>' + (xn ? '' : ' · sai thì nói “xoá”');
+    var cfg = G.cfg || {};
+    if (!cfg.speak) { try { if (typeof G.beep === 'function') G.beep(); } catch (e) {} }   /* không bật đọc to ⇒ kêu bíp để biết đã ghi, khỏi nhìn màn hình */
+    n.choBd = Date.now(); n.choTu = cfg.speak ? n.choBd + 500 : 0;
+  }
+  function ltChot(n, ds) {                               /* ⇒ true khi vừa cộng một mã (để chờ app đọc to xong rồi mới mở micro) */
+    var K = G.K, cfg = G.cfg;
+    if (!K || !cfg || typeof G.press !== 'function') return false;
+    var t = ltDoc(ds, K, cfg);
+    if (t.lenh === 'dung') { ltDung(n, 'xong', 'Đã thôi nghe', n.dem ? 'Giọng nói đã cộng ' + n.dem + ' mã.' : '', 1500); return false; }
+    if (t.lenh === 'xoa') { ltXoa(n); return false; }
+    if (t.v === undefined) {
+      n.dong = '<span style="color:#ffd27a">⚠ Chưa ghi: “' + esc(t.nghe) + '”. ' + esc(t.loi) + '.</span> Nói lại.';
+      try { if (G.navigator && G.navigator.vibrate) G.navigator.vibrate([30, 50, 30]); } catch (e) {}
+      ltVe(n); return false;
+    }
+    var md0 = D.getElementById('modal');
+    if ((typeof G.curTab === 'string' && G.curTab !== 'can') || (typeof G.isOpen === 'function' && !G.isOpen()) || D.hidden) { ltDung(n); return false; }   /* đã rời bàn cân ⇒ không ghi */
+    if (md0 && !md0.hidden) return false;               /* đang mở hộp khác ⇒ không ghi sau lưng hộp */
+    if (t.con) {
+      K.c = String(t.v); K.field = 'w'; K.fresh = false;
+      try { G.renderScale(); } catch (e) {}
+      n.dong = '<b>✓ Số con: ' + hien(t.v) + ' con</b> — nói số kg';
+      ltVe(n); return false;
+    }
+    var id0 = K.lastId, so = maSo(), bi = K.kind === 'b';
+    K.w = t.s; K.field = 'w'; K.fresh = false;
+    G.press('add');                                      /* y như bấm CỘNG MÃ */
+    if (K.lastId && K.lastId !== id0) { ltDaThem(n, K.lastId, t.v, so, bi, false); ltVe(n); return true; }
+    var md = D.getElementById('modal');
+    if (md && !md.hidden) { n.xnId = { id: id0, v: t.v, so: so, bi: bi }; return false; }   /* hộp hỏi lại số con: chờ bạn bấm */
+    n.dong = '<span style="color:#ffd27a">⚠ Chưa cộng được mã ' + hien(t.v) + ' kg.</span> Bấm CỘNG MÃ hoặc nói lại.';
+    ltVe(n); return false;
+  }
+  function ltXoa(n) {
+    var st = G.state, id = n.them[n.them.length - 1], e = st && st.entries && st.entries[st.entries.length - 1];
+    if (!id || !e || e.id !== id) {
+      n.dong = '<span style="color:#ffd27a">⚠ Không có mã nào vừa nói để xoá.</span> Muốn xoá mã khác thì bấm <b>Xoá mã cuối</b>.';
+      ltVe(n); return;
+    }
+    st.entries.pop(); n.them.pop(); n.dem--;
+    try { G.touch(); } catch (x) {}
+    try { G.renderCan(); } catch (x) {}
+    n.dong = '<b>🗑 Đã xoá mã ' + hien(e.w / 1000) + ' kg</b> — nói lại số đúng';
+    try { if (G.navigator && G.navigator.vibrate) G.navigator.vibrate([40, 60, 40]); } catch (x) {}
+    ltVe(n);
   }
 
   /* 3b) máy tính bỏ túi [MT1]: nút 🎤 Nói ở đầu bảng — số đi qua đúng phím của máy tính */
@@ -17170,10 +17624,12 @@ onAuthStateChanged(auth, u => {
   /* 3d) Cân Gà Pro — Cài đặt (bật / tắt) + Hướng dẫn sử dụng */
   function ttChu() {
     if (!CO) return 'Máy / trình duyệt này chưa nhận được giọng nói (thường do mở app bên trong Zalo / Facebook, hoặc dùng Firefox) nên không hiện nút 🎤. Mở app bằng Chrome (Android) hoặc Safari (iPhone) là dùng được.';
-    return 'Bấm 🎤 rồi nói số, ví dụ “hai mươi ba ký rưỡi”. Cần có mạng: tiếng nói được gửi tới dịch vụ nhận giọng nói của Google (Android) hoặc Apple (iPhone) để đổi thành chữ. Lần đầu máy hỏi quyền micro thì bấm Cho phép.';
+    return 'Bàn cân: bấm 🎤 một lần rồi cứ nói số kg từng mã, ví dụ “bốn tám phẩy sáu” — mỗi số tự cộng thành một mã, máy nghe luôn mã sau. Ô khác: bấm 🎤 rồi nói số. Cần có mạng: tiếng nói được gửi tới dịch vụ nhận giọng nói của Google (Android) hoặc Apple (iPhone) để đổi thành chữ. Lần đầu máy hỏi quyền micro thì bấm Cho phép.';
   }
   var HD = '<summary>🎤 Nhập số bằng giọng nói — nói số kg, số con, giá tiền thay vì bấm</summary>'
-    + '<p><b>Bàn cân</b> (thẻ Cân): bấm phím <b>🎤</b> cạnh dấu phẩy rồi nói số kg, ví dụ <b>“hai mươi ba ký rưỡi”</b> (23,5), <b>“hai ký ba”</b> (2,3), <b>“hai ký không năm”</b> (2,05), <b>“ba lạng”</b> (0,3), <b>“hai mươi ba phẩy bốn”</b>. Số hiện lên mặt cân như vừa bấm — xem lại rồi bấm <b>CỘNG MÃ</b>. Đang chọn ô <b>Số con</b> thì nói số con (“mười hai”), app điền xong tự quay về ô số kg.</p>'
+    + '<p><b>Bàn cân — nói liên tục, nhanh nhất</b> (thẻ Cân): bấm phím <b>🎤</b> cạnh dấu phẩy <b>một lần</b>, rồi cứ đặt lồng lên cân và nói số kg, ví dụ <b>“bốn tám phẩy sáu”</b> hay <b>“bốn tám ký sáu”</b> (48,6), <b>“hai mươi ba ký rưỡi”</b> (23,5), <b>“hai ký không năm”</b> (2,05). Mỗi số nói ra <b>tự cộng thành một mã</b> như bấm CỘNG MÃ, app đọc to số (hoặc kêu bíp) rồi nghe luôn mã sau, không cần chạm máy. Lúc app đang đọc to thì micro tạm tắt, đọc xong mới nghe tiếp.</p>'
+    + '<p>Nói <b>“xoá”</b> hoặc <b>“sai”</b> để bỏ mã vừa nói. Nói <b>“mười hai con”</b> để đổi số con cho các mã sau. Nói <b>“dừng”</b>, bấm 🎤 hoặc nút <b>Dừng</b> để thôi nghe. Câu có lẫn tiếng khác (người bên cạnh nói chuyện) thì app <b>không ghi</b> và báo nói lại. Số con trông sai thì app vẫn hỏi lại như khi bấm tay. Rời thẻ Cân, tắt màn hình, hoặc 3 phút không nghe thấy số thì app tự thôi nghe. Mẹo: nói gọn <b>“bốn tám phẩy sáu”</b> nhanh hơn “bốn mươi tám phẩy sáu”.</p>'
+    + '<p>Muốn kiểu cũ (nói một số, xem lại trên mặt cân rồi tự bấm <b>CỘNG MÃ</b>): <b>Cài đặt → Cách cân</b> → bỏ dấu ô <b>nói liên tục</b>. Đang chọn ô <b>Số con</b> thì nói số con (“mười hai”), app điền xong tự quay về ô số kg.</p>'
     + '<p><b>Ô tiền, ô kg trừ bì…</b>: chạm ô để mở <b>máy tính bỏ túi</b>, bấm nút <b>🎤 Nói</b> ở đầu máy tính rồi nói, ví dụ <b>“sáu mươi hai nghìn”</b>, <b>“một triệu hai”</b> (1.200.000), <b>“hai triệu rưỡi”</b>, <b>“năm trăm k”</b>. Đang dở phép tính (vd 500.000 −) thì số nói ra là số tiếp theo của phép tính.</p>'
     + '<p><b>Siêu Máy Tính</b>: chạm <b>🎤</b> ở góc phải ô số rồi nói.</p>'
     + '<p>Nói rõ từng tiếng, gần điện thoại. Nghe sai thì bấm <b>🎤 Nói lại</b>, hoặc bấm số như thường. Cần có mạng; tiếng nói được gửi tới dịch vụ nhận giọng nói của Google (Android) hoặc Apple (iPhone). Mở app trong Zalo / Facebook hay dùng Firefox thì không có nút 🎤 — mở bằng Chrome hoặc Safari. Không muốn thấy nút 🎤: <b>Cài đặt → Cách cân</b> → bỏ dấu ô <b>Nút 🎤 nhập số bằng giọng nói</b>.</p>';
@@ -17188,7 +17644,8 @@ onAuthStateChanged(auth, u => {
     if (cach && !cach.querySelector('[data-ns="cai"]')) {
       var w = D.createElement('div'); w.setAttribute('data-ns', 'cai');
       w.innerHTML = '<label class="chk"><input type="checkbox" id="ns-bat"' + (hienNut() ? ' checked' : '') + (CO ? '' : ' disabled') + '> Nút 🎤 nhập số bằng giọng nói (bàn cân, máy tính bỏ túi, Siêu Máy Tính)</label>'
-        + '<div class="hint" id="ns-tt">' + esc(ttChu()) + '</div>';
+        + '<div class="hint" id="ns-tt">' + esc(ttChu()) + '</div>'
+        + '<label class="chk"><input type="checkbox" id="ns-lt"' + (ltBat() ? ' checked' : '') + (CO ? '' : ' disabled') + '> 🎤 ở bàn cân: <b>nói liên tục</b> — mỗi số kg nói ra tự cộng thành một mã, máy nghe luôn mã sau (nhanh nhất). Bỏ dấu: nói một số rồi tự bấm CỘNG MÃ như trước.</label>';
       cach.appendChild(w);
     }
     if (hd && !hd.querySelector('[data-ns="hd"]')) {
@@ -17198,6 +17655,7 @@ onAuthStateChanged(auth, u => {
     }
   }
   D.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'ns-lt') { try { e.stopPropagation(); } catch (x) {} datLt(!!e.target.checked); if (!e.target.checked && LT) ltDung(LT); return; }   /* [NS2] */
     if (!e.target || e.target.id !== 'ns-bat') return;
     try { e.stopPropagation(); } catch (x) {}
     datTat(!e.target.checked); quet();
@@ -17214,7 +17672,7 @@ onAuthStateChanged(auth, u => {
     G.addEventListener('load', henQuet);
   });
 
-  G.NoiSo = { doc: doc, hien: hien, nghe: nghe, co: function () { return hienNut(); }, coBoNghe: CO, quet: quet, ver: 'NS1' };
+  G.NoiSo = { doc: doc, hien: hien, nghe: nghe, co: function () { return hienNut(); }, coBoNghe: CO, quet: quet, ver: 'NS1', lienTuc: { doc: function (ds) { return ltDoc(ds, G.K || {}, G.cfg || {}); }, dang: function () { return !!LT; }, bat: ltBat } };
 })(window);
 </script>
 <!-- ═══════════════ HẾT [NS1] ═══════════════ -->
