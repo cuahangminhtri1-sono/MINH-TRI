@@ -1,7 +1,7 @@
-/* Trại Gà Pro · service worker · 2026-12-17-TGP3
+/* Trại Gà Pro · service worker · 2026-12-17-TGP4
    NETWORK-FIRST: luôn lấy bản mới, mất mạng dùng bản đã lưu. Phạm vi riêng /GA-NOI/trai/ — không đụng Gà Nòi.
    Chỉ xoá bộ đệm CŨ CỦA CHÍNH Trại (tên bắt đầu "trai-"), không xoá bộ đệm của app khác cùng tên miền. */
-var CACHE = "trai-v3";
+var CACHE = "trai-v4";
 self.addEventListener("install", function(){ self.skipWaiting(); });
 self.addEventListener("activate", function(e){
   e.waitUntil(caches.keys().then(function(ks){

@@ -1145,6 +1145,48 @@ function ngungThit(it){ var m = /ngừng thịt\s*(\d{1,3})\s*ngày/i.exec(Strin
 /* f = đàn chung {id,name,hatch,count} · L = hồ sơ lứa · opt: NLC (lõi soạn lịch của Gà Nòi), S, W, IT (danh mục thuốc), lichRieng, duong, cai
    Lịch MT: dùng NGUYÊN hàm soanNgay() của Gà Nòi ⇒ chữ + liều y hệt tin nhắc lịch của Gà Nòi (liều ngày đầu đợt theo cân chuẩn). */
 function r3(v){ return Math.round(v * 1000) / 1000; }
+/* [TGP4] LIỀU THUỐC LỊCH MT RA SỐ (để bấm ✓ là trừ kho) — y hệt cách app tính liều và lời nhắc của Gà Nòi:
+   cả đợt pha 1 liều = liều NGÀY ĐẦU ĐỢT (sáng: đầu đợt sáng · chiều: đầu đợt chiều hoặc đầu đợt sáng, ngày nào gần hơn).
+   Số lấy đúng số hiện trên màn hình (đã làm tròn như máy tính liều). Liều khoảng (vd 4.00–5.34 ml) ⇒ lấy MỨC CAO để lời lỗ không báo lời ảo.
+   Thuốc ghép (combo, vd MT19 = 2 thành phần) ⇒ mỗi thành phần 1 dòng, khoá "MT19#0", "MT19#1".
+   Trả [{ k (khoá gắn kho), ma (mã hiện), ten, sl (số), u (đơn vị liều), txt (y chữ trên màn hình) }] */
+function lieuMTSo(NLC_, ctx, N, buoi){
+  var M = ctx && ctx.M; if(!NLC_ || !M || !M[N] || !(ctx.so > 0) || !ctx.T || !(ctx.T.__n > 0)) return [];
+  function h(x){ var t = String(x == null ? '' : x); try{ t = t.normalize('NFC'); }catch(e){} return t.trim().toUpperCase().replace(/\s+/g, ' '); }
+  function nuoc(x){ var t = h(x); return !t || t === '—' || t === '-' || t === '–' || t.indexOf('NƯỚC SẠCH') >= 0; }
+  function dauS(n){ var d = n, a, b; while(d > 1 && M[d - 1] && M[d]){ a = NLC_.tachVi(M[d].m); b = NLC_.tachVi(M[d - 1].m); if(b.goc !== a.goc) break; if(a.k){ if(!(b.k && b.k === a.k - 1)) break; } else if(b.k) break; d--; } return d; }
+  function dauC(n){ var d = n, e = M[n] ? h(M[n].e) : ''; if(!e || nuoc(e)) return n; while(d > 1 && M[d - 1] && h(M[d - 1].e) === e) d--; return d; }
+  var nS = dauS(N), nX = buoi === 'c' ? Math.max(dauC(N), nS) : nS;
+  var ds = buoi === 'c' ? NLC_.dotChieu(M, N).thuoc : NLC_.dotSang(M, N).thuoc;
+  var cs = NLC_.coSo(ctx.W, nX, ctx.so, ctx.cf), gc = M[nX] ? M[nX].n : '', out = [];
+  if(!cs) return [];
+  function hien(v){ var t = NLC_.fmt(v); return t === '—' ? 0 : +t; }
+  ds.forEach(function(x){
+    var it = ctx.T[x.c]; if(!it) return;
+    var u = it.u || '', kg = cs.kg, cam = cs.cam, ma = x.c + (x.muc ? ' ' + x.muc : ''), a, b, i;
+    function them(k, ten, v1, v2, txt){ var c = Math.max(hien(v1), hien(v2)); if(c > 0) out.push({ k:k, ma:ma, ten:ten, sl:c, u:u, txt:txt }); }
+    switch(it.tp){
+      case 'wt': if(it.d > 0) them(x.c, ma, kg * it.d, kg * it.d, NLC_.fmt(kg * it.d) + ' ' + u); break;
+      case 'tab': if(it.d > 0){ a = Math.ceil(kg / it.d); if(a > 0) out.push({ k:x.c, ma:ma, ten:ma, sl:a, u:u, txt:a + ' ' + u }); } break;
+      case 'fg': if(it.d > 0) them(x.c, ma, cam * it.d, cam * it.d, NLC_.fmt(cam * it.d) + ' ' + u); break;
+      case 'feed': if(it.d > 0) them(x.c, ma, cam * 0.4 * it.d, cam * 0.4 * it.d, NLC_.fmt((cam * 0.4) * it.d) + ' ' + u); break;
+      case 'tap': if(it.ds && it.ds[0]) them(x.c, ma, kg * it.ds[0][0], kg * it.ds[0][1], NLC_.fmt(kg * it.ds[0][0]) + '–' + NLC_.fmt(kg * it.ds[0][1]) + ' ' + u); break;
+      case 'combo':
+        if(it.parts) for(i = 0; i < it.parts.length; i++) them(x.c + '#' + i, ma + ' · ' + it.parts[i].n, kg * it.parts[i].d, kg * it.parts[i].d, it.parts[i].n + ' ' + NLC_.fmt(kg * it.parts[i].d) + ' ' + u);
+        break;
+      case 'multi':
+        if(!it.multi) break;
+        var theoCam = (it.base === 'feed'), goc = theoCam ? (cam * 0.4) : kg, m = null, g = theoCam ? NLC_.soGhiChu(gc) : null, d1, d2;
+        for(i = 0; i < it.multi.length; i++) if(h(it.multi[i].tag) === x.muc){ m = it.multi[i]; break; }
+        if(m){ d1 = d2 = m.d; if(g){ if(g[0] === g[1]){ if(g[0] !== m.d) d1 = d2 = g[0]; } else if(m.d < g[0] || m.d > g[1]){ d1 = g[0]; d2 = g[1]; } } }
+        else if(g){ d1 = g[0]; d2 = g[1]; }
+        else break;
+        them(x.c, ma, goc * d1, goc * d2, (d1 === d2 ? NLC_.fmt(goc * d1) : NLC_.fmt(goc * d1) + '–' + NLC_.fmt(goc * d2)) + ' ' + u);
+        break;
+    }
+  });
+  return out;
+}
 function keHoach(f, L, ngay, opt){
   opt = opt || {};
   var n = tuoi(f.hatch, ngay), song = L ? conSong(L) : Math.max(0, Math.round(so(f.count)));
@@ -1163,6 +1205,7 @@ function keHoach(f, L, ngay, opt){
       var s = opt.NLC.dotSang(ctx.M, n), c = opt.NLC.dotChieu(ctx.M, n);
       kh.mt = { dong:d.dong, coLieu:d.coLieu, t:d.t, bd:d.bd, sang:s.goc, chieu:c.nuoc ? '' : c.goc, ghi:ctx.M[n].n || '' };
       kh.vac = !!s.vac;
+      kh.mt.so = { s:s.vac ? [] : lieuMTSo(opt.NLC, ctx, n, 's'), c:c.nuoc ? [] : lieuMTSo(opt.NLC, ctx, n, 'c') };   /* [TGP4] liều ra số để trừ kho */
       s.thuoc.concat(c.thuoc).forEach(function(x){ var ng = ngungThit(thuoc(x.c)); if(ng > kh.ngung){ kh.ngung = ng; kh.ngungLy = x.c; } });
       /* có cân mẫu thật lệch > 10% so với cân chuẩn ⇒ thêm liều theo cân thật hôm nay (chỉ để tham khảo) */
       var wc = opt.W[n];
@@ -1588,6 +1631,7 @@ return { so:so, ymd:ymd, ngayRaDate:ngayRaDate, congNgay:congNgay, cachNgay:cach
   tongNK:tongNK, conSong:conSong, tyLeChet:tyLeChet, conBanTuPhieu:conBanTuPhieu,
   datDanhMuc:datDanhMuc, thuoc:thuoc, pctCam:pctCam, tachThuoc:tachThuoc, ngungThit:ngungThit, r3:r3,
   keHoach:keHoach, hanNgung:hanNgung, soLieuLua:soLieuLua, giaVonKho:giaVonKho, chiaChiChung:chiaChiChung, kiemLoiLo:kiemLoiLo, giaCamKg:giaCamKg, LOAI_CC:LOAI_CC, goiYBan:goiYBan, canhBao:canhBao, dongDeu:dongDeu,
+  lieuMTSo:lieuMTSo,
   tonKho:tonKho, ngayConCam:ngayConCam, chuRaSo:chuRaSo, soHoa:soHoa, hieuCau:hieuCau, boDau:boDau };
 })();
 if(typeof module !== 'undefined' && module.exports) module.exports = TG;
@@ -1654,7 +1698,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-17-TGP3';
+window.TGP_VER = '2026-12-17-TGP4';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -1667,7 +1711,7 @@ window.TGP_VER = '2026-12-17-TGP3';
 (function(){
 'use strict';
 var Wn = window, D = document;
-var APP_BAN = 'TGP3';
+var APP_BAN = 'TGP4';
 var K = { dan:'MT_FLOCKS_V1', lua:'tgp_lua_v1', kho:'tgp_kho_v1', cai:'tgp_cai_v1', ve:'tgp_ve_v1', tho:'tgp_tho_v1', ui:'tgp_ui_v1',
           hist:'canga_v1_hist', mt:'tgp_mt_v1' };
 /* [VAOTRAI] lịch + danh mục thuốc theo ĐÚNG app Gà Nòi khách dùng (Gà Nòi QT hay QTC, xem gnNguon). Liều/kg 2 app như nhau;
@@ -2038,7 +2082,7 @@ function theDanNay(f, ngay){
     var xg = v[x.id];
     return '<li class="' + (xg ? 'xong ' : '') + (x.loai === 'vac' ? 'vac' : '') + '" data-a="viec" data-id="' + esc(f.id) + '" data-v="' + esc(x.id) + '">'
       + '<span class="ck">' + (xg ? '✓' : '') + '</span><span class="vt">' + esc(x.ten) + '</span>'
-      + (xg ? '<span class="ai">' + esc(typeof xg === 'object' ? (xg.g + ' · ' + (xg.ai || '')) : xg) + '</span>' : '') + '</li>';
+      + (xg ? '<span class="ai">' + esc(typeof xg === 'object' ? (xg.g + ' · ' + (xg.ai || '')) : xg) + ((x.id === 'th_s' || x.id === 'th_c') && daTruMT(L, ngay, x.id) ? ' · 📦 đã trừ kho' : '') + '</span>' : '') + '</li>';
   }).join('') + '</ul>';
   var tom = [];
   if(r.chet != null) tom.push('chết ' + r.chet); if(r.loai) tom.push('loại ' + r.loai);
@@ -2046,7 +2090,8 @@ function theDanNay(f, ngay){
   h += '<div class="nho muted" style="margin-top:6px">' + (tom.length ? 'Đã ghi hôm nay: ' + esc(tom.join(' · ')) : 'Hôm nay chưa ghi nhật ký.') + '</div>';
   h += '<div class="bar"><button class="btn pri" data-a="nk" data-id="' + esc(f.id) + '">📝 Ghi nhật ký</button>'
     + '<button class="btn" data-a="chet1" data-id="' + esc(f.id) + '">💀 +1 chết</button>'
-    + '<button class="btn" data-a="canMau" data-id="' + esc(f.id) + '">⚖️ Cân mẫu</button></div>';
+    + '<button class="btn" data-a="canMau" data-id="' + esc(f.id) + '">⚖️ Cân mẫu</button>'
+    + '<button class="btn" data-a="dungThuoc" data-id="' + esc(f.id) + '">💊 Dùng thuốc</button></div>';
   h += '</div>';
   return h;
 }
@@ -2061,7 +2106,136 @@ function danhDauViec(fid, vid){
     if(vid === 'chet' && r.chet == null){ luuLua(fid); ve(); moNhatKy(fid); return; }
   }
   r.ai = tenNguoi(); r.luc = Date.now();
+  var tb = (vid === 'th_s' || vid === 'th_c') ? xuatThuocMT(L, ngay, vid, !!r.v[vid]) : null;   /* [TGP4] */
   luuLua(fid); ve();
+  if(tb) baoXuatMT(tb);
+}
+/* [TGP4] ✓ THUỐC LỊCH MT ⇒ TỰ TRỪ KHO + TÍNH TIỀN VÀO ĐÀN
+   Mỗi mã thuốc của buổi đó (liều đúng số hiện trên thẻ) ⇒ 1 phiếu xuất kho gắn đàn, mã phiếu cố định "mt_<đàn>_<ngày>_<s|c>_<mã>"
+   (2 máy cùng bấm ⇒ trùng mã ⇒ không trừ 2 lần). Bỏ ✓ ⇒ xoá đúng các phiếu đó (trả lại kho).
+   Số trừ = liều ÷ (1 đơn vị kho chứa bao nhiêu g/ml/viên). Tiền = giá vốn bình quân của kho (tính ở phần lời lỗ). */
+function daTruMT(L, ngay, vid){ var goc = 'mt_' + L.id + '_' + ngay + '_' + (vid === 'th_s' ? 's' : 'c') + '_'; return A.kho.pk.some(function(p){ return p && typeof p.id === 'string' && p.id.indexOf(goc) === 0 && p.lua === L.id; }); }
+function mhChoMT(k){
+  var ds = A.kho.mh.filter(function(m){ return m && m.mt === k; });
+  if(!ds.length) return null;
+  for(var i = 0; i < ds.length; i++) if(TG.tonKho(A.kho, ds[i].id) > 0) return ds[i];
+  return ds[0];
+}
+function xuatThuocMT(L, ngay, vid, bat){
+  var buoi = vid === 'th_s' ? 's' : 'c', goc = 'mt_' + L.id + '_' + ngay + '_' + buoi + '_', truoc = A.kho.pk.length;
+  A.kho.pk = A.kho.pk.filter(function(p){ return !(p && typeof p.id === 'string' && p.id.indexOf(goc) === 0 && p.lua === L.id); });
+  var doi = A.kho.pk.length !== truoc, kq = { bat:bat, tra:doi && !bat, tru:[], thieu:[] };
+  if(bat){
+    var k = kh(fCua(L), L, ngay), ds = (k.mt && k.mt.so && k.mt.so[buoi]) || [];
+    ds.forEach(function(x){
+      var m = mhChoMT(x.k), qd = m ? +m.mtQd : 0;
+      if(!m || !(qd > 0)){ kq.thieu.push(x.ma); return; }
+      var sl = Math.round(x.sl / qd * 1e6) / 1e6; if(!(sl > 0)) return;
+      A.kho.pk.push({ id:goc + x.k.replace('#', 'p'), mh:m.id, ngay:ngay, sl:-sl, lua:L.id, tien:Math.round(sl * (+m.gia || 0)),
+        ghi:'Lịch MT ✓ ' + (buoi === 's' ? 'sáng' : 'chiều') + ' N' + k.N + ' · ' + x.ma + ' ' + x.txt, ai:tenNguoi() });
+      kq.tru.push(x.ma + ' ' + x.txt + ' = ' + soVN(sl, 4) + ' ' + (m.dv || ''));
+      doi = true;
+    });
+  }
+  if(doi) luuKho();
+  return kq;
+}
+/* [TGP4] 💊 DÙNG THUỐC — 2 việc trên 1 phiếu:
+   (1) Sửa SỐ THẬT đã pha cho thuốc theo lịch hôm nay (liều lẻ khó cân, vd lịch 1.56 ml mà pha 2 ml) ⇒ sửa đúng phiếu xuất của ✓.
+   (2) Ghi thuốc NGOÀI LỊCH (bệnh bùng phát, giai đoạn sau không theo lịch): chọn thuốc trong kho, số lượng theo đơn vị kho
+       hoặc đơn vị liều (nếu thuốc có quy đổi) ⇒ 1 phiếu xuất "dt_…" gắn đàn (tiền vào đàn) + 1 dòng nhật ký thuốc (tính ngày ngưng trước bán).
+   Thuốc chỉ có mã MT mà kho chưa có ⇒ vẫn ghi để tính ngày ngưng, báo là chưa trừ kho. */
+function donViLieu(m){ if(!m || !m.mt || !(+m.mtQd > 0)) return ''; var x = dsMaMT().filter(function(q){ return q.k === m.mt; })[0]; return x && x.u ? x.u : ''; }
+function phieuMTHomNay(L, ngay){ var g = 'mt_' + L.id + '_' + ngay + '_'; return A.kho.pk.filter(function(p){ return p && typeof p.id === 'string' && p.id.indexOf(g) === 0 && p.lua === L.id; }); }
+function moDungThuoc(fid, ngay){
+  var L = A.lua[fid]; if(!L) return;
+  ngay = ngay || homNay();
+  var f = fCua(L), tho = laTho(), h = '', ds = phieuMTHomNay(L, ngay);
+  if(ds.length){
+    h += '<div class="f"><label>✓ Theo lịch hôm nay đã trừ kho — sửa lại SỐ THẬT đã pha nếu khác</label>';
+    ds.forEach(function(p){
+      var m = A.kho.mh.filter(function(q){ return q.id === p.mh; })[0] || {}, u = donViLieu(m), qd = +m.mtQd > 0 ? +m.mtQd : 1;
+      var dang = u ? Math.round(-p.sl * qd * 1e4) / 1e4 : -p.sl;
+      h += '<div class="grid2"><div class="nho" style="align-self:center">' + esc(String(p.ghi || '').replace(/^Lịch MT ✓ /, '')) + '</div>'
+        + oSo('sua_' + p.id, 'Đã pha thật (' + esc(u || m.dv || '') + ')', dang) + '</div>';
+    });
+    h += '</div>';
+  }
+  var thuoc = A.kho.mh.filter(function(m){ return m.loai === 'thuoc' || m.loai === 'vac'; });
+  h += '<div class="f"><label>💊 Ghi thuốc NGOÀI LỊCH / không theo lịch</label><select name="dtTh"><option value="">— không ghi thêm —</option>'
+    + thuoc.map(function(m){ return '<option value="kho:' + esc(m.id) + '">' + esc(m.ten) + ' (còn ' + soVN(TG.tonKho(A.kho, m.id), 2) + ' ' + esc(m.dv || '') + ')</option>'; }).join('')
+    + dsMaMT().filter(function(q){ return q.k.indexOf('#') < 0 && !thuoc.some(function(m){ return m.mt === q.k; }); }).map(function(q){ return '<option value="mt:' + esc(q.k) + '">' + esc(q.ten) + ' · kho chưa có (chỉ ghi ngưng thuốc)</option>'; }).join('')
+    + '</select></div>'
+    + '<div class="grid2">' + oSo('dtSl', 'Số lượng đã dùng', '', 'vd 2,5') + '<div class="f"><label>Đơn vị</label><select name="dtDv"><option value="kho">đơn vị kho (chai, gói…)</option><option value="lieu">đơn vị liều (g, ml, viên)</option></select></div></div>'
+    + '<div class="grid2">' + oNgay('dtNgay', 'Ngày dùng', ngay) + '<div class="f"><label>Lý do</label><select name="dtLy"><option value="benh">Bệnh bùng phát (ngoài lịch)</option><option value="tu">Không theo lịch (tự pha)</option><option value="them">Theo lịch, dùng thêm / bù</option></select></div></div>'
+    + oChu('dtGhi', 'Ghi chú', '', 'vd: CRD, khò khè 20 con')
+    + '<span class="goi">Thuốc ghi ở đây trừ kho, tính tiền vào đàn' + (tho ? '' : ' theo giá vốn kho') + ' và tính ngày ngưng trước bán. Thuốc theo lịch thì bấm ✓ ở thẻ Hôm nay.</span>';
+  var da = [];
+  Object.keys(L.nk || {}).sort().reverse().slice(0, 30).forEach(function(d){ ((L.nk[d] && Array.isArray(L.nk[d].th)) ? L.nk[d].th : []).forEach(function(t){ if(t && t.dt) da.push({ d:d, t:t }); }); });
+  if(da.length) h += '<div class="f"><label>Đã ghi gần đây</label><ul class="ds">' + da.slice(0, 12).map(function(x){
+      return '<li><div class="c1">' + TG.dm(x.d) + ' · ' + esc(x.t.ten || x.t.ma || '') + ' ' + esc(x.t.sl != null ? soVN(x.t.sl, 3) + ' ' + (x.t.dv || '') : '') + (x.t.ly ? ' · ' + esc(x.t.ly) : '') + '</div>'
+        + '<button class="btn nho do" type="button" data-a="xoaDT" data-id="' + esc(fid) + '" data-c="' + esc(x.d + '|' + x.t.id) + '">🗑</button></li>'; }).join('') + '</ul></div>';
+  moSheet('💊 Dùng thuốc · ' + f.name, h, function(fm){
+    var doi = false, loi = '';
+    ds.forEach(function(p){
+      var e = fm.elements['sua_' + p.id]; if(!e || String(e.value).trim() === '') return;
+      var v = soNhap(e.value), m = A.kho.mh.filter(function(q){ return q.id === p.mh; })[0] || {}, u = donViLieu(m), qd = u ? +m.mtQd : 1;
+      if(!(v >= 0) || v > 1e6){ loi = 'Số đã pha chưa đúng'; return; }
+      var sl = Math.round(v / qd * 1e6) / 1e6;
+      if(Math.abs(sl + p.sl) < 1e-9) return;
+      p.sl = -sl; p.tien = Math.round(sl * (+m.gia || 0)); p.that = v; p.ai = tenNguoi();
+      p.ghi = String(p.ghi || '').replace(/ · pha thật .*$/, '') + ' · pha thật ' + soVN(v, 4) + ' ' + (u || m.dv || '');
+      doi = true;
+    });
+    if(loi){ toast(loi); return false; }
+    var th = giaTri(fm, 'dtTh'), slT = soNhap(giaTri(fm, 'dtSl')), ng = giaTri(fm, 'dtNgay') || homNay();
+    if(th){
+      if(ng > homNay()){ toast('Không ghi được ngày tương lai'); return false; }
+      var LY = { benh:'bệnh, ngoài lịch', tu:'không theo lịch', them:'thêm / bù theo lịch' }, ly = LY[giaTri(fm, 'dtLy')] || '', gh = giaTri(fm, 'dtGhi').trim().slice(0, 120);
+      var x = nkNgay(L, ng, true); if(!Array.isArray(x.th)) x.th = [];
+      var t = { id:TG.idMoi('t'), dt:1, ly:ly };
+      if(gh) t.ghi = gh;
+      if(th.indexOf('kho:') === 0){
+        var m = A.kho.mh.filter(function(q){ return q.id === th.slice(4); })[0]; if(!m){ toast('Không thấy thuốc trong kho'); return false; }
+        if(!(slT > 0) || slT > 1e6){ toast('Nhập số lượng đã dùng'); return false; }
+        var u = donViLieu(m), theoLieu = giaTri(fm, 'dtDv') === 'lieu';
+        if(theoLieu && !u){ toast(m.ten + ' chưa có quy đổi đơn vị liều: chọn "đơn vị kho" hoặc vào Kho ghi 1 ' + (m.dv || 'đơn vị') + ' chứa bao nhiêu'); return false; }
+        var slK = theoLieu ? Math.round(slT / +m.mtQd * 1e6) / 1e6 : slT;
+        var pid = 'dt_' + L.id + '_' + ng + '_' + t.id;
+        A.kho.pk.push({ id:pid, mh:m.id, ngay:ng, sl:-slK, lua:L.id, tien:Math.round(slK * (+m.gia || 0)), ghi:'💊 ' + ly + (gh ? ' · ' + gh : ''), ai:tenNguoi() });
+        t.ten = m.ten; if(m.mt) t.ma = String(m.mt).split('#')[0];
+        t.ngung = +m.ngung || (m.mt ? TG.ngungThit(TG.thuoc(String(m.mt).split('#')[0])) : 0);
+        t.sl = slT; t.dv = theoLieu ? u : (m.dv || ''); t.pk = pid;
+        doi = true;
+      }else{
+        t.ma = th.slice(3); t.ngung = TG.ngungThit(TG.thuoc(t.ma));
+        if(slT > 0 && slT <= 1e6){ t.sl = slT; t.dv = ''; }
+      }
+      t.ai = tenNguoi(); x.th.push(t); x.ai = tenNguoi(); x.luc = Date.now();
+      luuLua(fid);
+      toast('💊 Đã ghi ' + (t.ten || t.ma) + (t.pk ? ', đã trừ kho' : ' (kho chưa có thuốc này nên chưa trừ kho)') + (t.ngung ? ' · ngưng ' + t.ngung + ' ngày trước bán' : ''), 5000);
+    }else if(doi) toast('Đã sửa số thật đã pha');
+    if(doi) luuKho();
+    if(!th && !doi){ toast('Chưa có gì để lưu'); return false; }
+    ve();
+  }, '💾 Lưu');
+}
+function xoaDungThuoc(fid, c){
+  var L = A.lua[fid]; if(!L || !c) return;
+  var i = c.indexOf('|'), d = c.slice(0, i), tid = c.slice(i + 1), r = L.nk && L.nk[d]; if(!r || !Array.isArray(r.th)) return;
+  var t = r.th.filter(function(x){ return x && x.id === tid; })[0]; if(!t) return;
+  if(!confirm('Xoá dòng thuốc này' + (t.pk ? ' và trả lại kho' : '') + '?')) return;
+  r.th = r.th.filter(function(x){ return x !== t; });
+  if(t.pk){ A.kho.pk = A.kho.pk.filter(function(p){ return p.id !== t.pk; }); luuKho(); }
+  r.ai = tenNguoi(); r.luc = Date.now(); luuLua(fid);
+  dongSheet(); ve(); moDungThuoc(fid); toast('Đã xoá' + (t.pk ? ', trả lại kho' : ''));
+}
+function baoXuatMT(kq){
+  if(kq.bat){
+    var t = kq.tru.length ? '📦 Đã trừ kho cho đàn: ' + kq.tru.join(' · ') : '';
+    if(kq.thieu.length) t += (t ? '. ' : '') + '⚠ Chưa trừ kho ' + kq.thieu.join(', ') + ': vào Kho, mở thuốc đó, chọn "Gắn mã lịch MT".';
+    if(t) toast(t, 6000);
+  }else if(kq.tra) toast('↩️ Đã bỏ ✓ và trả lại kho số thuốc buổi đó');
 }
 
 /* ─────────── FORM: NHẬT KÝ ─────────── */
@@ -2508,7 +2682,7 @@ function veKho(){
       ds.forEach(function(m){
         var ton = TG.tonKho(A.kho, m.id), d = m.loai === 'cam' ? TG.ngayConCam(A.kho, m, ngay) : Infinity;
         h += '<li class="bam" data-a="moMh" data-id="' + esc(m.id) + '"><div class="c1"><b>' + esc(m.ten) + '</b>' + (m.macDinh ? ' <span class="nho muted">(mặc định)</span>' : '')
-          + '<div class="nho muted">' + (m.loai === 'cam' && m.kgDv ? m.kgDv + ' kg/' + esc(m.dv || 'bao') : '') + (!tho && gv.tb[m.id] > 0 ? ' · vốn ' + tien(gv.tb[m.id]) + '/' + esc(m.dv || '') : '') + (m.ngung ? ' · ngưng thịt ' + m.ngung + ' ngày' : '') + (m.hsd ? ' · HSD ' + TG.dmy(m.hsd) : '') + '</div></div>'
+          + '<div class="nho muted">' + (m.loai === 'cam' && m.kgDv ? m.kgDv + ' kg/' + esc(m.dv || 'bao') : '') + (!tho && gv.tb[m.id] > 0 ? ' · vốn ' + tien(gv.tb[m.id]) + '/' + esc(m.dv || '') : '') + (m.ngung ? ' · ngưng thịt ' + m.ngung + ' ngày' : '') + (m.mt ? ' · ✓ lịch ' + esc(String(m.mt).replace('#', ' phần ')) : '') + (m.hsd ? ' · HSD ' + TG.dmy(m.hsd) : '') + '</div></div>'
           + '<div class="c2"><b class="so" style="color:' + (ton <= 0 ? 'var(--bad)' : (isFinite(d) && d < 3) ? 'var(--warn)' : 'inherit') + '">' + soVN(ton, 2) + '</b> ' + esc(m.dv || '') + (isFinite(d) ? '<div class="nho muted">đủ ~' + soVN(Math.max(0, d), 1) + ' ngày</div>' : '') + '</div></li>';
       });
       h += '</ul>';
@@ -2576,6 +2750,7 @@ function moMatHang(id){
     + '<div class="grid2">' + oSo('kgDv', 'Cám: kg mỗi đơn vị', m ? m.kgDv : 25) + oSo('gia', 'Giá mỗi đơn vị (đ)', m ? m.gia : '') + '</div>'
     + '<div class="grid2">' + oSo('ngung', 'Thuốc: ngưng trước bán thịt (ngày)', m ? m.ngung : '') + oSo('min', 'Báo khi còn dưới', m ? m.min : '') + '</div>'
     + '<div class="grid2"><div class="f"><label>Hạn sử dụng</label><input type="date" name="hsd" value="' + esc(m && m.hsd || '') + '"></div>' + (m ? '' : oSo('dau', 'Tồn đầu (đơn vị)', '', '0')) + '</div>'
+    + oGanMT(m)
     + '<label class="chk"><input type="checkbox" name="macDinh"' + (m && m.macDinh ? ' checked' : '') + '> Cám mặc định khi ghi nhật ký</label>'
     + (m ? '<div class="bar" style="margin-bottom:8px"><button class="btn" type="button" data-a="nhapKho" data-c="' + esc(m.id) + '">⬇️ Nhập thêm</button><button class="btn" type="button" data-a="xuatKho" data-c="' + esc(m.id) + '">⬆️ Xuất</button><button class="btn do" type="button" data-a="xoaMh" data-c="' + esc(m.id) + '">🗑</button></div>' : '');
   moSheet(m ? '✏️ ' + m.ten : '➕ Mặt hàng mới', h, function(fm){
@@ -2585,10 +2760,41 @@ function moMatHang(id){
     x.kgDv = Math.max(0, soNhap(giaTri(fm, 'kgDv')) || 0); x.gia = Math.max(0, Math.round(soNhap(giaTri(fm, 'gia')) || 0));
     x.ngung = Math.max(0, Math.round(soNhap(giaTri(fm, 'ngung')) || 0)); x.min = Math.max(0, soNhap(giaTri(fm, 'min')) || 0);
     x.hsd = giaTri(fm, 'hsd') || ''; x.macDinh = !!(fm.elements.macDinh && fm.elements.macDinh.checked);
+    if(luuGanMT(fm, x) === false) return false;   /* [TGP4] */
     if(x.macDinh) A.kho.mh.forEach(function(q){ if(q !== x && q.loai === x.loai) q.macDinh = false; });
     if(!m){ A.kho.mh.push(x); var d0 = soNhap(giaTri(fm, 'dau')); if(d0 > 0) A.kho.pk.push({ id:TG.idMoi('p'), mh:x.id, ngay:homNay(), sl:d0, tien:Math.round(d0 * x.gia), ghi:'Tồn đầu', ai:tenNguoi() }); }
     luuKho(); ve(); toast('Đã lưu ' + ten);
   });
+}
+/* [TGP4] gắn mặt hàng thuốc với 1 mã trong lịch MT ⇒ bấm ✓ thuốc trên thẻ đàn là tự trừ kho */
+function dsMaMT(){
+  var o = [], seen = {};
+  IT.forEach(function(it){
+    if(!it || !it.c || seen[it.c]) return; seen[it.c] = 1;
+    var u = it.u || '';
+    if(it.tp === 'combo' && Array.isArray(it.parts)) it.parts.forEach(function(pt, i){ o.push({ k:it.c + '#' + i, ten:it.c + ' · thành phần ' + (i + 1) + ': ' + pt.n, u:u }); });
+    else o.push({ k:it.c, ten:it.c + (it.nm && it.nm !== it.c ? ' · ' + it.nm : ''), u:u });
+  });
+  return o;
+}
+function maMTRaChu(k){ var x = dsMaMT().filter(function(q){ return q.k === k; })[0]; return x ? x.ten : String(k || '').replace('#', ' phần '); }
+function oGanMT(m){
+  var ds = dsMaMT(), gt = m && m.mt ? m.mt : '';
+  if(gt && !ds.some(function(q){ return q.k === gt; })) ds.push({ k:gt, ten:gt.replace('#', ' phần '), u:'' });
+  return '<div class="f"><label>Thuốc: gắn mã lịch MT (bấm ✓ thuốc là tự trừ kho + tính tiền vào đàn)</label><select name="mt"><option value="">— không gắn —</option>'
+    + ds.map(function(q){ return '<option value="' + esc(q.k) + '"' + (q.k === gt ? ' selected' : '') + '>' + esc(q.ten) + (q.u ? ' (liều tính bằng ' + esc(q.u) + ')' : '') + '</option>'; }).join('') + '</select></div>'
+    + oSo('mtQd', 'Mỗi 1 đơn vị kho chứa bao nhiêu g / ml / viên (đúng đơn vị liều)', m && m.mtQd ? m.mtQd : '', 'vd chai 100 ml ⇒ 100 · kho tính bằng g ⇒ 1');
+}
+function luuGanMT(fm, x){
+  var k = giaTri(fm, 'mt'), qd = soNhap(giaTri(fm, 'mtQd'));
+  if(!k){ delete x.mt; delete x.mtQd; return true; }
+  var it = dsMaMT().filter(function(q){ return q.k === k; })[0], u = it ? it.u : '';
+  if(!(qd > 0)){
+    if(u && String(x.dv || '').trim().toLowerCase() === u.toLowerCase()) qd = 1;
+    else{ toast('Nhập: 1 ' + (x.dv || 'đơn vị') + ' chứa bao nhiêu ' + (u || 'g / ml') + ' (vd chai 100 ml ⇒ 100)'); return false; }
+  }
+  x.mt = k; x.mtQd = qd;
+  return true;
 }
 function moNhapXuat(id, dau){
   var m = A.kho.mh.filter(function(q){ return q.id === id; })[0]; if(!m) return;
@@ -2859,6 +3065,8 @@ D.addEventListener('click', function(e){
       case 'nkNgay': moNhatKy(id, t.getAttribute('data-d')); break;
       case 'chet1': themChet1(id); break;
       case 'canMau': moCanMau(id); break;
+      case 'dungThuoc': moDungThuoc(id); break;   /* [TGP4] */
+      case 'xoaDT': xoaDungThuoc(id, c); break;
       case 'xoaCm': if(confirm('Xoá lần cân này?')){ var L = A.lua[id]; L.cm = (L.cm || []).filter(function(x){ return x.id !== c; }); luuLua(id); ve(); } break;
       case 'suaLua': moSuaLua(id); break;
       case 'ketThuc': ketThucLua(id); break;
@@ -2923,6 +3131,7 @@ Wn.TGP.luuLua = luuLua; Wn.TGP.luuKho = luuKho; Wn.TGP.nkNgay = nkNgay; Wn.TGP.I
 Wn.TGP.docDanRaw = docDanRaw; Wn.TGP.luuDanRaw = luuDanRaw; Wn.TGP.apTheme = apTheme; Wn.TGP.camKho = camKho;
 
 Wn.TGP.tinhTienTrai = tinhTienTrai; Wn.TGP.veThem = veThem; Wn.TGP.canNguon = canNguon; Wn.TGP.KH = KH;
+Wn.TGP.xuatThuocMT = xuatThuocMT; Wn.TGP.moDungThuoc = moDungThuoc; Wn.TGP.xoaDungThuoc = xoaDungThuoc; Wn.TGP.mhChoMT = mhChoMT; Wn.TGP.dsMaMT = dsMaMT; Wn.TGP.daTruMT = daTruMT;   /* [TGP4] */
 Wn.TGP.coChiChung = coChiChung; Wn.TGP.gvKho = gvKho; Wn.TGP.chungTrai = chungTrai; Wn.TGP.moChiChung = moChiChung;
 Wn.TGP.nhanPhieu = nhanPhieu; Wn.TGP.luuVe = luuVe; Wn.TGP.dsPhieu = dsPhieu;
 /* [VAOTRAI] Trại là app chính: mở Gà Nòi QT, Gà Nòi QTC hay Cân Gà Pro là vào thẳng Trại (app kia tự chuyển, xem dấu tgp_vao_v1).
@@ -2963,7 +3172,7 @@ var BAI = [
   { id:'batdau', ten:'Bắt đầu: thêm đàn đầu tiên', tu:'them dan bat dau moi tao dan nhap ga', nd:
     'Thẻ 🐔 Đàn → ➕ Thêm đàn. Nhập tên, ngày vào gà (hoặc gõ ngày tuổi hôm nay), số con, giá giống.\nĐàn thêm ở đây hiện luôn bên Gà Nòi (lịch, tin nhắc) và Cân Gà Pro (chọn đàn khi bán). Đàn đã có bên Gà Nòi thì tự hiện ở đây, không cần nhập lại.', chi:'themdan' },
   { id:'homnay', ten:'Thẻ Hôm nay: việc trong ngày', tu:'hom nay viec lam gi danh dau xong tick', nd:
-    'Mỗi đàn có 1 thẻ: số con còn, cân ước, cám cần cho ăn, lịch thuốc MT (liều y như tin nhắc Gà Nòi), danh sách việc.\nBấm vào việc để đánh dấu đã làm (ghi giờ + tên người làm). Bấm lại để bỏ đánh dấu.', chi:'homnay' },
+    'Mỗi đàn có 1 thẻ: số con còn, cân ước, cám cần cho ăn, lịch thuốc MT (liều y như tin nhắc Gà Nòi), danh sách việc.\nBấm vào việc để đánh dấu đã làm (ghi giờ + tên người làm). Bấm lại để bỏ đánh dấu.\nBấm ✓ Thuốc sáng / Thuốc chiều thì app TỰ TRỪ KHO đúng liều trên thẻ và tính tiền thuốc vào đàn đó (thuốc phải được gắn mã lịch MT trong Kho). Bỏ ✓ là trả lại kho.', chi:'homnay' },
   { id:'nhatky', ten:'Ghi nhật ký: chết, loại, cám, nước', tu:'nhat ky ghi chet loai cam nuoc trieu chung', nd:
     'Bấm 📝 Ghi nhật ký. Chết + loại tự trừ số con (bên Gà Nòi + Cân Gà thấy số mới). Cám chọn từ kho thì kho tự trừ đúng số bao.\nGhi lại ngày cũ: vào Đàn → Chi tiết → Nhật ký → bấm dòng ngày đó. Nút 💀 +1 chết để ghi nhanh từng con.', chi:'nhatky' },
   { id:'canmau', ten:'Cân mẫu và độ đồng đều', tu:'can mau dong deu trong luong nang can nang', nd:
@@ -2977,7 +3186,11 @@ var BAI = [
   { id:'demlai', ten:'Đếm lại số con thực tế', tu:'dem lai sai so con lech dieu chinh', nd:
     'Đếm thực tế khác sổ: Đàn → ✏️ Sửa → ô "Đếm lại thực tế", nhập số con đang có. Sửa số con bên Gà Nòi cũng được: Trại hiểu là đếm lại, tự điều chỉnh, không trừ 2 lần.' },
   { id:'kho', ten:'Kho cám, thuốc, vaccine', tu:'kho nhap xuat cam thuoc vaccine ton het han', nd:
-    'Thẻ 📦 Kho → ➕ Mặt hàng: tên, loại, đơn vị, kg/bao, giá, ngày ngưng thịt, hạn dùng, mức báo sắp hết.\nBấm mặt hàng → ⬇️ Nhập thêm / ⬆️ Xuất (xuất cho đàn nào thì tính vào chi phí đàn đó). App báo cám còn đủ mấy ngày, thuốc sắp hết, sắp hết hạn.\nTiền xuất kho tính theo GIÁ VỐN BÌNH QUÂN: mua cám nhiều đợt giá khác nhau thì mỗi bao xuất ra lấy giá trung bình của số đang có trong kho, nên lứa nào ăn đợt nào tính đúng đợt đó. Kho hiện giá vốn mỗi món và tổng tiền hàng đang nằm trong kho.', chi:'kho' },
+    'Thẻ 📦 Kho → ➕ Mặt hàng: tên, loại, đơn vị, kg/bao, giá, ngày ngưng thịt, hạn dùng, mức báo sắp hết.\nBấm mặt hàng → ⬇️ Nhập thêm / ⬆️ Xuất (xuất cho đàn nào thì tính vào chi phí đàn đó). App báo cám còn đủ mấy ngày, thuốc sắp hết, sắp hết hạn.\nTiền xuất kho tính theo GIÁ VỐN BÌNH QUÂN: mua cám nhiều đợt giá khác nhau thì mỗi bao xuất ra lấy giá trung bình của số đang có trong kho, nên lứa nào ăn đợt nào tính đúng đợt đó. Kho hiện giá vốn mỗi món và tổng tiền hàng đang nằm trong kho.\nThuốc: chọn "Gắn mã lịch MT" + 1 đơn vị kho chứa bao nhiêu g/ml/viên ⇒ bấm ✓ thuốc trên thẻ đàn là tự trừ kho, khỏi ghi tay.', chi:'kho' },
+  { id:'trukho', ten:'Bấm ✓ thuốc là tự trừ kho, tính tiền vào đàn', tu:'tru kho thuoc tu dong bam tick thuoc sang chieu tien thuoc vao dan gan ma lich mt quy doi chai ml goi gram khong tru kho chua tru kho tra lai kho', nd:
+    'Làm 1 lần cho mỗi thuốc: 📦 Kho → bấm thuốc (hoặc ➕ Mặt hàng) → ô "Thuốc: gắn mã lịch MT" chọn mã (vd MT12, MT19 thành phần 1) → ô "Mỗi 1 đơn vị kho chứa bao nhiêu" ghi số (chai 100 ml ⇒ 100; kho tính bằng g/ml ⇒ 1) → nhớ nhập kho có giá.\nSau đó mỗi ngày thợ chỉ cần bấm ✓ Thuốc sáng / Thuốc chiều trên thẻ đàn: app lấy ĐÚNG liều đang hiện trên thẻ (cả đợt pha 1 liều theo ngày đầu đợt, y như Gà Nòi), trừ kho và ghi 1 phiếu xuất cho đàn đó. Liều dạng khoảng (vd 4.00–5.34 ml) tính theo mức CAO để lời lỗ không báo lời ảo.\nTiền thuốc vào chi phí đàn theo giá vốn bình quân của kho. Bỏ ✓ là xoá phiếu, trả lại kho. 2 máy cùng bấm cũng chỉ trừ 1 lần.\nThuốc chưa gắn mã thì app báo "Chưa trừ kho" để anh vào Kho gắn. Đừng ghi xuất tay thêm cho cùng liều đó kẻo tính 2 lần. Vaccine buổi sáng chưa tự trừ: xuất tay trong Kho.\nLiều lẻ khó cân (vd lịch 1.56 ml mà pha 2 ml): bấm 💊 Dùng thuốc trên thẻ đàn, sửa ô "Đã pha thật".', chi:'kho' },
+  { id:'dungthuoc', ten:'💊 Dùng thuốc: ngoài lịch, bệnh bùng phát, sửa số thật đã pha', tu:'dung thuoc ngoai lich benh bung phat khong theo lich tu pha giai doan sau so le lieu le khong can duoc pha that pha khac nhap thuoc ghi thuoc them thuoc xoa thuoc', nd:
+    'Thẻ đàn ở Hôm nay → nút 💊 Dùng thuốc. Có 2 phần:\n• Theo lịch hôm nay (đã bấm ✓): mỗi thuốc có ô "Đã pha thật". Liều lẻ khó cân (vd 1.56 ml) mà anh pha 2 ml thì sửa thành 2, kho và tiền tính theo số thật.\n• Ghi thuốc NGOÀI LỊCH: bệnh bùng phát, hoặc giai đoạn sau không theo lịch. Chọn thuốc trong kho, ghi số lượng theo đơn vị kho (chai, gói) hoặc đơn vị liều (g, ml, viên; thuốc phải có quy đổi trong Kho), ngày dùng, lý do, ghi chú.\nThuốc ghi ở đây tự trừ kho, tính tiền vào đúng đàn và tính ngày ngưng thuốc trước khi bán (app chặn gợi ý bán tới hết hạn ngưng). Mã MT mà kho chưa có thì vẫn ghi được để tính ngày ngưng, chỉ là chưa trừ kho.\nGhi nhầm: mở lại 💊 Dùng thuốc, mục "Đã ghi gần đây" bấm 🗑 là xoá và trả lại kho.', chi:'dungthuoc' },
   { id:'tien', ten:'Chi phí, lời lỗ, FCR, giá vốn', tu:'chi phi loi lo lai fcr gia von tien', nd:
     'Đàn → Chi tiết → 💰 Lời lỗ có 2 con số tách riêng:\n• Thu − chi tới nay (SỐ THẬT): tiền đã bán trừ tiền đã chi, không đoán gì. Đàn còn con thì số này thường âm cho tới khi bán.\n• Ước nếu bán hết: cộng thêm đàn còn lại × cân ước × giá bán dự kiến.\nTổng chi = con giống + cám, thuốc xuất kho (giá vốn bình quân) + chi ghi tay + phần chi chung trại.\nGiá vốn mỗi kg, FCR (kg cám / kg tăng trọng) cũng ở đó. Thẻ 🐔 Đàn, cuối trang có Lời lỗ cả trại.' },
   { id:'chichung', ten:'Chi chung trại: điện, lương, khấu hao', tu:'chi chung tien dien nuoc luong tho nhan cong khau hao chuong may lai vay chia lua', nd:
@@ -3011,7 +3224,8 @@ var CHI = {
   ban:[{ tab:'dan', sel:'[data-a="moLua"]', chu:'Bấm vào đàn để xem chi tiết.' }, { tab:'dan', sel:'[data-a="phan"][data-p="ban"]', chu:'Mục Bán: phiếu Cân Gà tự hiện ở đây.' }],
   bo3:[{ tab:'them', sel:'.tg-tk', chu:'Một tài khoản, đủ 3 app: mở riêng Gà Nòi hoặc Cân Gà Pro ở đây.' }, { tab:'cai', sel:'.tg-bo3', chu:'Trong Cài đặt cũng có lối sang 2 app kia.' }],
   appchinh:[{ tab:'nay', sel:'#tg-nav [data-tab="can"]', chu:'Nút vàng ở giữa: mở cân gà ngay trong Trại.' }, { tab:'them', sel:'.tg-luoi [data-tab="gn"]', chu:'Gà Nòi (lịch thuốc, tính liều) ở mục Thêm.' }, { tab:'them', sel:'.tg-luoi [data-tab="ai"]', chu:'Trợ lý và Cài đặt cũng ở mục Thêm.' }],
-  kho:[{ tab:'kho', sel:'[data-a="themMh"]', chu:'Bấm ➕ Mặt hàng để thêm cám, thuốc, vaccine.' }]
+  kho:[{ tab:'kho', sel:'[data-a="themMh"]', chu:'Bấm ➕ Mặt hàng để thêm cám, thuốc, vaccine.' }],
+  dungthuoc:[{ tab:'nay', sel:'[data-a="dungThuoc"]', chu:'Bấm 💊 Dùng thuốc để ghi thuốc ngoài lịch hoặc sửa số thật đã pha.' }]
 };
 var T = { ds:null, i:0 };
 function chiTanTay(id){
@@ -3059,6 +3273,16 @@ function traLoi(cau){
   if(coTu(k, ['vao thang trai', 'mo app vao trai', 'lai vao trai', 'mo rieng', 'qt hay qtc', 'qtc hay qt', 'theo qtc', 'lich qtc', 'dung app nao', 'app nao'])){
     var bv = BAI.filter(function(x){ return x.id === 'appchinh'; })[0];
     if(bv) return '📘 ' + bv.ten + '\n' + bv.nd;
+  }
+  /* [TGP4] thuốc ngoài lịch, bệnh bùng phát, liều lẻ khó cân ⇒ bài 'dungthuoc' */
+  if(coTu(k, ['ngoai lich', 'bung phat', 'khong theo lich', 'lieu le', 'so le', 'khong can duoc', 'pha that', 'pha khac', 'dung thuoc', 'nhap thuoc', 'ghi thuoc', 'thuoc khac', 'giai doan sau', 'tu pha'])){
+    var bd = BAI.filter(function(x){ return x.id === 'dungthuoc'; })[0];
+    if(bd) return '📘 ' + bd.ten + '\n' + bd.nd;
+  }
+  /* [TGP4] hỏi bấm ✓ thuốc có trừ kho / tiền thuốc vào đàn ⇒ bài 'trukho' (trước nhánh thuốc + nhánh tiền) */
+  if(coTu(k, ['tru kho', 'tu tru', 'tien thuoc', 'gan ma', 'chua tru', 'khong tru', 'tra lai kho', 'bam tick thuoc', 'tick thuoc', 'danh dau thuoc'])){
+    var bt = BAI.filter(function(x){ return x.id === 'trukho'; })[0];
+    if(bt) return '📘 ' + bt.ten + '\n' + bt.nd;
   }
   /* [BANCHUNG] hỏi về gói, gia hạn, dùng thử, bán chung ⇒ bài 'goi' */
   if(coTu(k, ['gia han', 'mua goi', 'goi trai', 'goi thang', 'dung thu', 'di kem', 'tai khoan', 'ban chung', 'tien app', 'phi app', 'mat phi', 'tra them', 'mien phi', 'bo 3', 'khoa app', 'app bi khoa'])){
@@ -3261,7 +3485,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-17-TGP3";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-17-TGP4";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -4142,7 +4366,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-const APP_ID = "trai", APP_VERSION = "2026-12-17-TGP3";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+const APP_ID = "trai", APP_VERSION = "2026-12-17-TGP4";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -4222,7 +4446,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, doc, setDoc, writeBatch, onSnapshot, serverTimestamp, increment, Bytes } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 (function(){
 "use strict";
-const GT = { app:"trai", fbTen:"[DEFAULT]", buildMac:"2026-12-17-TGP3", ver:"GTT3" };
+const GT = { app:"trai", fbTen:"[DEFAULT]", buildMac:"2026-12-17-TGP4", ver:"GTT3" };
 if (window.__GTT__) return;
 const API = window.__GTT__ = { ver: GT.ver, app: GT.app };
 const PROJ = "so-no-cc57a";
@@ -4788,7 +5012,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 (function(){
 "use strict";
-const KX = { app:"trai", fbTen:"[DEFAULT]", ten:"Trại Gà Pro", buildMac:"2026-12-17-TGP3", ver:"KX1" };
+const KX = { app:"trai", fbTen:"[DEFAULT]", ten:"Trại Gà Pro", buildMac:"2026-12-17-TGP4", ver:"KX1" };
 if (window.__KX1__) return;
 const API = window.__KX1__ = { ver: KX.ver, app: KX.app };
 const PROJ = "so-no-cc57a", CHU = "cuahangminhtri1@gmail.com", HOT = "0977823979", K_CN = "kx1_cn_" + KX.app;
