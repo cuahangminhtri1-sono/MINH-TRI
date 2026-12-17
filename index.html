@@ -1898,7 +1898,7 @@ function khoBoMinh(toms,tk){
 }
 function khoTom(ns,r,h,chua,tk,cho){var s=r.state||{},cu=s.customer||{},m=r.sum||{};
   return{k:ns+&#x27;|&#x27;+r.id,ns:ns,id:r.id,t:tCan(s),sv:+r.savedAt||0,ten:String(cu.name==null?&#x27;&#x27;:cu.name),dt:String(cu.phone==null?&#x27;&#x27;:cu.phone),
-    sum:{kg:+m.kg||0,con:+m.con||0,goods:+m.goods||0,due:+m.due||0,paid:+m.paid||0,remain:+m.remain||0},cp:+s.costPrice||0,h:h,chua:chua?1:0,tk:tk||&#x27;&#x27;,cho:cho?1:0,at:Date.now()}}
+    sum:{kg:+m.kg||0,con:+m.con||0,goods:+m.goods||0,due:+m.due||0,paid:+m.paid||0,remain:+m.remain||0},cp:+s.costPrice||0,od:Math.max(0,+s.oldDebt||0),h:h,chua:chua?1:0,tk:tk||&#x27;&#x27;,cho:cho?1:0,at:Date.now()}}
 
 /* ----- nạp kho (phiếu của không gian đang dùng + không gian chung &#x27;&#x27;) ----- */
 function khoNap(){
@@ -1940,8 +1940,8 @@ function khoDonTrung(){
 function soDs(){
   var out=[],co={},i,h,s;
   for(i=hist.length-1;i&gt;=0;i--){h=hist[i];if(!h||co[h.id])continue;co[h.id]=1;s=h.state;
-    out.push({id:h.id,t:tCan(s),ten:String(s.customer.name==null?&#x27;&#x27;:s.customer.name),dt:String(s.customer.phone==null?&#x27;&#x27;:s.customer.phone),sum:h.sum&amp;&amp;typeof h.sum===&#x27;object&#x27;?h.sum:{},cp:+s.costPrice||0,kho:0,i:i})}
-  KHO.ds.forEach(function(x){if(co[x.id])return;co[x.id]=1;out.push({id:x.id,t:+x.t||0,ten:String(x.ten||&#x27;&#x27;),dt:String(x.dt||&#x27;&#x27;),sum:x.sum,cp:+x.cp||0,kho:1,i:-1})});
+    out.push({id:h.id,t:tCan(s),ten:String(s.customer.name==null?&#x27;&#x27;:s.customer.name),dt:String(s.customer.phone==null?&#x27;&#x27;:s.customer.phone),sum:h.sum&amp;&amp;typeof h.sum===&#x27;object&#x27;?h.sum:{},cp:+s.costPrice||0,od:Math.max(0,+s.oldDebt||0),kho:0,i:i})}
+  KHO.ds.forEach(function(x){if(co[x.id])return;co[x.id]=1;out.push({id:x.id,t:+x.t||0,ten:String(x.ten||&#x27;&#x27;),dt:String(x.dt||&#x27;&#x27;),sum:x.sum,cp:+x.cp||0,od:(typeof x.od===&#x27;number&#x27;&amp;&amp;isFinite(x.od))?x.od:null,kho:1,i:-1})});
   out.sort(function(a,b){return b.t-a.t||b.i-a.i});
   return out;
 }
@@ -2621,13 +2621,32 @@ function updateTien(){
   var pr=$(&#x27;#profres&#x27;);if(pr)pr.innerHTML=state.costPrice&gt;0?ln(&#x27;Tiền vốn&#x27;,fmtD(c.cost))+ln(c.profit&gt;=0?&#x27;Lãi ước tính&#x27;:&#x27;Lỗ ước tính&#x27;,fmtD(Math.abs(c.profit)),c.profit&gt;=0?&#x27;tot ok&#x27;:&#x27;tot due&#x27;):&#x27;&#x27;;
   $(&#x27;#who&#x27;).textContent=(state.customer.name?state.customer.name+&#x27; · &#x27;:&#x27;&#x27;)+fmtD(c.goodsR);
 }
+/* [NOSOT] nợ từng khách = cộng dồn mọi phiếu từ cũ tới mới: phiếu sau ghi &quot;Nợ cũ&quot; bao nhiêu thì nợ trước coi như đã mang sang bấy nhiêu,
+   phần chưa mang sang VẪN CÒN NỢ (trước đây chỉ đọc phiếu mới nhất ⇒ phiếu mới trả đủ mà không cộng nợ cũ thì nợ cũ bị mất khỏi tổng).
+   Phiếu trong kho lưu trữ cất từ bản cũ (chưa ghi số nợ cũ) ⇒ coi như đã mang hết, giống cách tính cũ. Khách lẻ (không tên) ⇒ mỗi phiếu tính riêng.
+   all: mới nhất trước (như soDs). boId: bỏ phiếu này. denT: chỉ tính phiếu có giờ cân ≤ denT. */
+function noSo(all,boId,denT){
+  var g=Object.create(null),ds=[],i,x,n,o,r,od,tong=0,sot=[];
+  for(i=all.length-1;i&gt;=0;i--){x=all[i];if(!x||(boId&amp;&amp;x.id===boId)||(denT!=null&amp;&amp;x.t&gt;denT))continue;
+    n=String(x.ten||&#x27;&#x27;).trim().toLowerCase()||(&#x27;#&#x27;+x.id);o=g[n];if(!o){o=g[n]={ten:String(x.ten||&#x27;&#x27;).trim(),no:0,cuoi:0,sot:0};ds.push(o)}
+    r=+(x.sum&amp;&amp;x.sum.remain)||0;if(!(r&gt;0))r=0;od=(typeof x.od===&#x27;number&#x27;&amp;&amp;isFinite(x.od))?Math.max(0,x.od):Infinity;
+    o.no=Math.max(0,o.no-od)+r;o.cuoi=r}
+  ds.forEach(function(o){tong+=o.no;o.sot=o.no-o.cuoi;if(o.sot&gt;0)sot.push(o)});
+  sot.sort(function(a,b){return b.sot-a.sot});
+  return{g:g,tong:tong,sot:sot};
+}
+function soSotHtml(no){
+  if(!no||!no.sot.length)return&#x27;&#x27;;
+  var ds=no.sot.slice(0,5).map(function(o){return&#x27;&lt;b&gt;&#x27;+esc(o.ten)+&#x27;&lt;/b&gt; &#x27;+fmtD(o.sot)}).join(&#x27;, &#x27;);
+  if(no.sot.length&gt;5)ds+=&#x27; … và &#x27;+(no.sot.length-5)+&#x27; khách khác&#x27;;
+  return&#x27;&lt;div class=&quot;hint&quot; style=&quot;margin-top:6px&quot;&gt;Gồm nợ ở phiếu cũ mà phiếu sau chưa cộng vào ô Nợ cũ: &#x27;+ds+&#x27;. Lần cân tới gõ tên khách, app nhắc cộng số này vào Nợ cũ. Nếu khách đã trả rồi: mở phiếu cũ còn nợ đó, bấm Mở lại để sửa, ghi Khách trả.&lt;/div&gt;&#x27;;
+}
 function lastDebt(){
   var n=(state.customer.name||&#x27;&#x27;).trim().toLowerCase();if(!n)return 0;
-  var ds=soDs();for(var i=0;i&lt;ds.length;i++){var x=ds[i];if(x.id!==state.id&amp;&amp;x.ten.trim().toLowerCase()===n)return x.sum.remain&gt;0?x.sum.remain:0}
-  return 0;
+  var o=noSo(soDs(),state.id,tCan(state)).g[n];return o&amp;&amp;o.no&gt;0?o.no:0;   /* [NOSOT] tổng nợ các phiếu trước của khách này */
 }
 function renderDebt(){var el=$(&#x27;#debtChip&#x27;);if(!el)return;var d=lastDebt();
-  el.innerHTML=d&gt;0&amp;&amp;state.oldDebt!==d?&#x27;&lt;button class=&quot;debt&quot; data-act=&quot;takedebt&quot; data-v=&quot;&#x27;+d+&#x27;&quot;&gt;Khách này còn nợ &#x27;+fmtD(d)+&#x27; ở phiếu trước — chạm để cộng vào Nợ cũ&lt;/button&gt;&#x27;:&#x27;&#x27;}
+  el.innerHTML=d&gt;0&amp;&amp;state.oldDebt!==d?&#x27;&lt;button class=&quot;debt&quot; data-act=&quot;takedebt&quot; data-v=&quot;&#x27;+d+&#x27;&quot;&gt;Khách này còn nợ &#x27;+fmtD(d)+&#x27; ở các phiếu trước — chạm để cộng vào Nợ cũ&lt;/button&gt;&#x27;:&#x27;&#x27;}
 
 /* ---------- thẻ PHIẾU ---------- */
 function billHTML(st,c){
@@ -3163,12 +3182,11 @@ function renderSo(){
   syncHist();
   var all=soDs(),now=new Date(),d0=+new Date(now.getFullYear(),now.getMonth(),now.getDate()),w0=+new Date(now.getFullYear(),now.getMonth(),now.getDate()-6),m0=+new Date(now.getFullYear(),now.getMonth(),1);
   function agg(from){var a={n:0,kg:0,goods:0};all.forEach(function(x){if(x.t&gt;=from){a.n++;a.kg+=+x.sum.kg||0;a.goods+=+x.sum.goods||0}});return a}
-  var a=agg(d0),b=agg(w0),m=agg(m0),debt=0,seen={};
-  all.forEach(function(x){var n=x.ten.trim().toLowerCase()||(&#x27;#&#x27;+x.id);if(seen[n])return;seen[n]=1;if(x.sum.remain&gt;0)debt+=x.sum.remain});
+  var a=agg(d0),b=agg(w0),m=agg(m0),no=noSo(all),debt=no.tong;   /* [NOSOT] */
   function st(t,x,ky){return&#x27;&lt;button data-ky=&quot;&#x27;+ky+&#x27;&quot;&#x27;+(SOV.ky===ky?&#x27; class=&quot;on&quot;&#x27;:&#x27;&#x27;)+&#x27;&gt;&lt;span&gt;&#x27;+t+&#x27;&lt;/span&gt;&lt;b&gt;&#x27;+fmtD(x.goods)+&#x27;&lt;/b&gt;&lt;small&gt;&#x27;+x.n+&#x27; phiếu · &#x27;+fmtKg(x.kg)+&#x27; kg&lt;/small&gt;&lt;/button&gt;&#x27;}
   var h=&#x27;&lt;div class=&quot;stats&quot;&gt;&#x27;+st(&#x27;Hôm nay&#x27;,a,&#x27;nay&#x27;)+st(&#x27;7 ngày&#x27;,b,&#x27;7n&#x27;)+st(&#x27;Tháng này&#x27;,m,&#x27;thang&#x27;)+&#x27;&lt;/div&gt;&#x27;+
     &#x27;&lt;div class=&quot;card&quot; id=&quot;dtCard&quot;&gt;&lt;/div&gt;&#x27;+
-    &#x27;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;ln tot due&quot; style=&quot;border:0;margin:0;padding:0&quot;&gt;&lt;span&gt;Khách đang nợ (theo phiếu mới nhất mỗi khách)&lt;/span&gt;&lt;span&gt;&#x27;+fmtD(debt)+&#x27;&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&#x27;+
+    &#x27;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;ln tot due&quot; style=&quot;border:0;margin:0;padding:0&quot;&gt;&lt;span&gt;Khách đang nợ&lt;/span&gt;&lt;span&gt;&#x27;+fmtD(debt)+&#x27;&lt;/span&gt;&lt;/div&gt;&#x27;+soSotHtml(no)+&#x27;&lt;/div&gt;&#x27;+
     &#x27;&lt;div class=&quot;f&quot;&gt;&lt;label for=&quot;h-search&quot;&gt;Tìm theo tên khách hoặc số điện thoại&lt;/label&gt;&lt;input id=&quot;h-search&quot; autocomplete=&quot;off&quot; value=&quot;&#x27;+esc(SOV.q)+&#x27;&quot;&gt;&lt;/div&gt;&lt;div class=&quot;lgh&quot; id=&quot;hlHead&quot;&gt;&lt;/div&gt;&lt;div id=&quot;hlist&quot; style=&quot;display:flex;flex-direction:column;gap:6px&quot;&gt;&lt;/div&gt;&#x27;;
   $(&#x27;#tab-so&#x27;).innerHTML=h;SO_ALL=all;soVeDt();soVeDs();
 }
@@ -3606,7 +3624,7 @@ function renderCai(){
    &#x27;&lt;details&gt;&lt;summary&gt;Kết nối cân Bluetooth&lt;/summary&gt;&lt;p&gt;Bấm &lt;b&gt;Cân Bluetooth&lt;/b&gt; ở thẻ Cân, rồi &lt;b&gt;Kết nối cân Bluetooth&lt;/b&gt; và chọn tên cân. Nếu không thấy số nhảy, thử &lt;b&gt;Kết nối kiểu Serial&lt;/b&gt; (cân Bluetooth đời cũ phải ghép đôi trong Cài đặt điện thoại trước).&lt;/p&gt;&lt;p&gt;Khi đã nối: mặt cân trong app hiện đúng số trên cân. Cân &lt;b&gt;đứng số&lt;/b&gt; thì app tự chốt thành một mã và kêu bíp, phải nhấc lồng ra thì mới chốt mã kế. Tắt “Tự chốt” nếu muốn tự bấm &lt;b&gt;CHỐT MÃ&lt;/b&gt;.&lt;/p&gt;&lt;p&gt;Cần Chrome trên Android hoặc máy tính; iPhone không hỗ trợ. Muốn xem thử trước khi có cân: bấm &lt;b&gt;Chạy thử bằng cân giả lập&lt;/b&gt;. Nếu cân lạ không ra số, mở mục &lt;b&gt;Dữ liệu thô&lt;/b&gt;, sao chép và gửi cho người làm app để chỉnh.&lt;/p&gt;&lt;/details&gt;&#x27;+
    &#x27;&lt;details&gt;&lt;summary&gt;Số con&lt;/summary&gt;&lt;p&gt;Chạm ô &lt;b&gt;Số con / mã&lt;/b&gt; trên mặt cân, bấm số, rồi bấm nút đỏ &lt;b&gt;XONG SỐ CON&lt;/b&gt; để quay lại bấm số cân. Số này được giữ cho các mã sau (mở lại app vẫn còn), chỉ sửa khi lồng khác đi. Chạm vào ô rồi bấm số mới là số cũ được thay luôn.&lt;/p&gt;&lt;p&gt;App dùng số con để tính kg bình quân mỗi con. Nếu số con trông sai so với số cân (ví dụ bấm nhầm thành 2018 con, hoặc lồng lẻ ít con mà quên đổi) app sẽ &lt;b&gt;hỏi lại&lt;/b&gt; trước khi cộng. Mã nào chưa có số con thì phiếu ghi rõ, bình quân chỉ tính trên các mã có số con.&lt;/p&gt;&lt;/details&gt;&#x27;+
    &#x27;&lt;details&gt;&lt;summary&gt;Bán nhiều loại gà khác giá&lt;/summary&gt;&lt;p&gt;Ở thẻ Tính tiền bấm &lt;b&gt;Thêm loại gà khác giá&lt;/b&gt;. Quay lại thẻ Cân sẽ có các nút chọn loại, chọn loại nào thì mã cân vào sổ của loại đó. Mỗi loại có cách trừ bì riêng.&lt;/p&gt;&lt;/details&gt;&#x27;+
-   &#x27;&lt;details&gt;&lt;summary&gt;Nợ cũ, công nợ và đàn gà&lt;/summary&gt;&lt;p&gt;Gõ đúng tên khách đã từng lưu phiếu, máy tự nhắc số còn nợ ở phiếu trước để cộng vào. Thẻ &lt;b&gt;Sổ&lt;/b&gt; cho biết doanh thu hôm nay, 7 ngày, tháng này, doanh thu của khoảng thời gian bất kỳ (mục &lt;b&gt;📊 Xem doanh thu theo thời gian&lt;/b&gt; ở trên) và tổng khách đang nợ.&lt;/p&gt;&lt;p&gt;Nếu đã lưu đàn gà bên quy trình nuôi, ở thẻ Tính tiền chọn &lt;b&gt;Bán từ đàn&lt;/b&gt; để phiếu ghi tên đàn, ngày tuổi, và thẻ Cân báo còn bao nhiêu con chưa cân.&lt;/p&gt;&lt;/details&gt;&lt;/div&gt;&#x27;;
+   &#x27;&lt;details&gt;&lt;summary&gt;Nợ cũ, công nợ và đàn gà&lt;/summary&gt;&lt;p&gt;Gõ đúng tên khách đã từng lưu phiếu, máy tự nhắc tổng số khách còn nợ ở các phiếu trước để cộng vào ô Nợ cũ. Thẻ &lt;b&gt;Sổ&lt;/b&gt; cho biết doanh thu hôm nay, 7 ngày, tháng này, doanh thu của khoảng thời gian bất kỳ (mục &lt;b&gt;📊 Xem doanh thu theo thời gian&lt;/b&gt; ở trên) và tổng khách đang nợ: cộng mọi phiếu còn nợ của từng khách, trừ phần phiếu sau đã cộng vào ô Nợ cũ. Khách nào còn nợ ở phiếu cũ mà phiếu sau chưa cộng vào thì app ghi tên và số tiền ngay dưới tổng. Khách đã trả nợ phiếu cũ: mở phiếu đó, bấm Mở lại để sửa, ghi Khách trả.&lt;/p&gt;&lt;p&gt;Nếu đã lưu đàn gà bên quy trình nuôi, ở thẻ Tính tiền chọn &lt;b&gt;Bán từ đàn&lt;/b&gt; để phiếu ghi tên đàn, ngày tuổi, và thẻ Cân báo còn bao nhiêu con chưa cân.&lt;/p&gt;&lt;/details&gt;&lt;/div&gt;&#x27;;
   h+=&#x27;&lt;div class=&quot;hint&quot; id=&quot;cgVer&quot;&gt;Phiên bản Cân Gà Pro: &#x27;+CG_VER+&#x27;&lt;/div&gt;&#x27;;
   $(&#x27;#tab-cai&#x27;).innerHTML=h;
 }

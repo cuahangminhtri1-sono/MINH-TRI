@@ -290,6 +290,16 @@ a{color:var(--accent)}
 #tg-khung .kh-cho i{width:34px;height:34px;border-radius:50%;border:3px solid var(--chip);border-top-color:var(--accent);animation:tgxoay 1s linear infinite}
 @keyframes tgxoay{to{transform:rotate(360deg)}}
 html.tg-khoa,html.tg-khoa body{overflow:hidden}
+
+/* [TGP11] thẻ cài app lên màn hình chính */
+.tg-cai{display:flex;align-items:center;gap:10px;background:var(--rom-nhat);border:1.5px solid var(--rom);border-radius:18px;padding:11px 12px;margin:0 0 12px;box-shadow:var(--bong)}
+.tg-cai .ic{font-size:26px;line-height:1;flex:0 0 auto}
+.tg-cai .t{flex:1 1 auto;min-width:0;line-height:1.3}
+.tg-cai .t b{display:block}
+.tg-cai .t small{display:block;color:var(--muted);font-size:12.5px}
+.tg-cai .btn{flex:0 0 auto;min-height:40px;padding:8px 12px}
+.tg-cai .x{flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:15px;cursor:pointer}
+.tg-caib{margin:0;padding-left:22px}.tg-caib li{margin:0 0 8px;line-height:1.45}
 </style>
 <style id="mtb-css">
 /* [TGP9] 🧮 máy tính gắn vào ô số — chép từ Sổ Nợ [SN39]/[SN40] */
@@ -1982,7 +1992,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-18-TGP10';
+window.TGP_VER = '2026-12-18-TGP11';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -1995,7 +2005,7 @@ window.TGP_VER = '2026-12-18-TGP10';
 (function(){
 'use strict';
 var Wn = window, D = document;
-var APP_BAN = 'TGP10';
+var APP_BAN = 'TGP11';
 var K = { dan:'MT_FLOCKS_V1', lua:'tgp_lua_v1', kho:'tgp_kho_v1', cai:'tgp_cai_v1', ve:'tgp_ve_v1', tho:'tgp_tho_v1', ui:'tgp_ui_v1',
           hist:'canga_v1_hist', mt:'tgp_mt_v1' };
 /* [VAOTRAI] lịch + danh mục thuốc theo ĐÚNG app Gà Nòi khách dùng (Gà Nòi QT hay QTC, xem gnNguon). Liều/kg 2 app như nhau;
@@ -2261,6 +2271,7 @@ var IC = {
   bao:svg('<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>'),
   lich:svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
   tho:svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'),
+  caiapp:svg('<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M12 6.5v7"/><path d="M9 10.5l3 3 3-3"/><path d="M10 18.5h4"/>'),
   mt:svg('<rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M8 6.5h8v3H8z"/><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 17h.01M12 17h.01M15.5 17h.01"/>')
 };
 var TABS = [['nay', 'Hôm nay'], ['dan', 'Đàn'], ['can', 'Cân'], ['kho', 'Kho'], ['them', 'Thêm']];
@@ -2321,7 +2332,7 @@ function veHero(ngay){
     + '<button type="button" class="xem" data-a="xemTien">Xem lời lỗ từng lứa ›</button></div><!--/hero-->';
 }
 function veNay(){
-  var ngay = homNay(), ds = danDangNuoi(), h = veHero(ngay), cb = [];
+  var ngay = homNay(), ds = danDangNuoi(), h = veHero(ngay) + veTheCai(), cb = [];   /* [TGP11] thẻ cài app */
   ds.forEach(function(f){ var L = A.lua[f.id]; if(!L) return; canhBaoDan(f, L, ngay).forEach(function(c){ c.dan = f; cb.push(c); }); });
   if(!laTho()) cb = cb.concat(canhBaoKho(ngay));
   else cb = cb.concat(canhBaoKho(ngay).filter(function(c){ return /Cám/.test(c.chu); }));
@@ -3625,6 +3636,7 @@ function veThem(){
   if(!tho) o.push(['tien', 'xemTien', 'Lời lỗ cả trại', 'mọi lứa', ''], ['chung', 'chiChung', 'Chi chung trại', 'điện, công', ''], ['lich', 'lichRieng', 'Lịch riêng', 'thuốc, vaccine', ''],
     ['bao', 'baoCao', 'Gửi báo cáo', 'cả trại', ''], ['tho', 'tab:cai', 'Người làm', 'chế độ thợ', '']);
   o.push(['cai', 'tab', 'Cài đặt', tho ? 'chế độ thợ' : 'giá, giao diện', '']);
+  if(!caiDaCai() && !caiTrongKhung()) o.push(['caiapp', 'caiApp', 'Cài app', 'lên màn hình chính', '']);   /* [TGP11] */
   var h = '<div class="card" style="background:transparent;border:0;box-shadow:none;padding:2px 0"><h2>Mọi công cụ</h2><div class="tg-luoi">'
     + o.map(function(x){
       var at = x[1] === 'tab' ? 'data-tab="' + x[0] + '"' : x[1].indexOf('tab:') === 0 ? 'data-tab="' + x[1].slice(4) + '"' : 'data-a="' + x[1] + '"';
@@ -3637,6 +3649,61 @@ function veThem(){
     + '<div class="bar"><a class="btn nho" href="' + URL_APP[gnNguon()] + '" target="_top">🐓 Mở riêng Gà Nòi</a><a class="btn nho" href="' + URL_APP.cgp + '" target="_top">⚖️ Mở riêng Cân Gà Pro</a></div></div>';
   return h;
 }
+/* [TGP11] CÀI TRẠI LÊN MÀN HÌNH CHÍNH (như thanh cài của Gà Nòi): thẻ ở Hôm nay + ô Thêm → Cài app.
+   Chrome đã mời cài (beforeinstallprompt, đầu trang giữ ở window.__cgpCai) ⇒ nút "Cài đặt" bật hộp cài thật; chưa mời ⇒ "Cách cài" (hướng dẫn tay).
+   Đang chạy dạng app (đã cài, hoặc mở bằng icon Gà Nòi đã cài) hay nằm trong khung ⇒ không hiện. ✕ ⇒ ẩn thẻ 14 ngày, ô ở Thêm vẫn còn. */
+var CAI_AN = 'tgp_cai_an_v1', CAI_NGU = 14 * 24 * 3600 * 1000;
+function caiDaCai(){
+  try{ if(Wn.matchMedia && (Wn.matchMedia('(display-mode: standalone)').matches || Wn.matchMedia('(display-mode: fullscreen)').matches || Wn.matchMedia('(display-mode: minimal-ui)').matches)) return true; }catch(e){}
+  try{ if(Wn.navigator.standalone === true) return true; if(D.referrer && D.referrer.indexOf('android-app://') === 0) return true; }catch(e){}
+  return false;
+}
+function caiTrongKhung(){ try{ return Wn.top !== Wn.self; }catch(e){ return true; } }
+function caiHienThe(){
+  if(caiDaCai() || caiTrongKhung()) return false;
+  var s = 0, bay = Date.now(); try{ s = parseInt(localStorage.getItem(CAI_AN) || '0', 10) || 0; }catch(e){}
+  return !(s && bay >= s && bay - s < CAI_NGU);
+}
+function veTheCai(){
+  if(!caiHienThe()) return '';
+  return '<div class="tg-cai"><span class="ic">📲</span><span class="t"><b>Cài app lên màn hình chính</b><small>mở nhanh, dùng được khi không có mạng</small></span>'
+    + '<button type="button" class="btn pri nho" data-a="caiApp">' + (Wn.__cgpCai ? 'Cài đặt' : 'Cách cài') + '</button>'
+    + '<button type="button" class="x" data-a="caiAn" aria-label="Ẩn">✕</button></div>';
+}
+function caiBuoc(){
+  var ua = String((Wn.navigator && Wn.navigator.userAgent) || ''), nav = Wn.navigator || {};
+  var ios = /iPad|iPhone|iPod/.test(ua) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1), adr = /Android/i.test(ua);
+  var trongApp = /Zalo|FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\//i.test(ua), b = [];
+  if(trongApp) b.push('Đang mở trong <b>Zalo / Facebook</b>: bấm <b>⋮</b> (hoặc <b>···</b>) rồi chọn mở bằng <b>' + (ios ? 'Safari' : 'Chrome') + '</b>, sau đó làm tiếp các bước dưới.');
+  if(ios){
+    if(/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua)) b.push('Trên iPhone / iPad phải dùng <b>Safari</b> để cài: mở lại trang này bằng Safari.');
+    b.push('Bấm nút <b>Chia sẻ</b> ⬆︎ ở thanh dưới của Safari.', 'Kéo xuống, chọn <b>Thêm vào MH chính</b>.', 'Bấm <b>Thêm</b> ở góc trên bên phải.');
+  }else if(adr){
+    b.push('Mở trang bằng <b>Chrome</b>.', 'Bấm nút <b>⋮</b> góc trên bên phải.', 'Chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào Màn hình chính</b>.', 'Bấm <b>Cài đặt</b>.');
+  }else{
+    b.push('Nhìn <b>thanh địa chỉ</b>, bấm biểu tượng <b>Cài đặt</b> (màn hình có mũi tên ⤓).', 'Hoặc bấm <b>⋮</b> → <b>Truyền, lưu và chia sẻ</b> → <b>Cài đặt trang này thành ứng dụng</b>.', 'Bấm <b>Cài đặt</b>.');
+  }
+  return { b:b, may:ios ? 'iPhone / iPad' : adr ? 'Android' : 'Máy tính' };
+}
+function moCachCai(){
+  var c = caiBuoc();
+  moSheet('📲 Cài app lên màn hình chính', '<p class="nho muted" style="margin:0 0 8px">Trại Gà Pro · ' + c.may + '</p><ol class="tg-caib">'
+    + c.b.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ol>'
+    + '<p class="nho" style="margin:8px 0 0">Xong là có icon <b>Trại Gà Pro</b> ngoài màn hình, mở lên toàn màn hình, mất mạng vẫn mở được. Máy đã cài app Gà Nòi thì bấm icon Gà Nòi cũng vào thẳng Trại.</p>');
+}
+function caiApp(){
+  var p = Wn.__cgpCai;
+  if(!p){ moCachCai(); return; }
+  Wn.__cgpCai = null;
+  try{
+    p.prompt();
+    var u = p.userChoice;
+    if(u && u.then) u.then(function(c){ if(c && c.outcome === 'accepted') toast('Đang cài Trại Gà Pro lên màn hình chính'); ve(); }, function(){ ve(); });
+    else ve();
+  }catch(e){ moCachCai(); }
+}
+D.addEventListener('cgp-cai', function(){ if(A && (A.tab === 'nay' || A.tab === 'them') && $('#tg-main') && !$('#tg-sheet').classList.contains('mo')){ try{ ve(); }catch(e){} } });
+Wn.addEventListener('appinstalled', function(){ toast('Đã cài Trại Gà Pro lên màn hình chính ✅'); try{ if(A && (A.tab === 'nay' || A.tab === 'them')) ve(); }catch(e){} });
 /* khung app: 'cgp' = Cân Gà Pro bán riêng · 'gn' = Gà Nòi (QT hoặc QTC theo tài khoản; cân nằm sẵn trong Gà Nòi) */
 var URL_APP = { cgp:'../../can-ga-pro/', ganoi:'../../GA-NOI/', qtc:'../../MINH-TRI/' };   /* [VAOTRAI] tính từ gốc trang ⇒ đúng cả khi Trại nằm trong GA-NOI, MINH-TRI hay can-ga-pro */
 var KH = { el:null, fr:{}, quan:null };
@@ -3896,6 +3963,8 @@ D.addEventListener('click', function(e){
       case 'nhapKho': dongSheet(); setTimeout(function(){ moNhapXuat(c, 1); }, 60); break;
       case 'xuatKho': dongSheet(); setTimeout(function(){ moNhapXuat(c, -1); }, 60); break;
       case 'xoaMh': if(confirm('Xoá mặt hàng này và lịch sử nhập xuất của nó?')){ A.kho.mh = A.kho.mh.filter(function(x){ return x.id !== c; }); A.kho.pk = A.kho.pk.filter(function(x){ return x.mh !== c; }); luuKho(); dongSheet(); ve(); } break;
+      case 'caiApp': caiApp(); break;   /* [TGP11] */
+      case 'caiAn': try{ localStorage.setItem(CAI_AN, String(Date.now())); }catch(e){} ve(); toast('Đã ẩn. Muốn cài lúc nào: Thêm → Cài app.'); break;
       case 'mayTinh': if(typeof Wn.mtbMo === 'function') Wn.mtbMo(); else toast('Máy tính chưa sẵn sàng, mở lại app nhé'); break;
       case 'chiChung': if(A.tab !== 'kho'){ chuyenTab('kho'); } moChiChung(c); break;
       case 'xoaCc': if(confirm('Xoá khoản chi chung này?')){ A.kho.cc = (A.kho.cc || []).filter(function(x){ return x && x.id !== c; }); luuKho(); dongSheet(); ve(); } break;
@@ -3953,7 +4022,7 @@ Wn.TGP.moNhapThuocMT = moNhapThuocMT; Wn.TGP.quyDoiMh = quyDoiMh; Wn.TGP.maCuaMh
 Wn.TGP.moDoCam = moDoCam; Wn.TGP.camHomNay = camHomNay; Wn.TGP.camTuDongBu = camTuDongBu; Wn.TGP.luuMauCam = luuMauCam; Wn.TGP.moBatCamTD = moBatCamTD;   /* [TGP6] */
 Wn.TGP.coChiChung = coChiChung; Wn.TGP.gvKho = gvKho; Wn.TGP.chungTrai = chungTrai; Wn.TGP.moChiChung = moChiChung;
 Wn.TGP.nhanPhieu = nhanPhieu; Wn.TGP.luuVe = luuVe; Wn.TGP.dsPhieu = dsPhieu;
-/* [VAOTRAI] Trại là app chính: mở Gà Nòi QT, Gà Nòi QTC hay Cân Gà Pro là vào thẳng Trại (app kia tự chuyển, xem dấu tgp_vao_v1).
+/* [VAOTRAI] Trại là app chính: mở Gà Nòi QT hay Gà Nòi QTC là vào thẳng Trại (app kia tự chuyển, xem dấu tgp_vao_v1). [TGP11] Cân Gà Pro bán riêng cho thương lái: không chuyển vào Trại.
    Bấm lối mở riêng app gà ở đây ⇒ đánh dấu phiên tgp_goc để app đó ở lại, không quay về Trại. Trại mở lại ⇒ xoá dấu. */
 try{ sessionStorage.removeItem('tgp_goc'); }catch(e){}
 document.addEventListener('click', function(e){
@@ -4037,12 +4106,17 @@ var BAI = [
 
   { id:'maytinh', ten:'Máy tính trong ô số (giống Sổ Nợ)', tu:'may tinh bo tui bam may tinh cong tru nhan chia tinh nham phep tinh ban phim so o so tinh tien nhieu bao nhan gia chia', nd:
     'Mọi ô gõ số của app đều có sẵn máy tính, giống y Sổ Nợ: chạm vào ô (tiền, giá, số con, kg, bao, lít, g / ml thuốc…) là máy tính hiện ra thay bàn phím. Bấm tới đâu số vào ô tới đó, VD ô Thành tiền: 3 × 450 000 + 85 000 =.\n• Chạm ô lần nữa (hoặc ⌨️ Bàn phím) ⇒ bàn phím số của điện thoại; chạm nữa ⇒ máy tính lại.\n• Ô tiền ghi số tròn đồng; ô số con, số ngày ghi số tròn; ô kg, bao, lít, g, ml giữ tối đa 3 số lẻ. Kết quả âm thì ô để trống.\n• "Ô tiếp ›" sang ô số kế trong cùng bảng; 📜 băng giấy xem lại các phép đã tính; 📋 chép; 🔊 đọc số thành chữ.\n• Máy tính không gắn ô: Thêm → 🧮 Máy tính.\n• Ô mã PIN không có máy tính.', chi:'maytinh' },
+  { id:'caiapp', ten:'Cài app lên màn hình chính', tu:'cai app man hinh chinh icon bieu tuong cai ung dung them vao man hinh tao icon mo nhanh khong co mang offline chia se safari chrome', nd:
+    'Đầu thẻ 🏠 Hôm nay có ô 📲 “Cài app lên màn hình chính · mở nhanh, dùng được khi không có mạng” (giống thanh cài của Gà Nòi). Chrome đã sẵn sàng cài thì nút ghi “Cài đặt”: bấm là hiện hộp cài, bấm Cài đặt lần nữa là xong. Nút ghi “Cách cài” thì app chỉ từng bước theo máy:\n• Android: mở bằng Chrome → ⋮ → Cài đặt ứng dụng (hoặc Thêm vào Màn hình chính) → Cài đặt.\n• iPhone / iPad: phải dùng Safari → nút Chia sẻ ⬆︎ → Thêm vào MH chính → Thêm.\n• Đang mở trong Zalo / Facebook: bấm ⋮ hoặc ··· chọn mở bằng Chrome / Safari trước.\nXong có icon Trại Gà Pro ngoài màn hình, mở toàn màn hình, mất mạng vẫn mở được. Máy đã cài app Gà Nòi thì bấm icon Gà Nòi cũng vào thẳng Trại.\nBấm ✕ ⇒ ẩn ô 14 ngày; lúc nào muốn cài: Thêm → 📲 Cài app. Đã cài (đang mở bằng icon) thì ô này tự ẩn.', chi:'caiapp' },
+  /* [NOSOT] nợ khách trong sổ app cân (thẻ Cân giữa → Sổ) */
+  { id:'nokhach', ten:'Khách nợ (sổ cân)', tu:'', nd:
+    'Tiền khách nợ khi bán gà nằm trong app cân: bấm ⚖️ Cân (nút giữa) → thẻ Sổ → ô “Khách đang nợ”.\n• App cộng mọi phiếu còn nợ của từng khách. Phiếu sau đã cộng nợ cũ vào ô Nợ cũ thì phần đó không tính lại lần nữa.\n• Phiếu cũ còn nợ mà phiếu sau chưa cộng vào ô Nợ cũ thì VẪN tính vào tổng, và app ghi tên khách + số tiền ngay dưới tổng để anh biết khách nào đang bị sót.\n• Lần cân tới gõ tên khách ở thẻ Tính tiền, app nhắc tổng nợ các phiếu trước, chạm là cộng vào Nợ cũ.\n• Khách đã trả nợ phiếu cũ rồi: mở phiếu đó trong Sổ → Mở lại để sửa → ghi Khách trả.' },
   { id:'dongbo', ten:'Nhiều máy, đồng bộ', tu:'dong bo nhieu may tai khoan mang offline lech khop giong nhau may khac', nd:
     'Đăng nhập cùng tài khoản trên nhiều máy: mọi máy khớp nhau từng con số — mọi lứa (cả lứa đã xong), nhật ký, cân mẫu, chi phí, phiếu bán, kho cám thuốc, cài đặt trại, danh sách đàn. Máy khác sửa là máy này thấy ngay khi có mạng.\n2 máy ghi cùng lúc không mất dữ liệu: app tự gộp. Mất mạng vẫn dùng bình thường, có mạng tự gửi lên.\nRiêng từng máy (không đồng bộ, đúng ý): chế độ thợ của máy đó, thẻ đang mở, lịch sử hỏi Trợ lý.\nThấy số lạ: nhắn Hỗ trợ — bên quản trị xem được sổ trại của bạn để kiểm và sửa giúp.' },
   { id:'goi', ten:'Mua gói, gia hạn: đi kèm Gà Nòi / Cân Gà Pro', tu:'mua goi gia han het han dung thu tra tien bao nhieu gia ban chung di kem bo 3 ga noi can ga pro khoa mo app', nd:
     'Trại Gà Pro đi kèm Gà Nòi và Cân Gà Pro, cùng 1 tài khoản (cùng email):\n• Còn hạn Gà Nòi hoặc Cân Gà Pro ⇒ Trại tự mở theo hạn xa nhất, không trả thêm. Thẻ tài khoản ở Thêm → ⚙️ Cài đặt ghi "đi kèm Gà Nòi" hoặc "đi kèm Cân Gà Pro".\n• Hết hạn ⇒ gia hạn Gà Nòi hoặc Cân Gà Pro bằng đúng email này; duyệt xong Trại tự mở sau vài giây (hoặc bấm 🔄 Kiểm tra lại).\n• Chưa dùng app gà nào ⇒ Trại cho dùng thử như thường.\n• Hết hạn chỉ khoá màn hình, dữ liệu trại vẫn còn nguyên.\nCân gà và Gà Nòi mở ngay trong Trại (xem bài "Trại là app chính"). Mở riêng từng app: Thêm → 🔗 Một tài khoản, đủ 3 app.', chi:'bo3' },
-  { id:'appchinh', ten:'Trại là app chính: Cân gà, Gà Nòi ở đâu', tu:'app chinh can ga pro ga noi o dau mo can tinh lieu thuoc thanh duoi nut vang the tien them cong cu cai dat tro ly vao thang trai mo app vao trai mo rieng qtc qt hay qtc lich qtc dung app nao', nd:
-    'Mở Gà Nòi QT, Gà Nòi QTC hay Cân Gà Pro là vào thẳng Trại (từ lần thứ hai, sau khi máy đã mở Trại một lần). Muốn dùng app cũ như trước: Thêm → bấm “Mở riêng” — app đó ở lại cho tới khi tắt hẳn app. Trại hết hạn hoặc bị khoá thì các app đó mở như cũ.\n• Trại theo ĐÚNG app Gà Nòi anh mở: vào từ Gà Nòi QTC ⇒ lịch thuốc, tên thuốc, liều, nút Thuốc tính liều đều là của QTC; vào từ Gà Nòi QT ⇒ của QT. Vào từ Cân Gà Pro ⇒ app Gà Nòi tài khoản có; có cả 2 thì theo app Gà Nòi máy này vừa mở Trại. Tên app ghi ở ô Thêm → Thuốc, tính liều.\nThanh dưới cùng: 🏠 Hôm nay · 🐔 Đàn · ⚖️ Cân (nút vàng ở giữa) · 📦 Kho · ▦ Thêm.\n• ⚖️ Cân: mở cân gà ngay trong Trại. Tài khoản có Cân Gà Pro ⇒ mở Cân Gà Pro; chỉ có Gà Nòi ⇒ mở cân có sẵn trong Gà Nòi. Có cả hai ⇒ chọn ở đầu màn cân, máy nhớ lựa chọn.\n• Gà Nòi (lịch thuốc, tính liều): Thêm → Thuốc, tính liều.\n• Đây là ĐÚNG app Cân Gà Pro / Gà Nòi chạy bên trong, cùng tài khoản: sổ cân, phiếu, khách, lịch thuốc vẫn là của chính app đó, không đổi con số nào. Bán xong, Trại tự trừ số con như cũ.\n• Bấm lần đầu mới tải (vài giây), sau đó chuyển qua lại tức thì. Nút ↻ tải lại, “Mở riêng ↗” mở app đó riêng.\n• Thẻ xanh đầu trang Hôm nay (chỉ chủ thấy): tiền cả trại tới hôm nay, nếu bán hết đàn đang nuôi, số con đang nuôi. Cùng 1 phép tính với 💰 Lời lỗ cả trại ở Đàn.\n• Trợ lý, Cài đặt, Lời lỗ cả trại, Chi chung, Lịch riêng, Gửi báo cáo, Người làm: ở mục Thêm.\n• Máy thợ: không có nút Cân, không mở Gà Nòi.', chi:'appchinh' },
+  { id:'appchinh', ten:'Trại là app chính: Cân gà, Gà Nòi ở đâu', tu:'app chinh can ga pro rieng thuong lai ga noi o dau mo can tinh lieu thuoc thanh duoi nut vang the tien them cong cu cai dat tro ly vao thang trai mo app vao trai mo rieng qtc qt hay qtc lich qtc dung app nao', nd:
+    'Mở Gà Nòi QT hay Gà Nòi QTC là vào thẳng Trại (từ lần thứ hai, sau khi máy đã mở Trại một lần). Muốn dùng app cũ như trước: Thêm → bấm “Mở riêng” — app đó ở lại cho tới khi tắt hẳn app. Trại hết hạn hoặc bị khoá thì các app đó mở như cũ.\n• Cân Gà Pro (app cân bán cho thương lái) là app riêng: mở Cân Gà Pro là vào thẳng app cân, không vào Trại, trong Cân Gà Pro không có Trại.\n• Trại theo ĐÚNG app Gà Nòi anh mở: vào từ Gà Nòi QTC ⇒ lịch thuốc, tên thuốc, liều, nút Thuốc tính liều đều là của QTC; vào từ Gà Nòi QT ⇒ của QT. Tên app ghi ở ô Thêm → Thuốc, tính liều.\nThanh dưới cùng: 🏠 Hôm nay · 🐔 Đàn · ⚖️ Cân (nút vàng ở giữa) · 📦 Kho · ▦ Thêm.\n• ⚖️ Cân: mở cân gà ngay trong Trại. Tài khoản có Cân Gà Pro ⇒ mở Cân Gà Pro; chỉ có Gà Nòi ⇒ mở cân có sẵn trong Gà Nòi. Có cả hai ⇒ chọn ở đầu màn cân, máy nhớ lựa chọn.\n• Gà Nòi (lịch thuốc, tính liều): Thêm → Thuốc, tính liều.\n• Đây là ĐÚNG app Cân Gà Pro / Gà Nòi chạy bên trong, cùng tài khoản: sổ cân, phiếu, khách, lịch thuốc vẫn là của chính app đó, không đổi con số nào. Bán xong, Trại tự trừ số con như cũ.\n• Bấm lần đầu mới tải (vài giây), sau đó chuyển qua lại tức thì. Nút ↻ tải lại, “Mở riêng ↗” mở app đó riêng.\n• Thẻ xanh đầu trang Hôm nay (chỉ chủ thấy): tiền cả trại tới hôm nay, nếu bán hết đàn đang nuôi, số con đang nuôi. Cùng 1 phép tính với 💰 Lời lỗ cả trại ở Đàn.\n• Trợ lý, Cài đặt, 📲 Cài app (lên màn hình chính), Lời lỗ cả trại, Chi chung, Lịch riêng, Gửi báo cáo, Người làm: ở mục Thêm.\n• Máy thợ: không có nút Cân, không mở Gà Nòi.', chi:'appchinh' },
   { id:'lamgiup', ten:'Trợ lý làm giúp bằng giọng nói', tu:'lam giup giong noi noi mic', nd:
     'Thẻ 🤖 Trợ lý → Làm giúp. Bấm 🎤 nói "chuồng 1 chết 3 con, uống 60 lít nước" ⇒ app mở sẵn phiếu nhật ký đã điền, xem lại rồi bấm Lưu. Nói "chuồng 1 nhập 30 bao cám" (hoặc số kg cám) ⇒ mở 🌾 Nhập cám đã điền sẵn, vì cám ghi theo đợt chứ không ghi nhật ký. Nói "cân 10 con được 12 ký rưỡi" ⇒ mở phiếu cân mẫu.' }
 ];
@@ -4058,6 +4132,7 @@ var CHI = {
   appchinh:[{ tab:'nay', sel:'#tg-nav [data-tab="can"]', chu:'Nút vàng ở giữa: mở cân gà ngay trong Trại.' }, { tab:'them', sel:'.tg-luoi [data-tab="gn"]', chu:'Gà Nòi (lịch thuốc, tính liều) ở mục Thêm.' }, { tab:'them', sel:'.tg-luoi [data-tab="ai"]', chu:'Trợ lý và Cài đặt cũng ở mục Thêm.' }],
   kho:[{ tab:'kho', sel:'[data-a="themMh"]', chu:'Bấm ➕ Mặt hàng để thêm cám, thuốc, vaccine.' }],
   dungthuoc:[{ tab:'nay', sel:'[data-a="dungThuoc"]', chu:'Bấm 💊 Dùng thuốc để ghi thuốc ngoài lịch hoặc sửa số thật đã pha.' }],
+  caiapp:[{ tab:'nay', sel:'.tg-cai [data-a="caiApp"]', chu:'Bấm nút này: Cài đặt (hoặc Cách cài) để đưa Trại Gà Pro ra màn hình chính.' }, { tab:'them', sel:'.tg-luoi [data-a="caiApp"]', chu:'Đã ẩn ô ở Hôm nay thì cài ở đây: Thêm → 📲 Cài app.' }],
   maytinh:[{ tab:'them', sel:'.tg-luoi [data-a="mayTinh"]', chu:'Bấm 🧮 Máy tính để tính nhanh. Còn ở mọi ô số (tiền, kg, số con…), chạm vào ô là máy tính hiện ra.' }],
   docam:[{ tab:'nay', sel:'[data-a="doCam"]', chu:'Mỗi lần nhập một đợt cám cho đàn (vd vài chục bao), bấm 🌾 Nhập cám ghi số bao. Hết thì nhập đợt tiếp. Không ghi cám mỗi ngày.' }]
 };
@@ -4103,6 +4178,17 @@ function traLoi(cau){
     var b8 = BAI.filter(function(x){ return x.id === 'kho'; })[0];
     if(b8) return '📘 ' + b8.ten + '\n' + b8.nd;
   }
+  /* [TGP11] cài app lên màn hình chính ⇒ bài 'caiapp' */
+  if(coTu(k, ['man hinh chinh', 'cai app', 'cai ung dung', 'tao icon', 'bieu tuong', 'icon ngoai', 'them vao man hinh', 'cai len dien thoai', 'cai len may'])){
+    var bc = BAI.filter(function(x){ return x.id === 'caiapp'; })[0];
+    if(bc) return '📘 ' + bc.ten + '\n' + bc.nd;
+  }
+  /* [NOSOT] khách nợ tiền cân ⇒ bài 'nokhach' (so khớp nguyên cụm, tránh lẫn "nở", "nói") */
+  var kn = ' ' + k.replace(/[^a-z0-9]+/g, ' ') + ' ';
+  if(coTu(kn, [' khach no ', ' no khach ', ' cong no ', ' no cu ', ' tien no ', ' khach dang no ', ' khach con no ', ' no cua khach ', ' khach thieu '])){
+    var bk = BAI.filter(function(x){ return x.id === 'nokhach'; })[0];
+    if(bk) return '📘 ' + bk.ten + '\n' + bk.nd;
+  }
   /* [TGP9] máy tính gắn vào ô số (không phải "dùng trên máy tính / máy tính bảng") */
   if(coTu(k, ['may tinh', 'cong tru nhan chia', 'tinh nham', 'phep tinh', 'ban phim so']) && !coTu(k, ['tren may tinh', 'may tinh bang', 'may tinh ban', 'laptop', 'dung may tinh', 'mo tren', 'dang nhap'])){
     var bm = BAI.filter(function(x){ return x.id === 'maytinh'; })[0];
@@ -4139,7 +4225,7 @@ function traLoi(cau){
     if(bai) return '📘 ' + bai.ten + '\n' + bai.nd + (CHI[bai.chi] ? '\n\n👉 Bấm "Chỉ tận tay" ở mục Hướng dẫn để app tô sáng từng nút.' : '');
   }
   /* [VAOTRAI] hỏi sao mở app gà lại vào Trại, mở riêng, Trại theo Gà Nòi QT hay QTC ⇒ bài 'appchinh' (trước nhánh tiền: "lại" ≠ "lãi") */
-  if(coTu(k, ['vao thang trai', 'mo app vao trai', 'lai vao trai', 'mo rieng', 'qt hay qtc', 'qtc hay qt', 'theo qtc', 'lich qtc', 'dung app nao', 'app nao'])){
+  if(coTu(k, ['vao thang trai', 'mo app vao trai', 'lai vao trai', 'mo rieng', 'qt hay qtc', 'qtc hay qt', 'theo qtc', 'lich qtc', 'dung app nao', 'app nao', 'mo can ga pro', 'can ga pro co trai', 'can ga pro vao trai', 'can ga pro rieng', 'thuong lai'])){   /* [TGP11] Cân Gà Pro bán riêng */
     var bv = BAI.filter(function(x){ return x.id === 'appchinh'; })[0];
     if(bv) return '📘 ' + bv.ten + '\n' + bv.nd;
   }
@@ -5249,7 +5335,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-18-TGP10";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-18-TGP11";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -6130,7 +6216,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-const APP_ID = "trai", APP_VERSION = "2026-12-18-TGP10";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+const APP_ID = "trai", APP_VERSION = "2026-12-18-TGP11";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -6210,7 +6296,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, doc, setDoc, writeBatch, onSnapshot, serverTimestamp, increment, Bytes } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 (function(){
 "use strict";
-const GT = { app:"trai", fbTen:"[DEFAULT]", buildMac:"2026-12-18-TGP10", ver:"GTT3" };
+const GT = { app:"trai", fbTen:"[DEFAULT]", buildMac:"2026-12-18-TGP11", ver:"GTT3" };
 if (window.__GTT__) return;
 const API = window.__GTT__ = { ver: GT.ver, app: GT.app };
 const PROJ = "so-no-cc57a";
@@ -6776,7 +6862,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 (function(){
 "use strict";
-const KX = { app:"trai", fbTen:"[DEFAULT]", ten:"Trại Gà Pro", buildMac:"2026-12-18-TGP10", ver:"KX1" };
+const KX = { app:"trai", fbTen:"[DEFAULT]", ten:"Trại Gà Pro", buildMac:"2026-12-18-TGP11", ver:"KX1" };
 if (window.__KX1__) return;
 const API = window.__KX1__ = { ver: KX.ver, app: KX.app };
 const PROJ = "so-no-cc57a", CHU = "cuahangminhtri1@gmail.com", HOT = "0977823979", K_CN = "kx1_cn_" + KX.app;
