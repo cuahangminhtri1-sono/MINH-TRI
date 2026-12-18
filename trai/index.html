@@ -240,9 +240,11 @@
   try{
     var p=location.pathname, dir=p.slice(0,p.lastIndexOf('/')+1), f=p.slice(dir.length);
     var start=location.origin+((f===''||f==='index.html')?dir:p);
+    /* [PHAMVI] phạm vi app = cả kho (/GA-NOI/ hay /MINH-TRI/), không chỉ /trai/: Chrome cài thành app thật (có trong Cài đặt → Ứng dụng), Gà Nòi + nhắc lịch (/nhaclich/) nằm trong app này nên thông báo hiện dưới tên Trại */
+    var sc=dir.slice(-6)==='/trai/'?dir.slice(0,-5):dir;
     var m={name:'Trại Gà QTC — quản lý trang trại gà',short_name:'Trại Gà QTC',
       description:'Quản lý trại gà: việc hôm nay, lịch thuốc vaccine, cám, kho, số con, cân mẫu, lời lỗ — nối liền Cân Gà Pro và Gà Nòi.',
-      id:start,start_url:start,scope:location.origin+dir,display:'standalone',
+      id:start,start_url:start,scope:location.origin+sc,display:'standalone',
       background_color:'#1E5B43',theme_color:'#1E5B43',lang:'vi',
       icons:[{src:I192,sizes:'192x192',type:'image/png',purpose:'any'},
              {src:I512,sizes:'512x512',type:'image/png',purpose:'any'},
@@ -4406,6 +4408,8 @@ var BAI = [
   /* [QTC-TACH] Gà Nòi QT và Gà Nòi QTC lưu dữ liệu riêng */
   { id:'xoalua', ten:'Xoá lứa cũ trong Lứa đã nuôi', tu:'xoa lua cu bo lua don lua da nuoi an lua', nd:
     'Đàn → 📚 Lứa đã nuôi → bấm vào lứa cần xoá → cuối trang bấm 🗑 Xoá lứa → app hỏi lại, bấm OK là xoá.\n• Chỉ xoá được lứa đã 🏁 kết thúc hoặc lứa có đàn đã xoá bên Gà Nòi. Đàn đang nuôi thì kết thúc lứa trước rồi mới xoá.\n• Xoá rồi lứa mất khỏi Lứa đã nuôi, So sánh các lứa, tiền cả trại và Sổ trại trong Quản Trị, trên mọi máy cùng tài khoản. App không có nút lấy lại, nên xem kỹ tên và ngày vào trước khi bấm.\n• Kho cám thuốc và phiếu cân không đổi: cám, thuốc đã xuất cho lứa đó vẫn tính trong kho.\n• Nếu có chi chung trại (điện, lương…) đã chia cho lứa đó, app báo số tiền trước khi xoá; số đó chia lại cho các lứa nuôi cùng thời gian.\n• Gà Nòi QT và Gà Nòi QTC lưu riêng: xoá lứa trong Trại của app này không mất lứa của app kia.\n• Máy thợ không có nút xoá lứa.' },
+  { id:'thongbao', ten:'App không có trong Cài đặt → Ứng dụng · bật thông báo', tu:'thong bao loi tat chuong khong thay app', nd:
+    'Mỗi kho chỉ cần cài 1 app Trại. App này gồm cả Gà Nòi và phần nhắc lịch, nên thông báo nhắc lịch hiện dưới tên Trại.\n• Cài: mở Chrome, vào địa chỉ kho (cuahangminhtri1-sono.github.io/MINH-TRI/ cho QTC, …/GA-NOI/ cho QT) → ⋮ → Cài đặt ứng dụng. Chrome hỏi “Cài đặt” hay “Tạo lối tắt” thì chọn Cài đặt. Xong app có trong Cài đặt → Ứng dụng (tên Trại Gà Pro, bên QTC là Trại Gà QTC).\n• Biểu tượng chỉ là lối tắt (tìm trong Cài đặt → Ứng dụng không thấy): nhấn giữ biểu tượng → Xoá, rồi cài lại như trên. Dữ liệu đã đồng bộ theo tài khoản nên không mất.\n• Chrome chỉ cho Tạo lối tắt, hoặc ghi “Mở trong ứng dụng”: máy còn app Gà Nòi cũ cùng kho. Gỡ app Gà Nòi đó trước rồi cài lại Trại.\n• Bật thông báo: trong app → Thêm → 🔗 Một tài khoản, đủ 3 app → 🐓 Mở riêng Gà Nòi → khung 🔔 NGÀY MAI LÀM GÌ → 🔔 BẬT THÔNG BÁO → Cho phép. Sau đó đặt chuông ở Cài đặt → Thông báo → Trại Gà QTC (hoặc Trại Gà Pro).' },
   { id:'iconqtc', ten:'Phân biệt biểu tượng Trại của QT và QTC', tu:'logo bieu tuong icon qt qtc phan biet giong nhau', nd:
     'Hai Trại có biểu tượng và tên khác nhau ở màn hình chính:\n• Trại mở từ Gà Nòi QT: nền xanh lá, chữ TRẠI GÀ, tên "Trại Gà Pro".\n• Trại mở từ Gà Nòi QTC: nền xanh dương, chữ QTC, tên "Trại Gà QTC".\n• Đã cài từ trước thì Chrome tự đổi biểu tượng và tên sau khi bạn mở Trại QTC lúc có mạng. Máy hiện hộp hỏi cập nhật thì bấm Cập nhật. Có máy phải chờ đến 1 ngày.\n• Chờ mà vẫn chưa đổi: mở Trại lúc có mạng cho đồng bộ xong, rồi nhấn giữ biểu tượng → Gỡ cài đặt, sau đó vào Gà Nòi QTC → Trại → Thêm → 📲 Cài app. Dữ liệu đã đồng bộ theo tài khoản nên cài lại vẫn đủ.\n• Dữ liệu 2 bên lưu riêng: Trại QTC chỉ có dữ liệu của QTC.' },
   { id:'tachqtc', ten:'Gà Nòi QT và Gà Nòi QTC lưu dữ liệu riêng', tu:'', nd:
@@ -4474,6 +4478,12 @@ function traLoi(cau){
   if(coTu(k, ['kho am', 'am kho', 'so am', 'duoc am', 'nhap kho truoc', 'nhap truoc', 'nhap kho sau', 'chua nhap kho'])){
     var b8 = BAI.filter(function(x){ return x.id === 'kho'; })[0];
     if(b8) return '📘 ' + b8.ten + '\n' + b8.nd;
+  }
+  /* [PHAMVI] app không có trong Cài đặt → Ứng dụng / không thấy trong danh sách thông báo / lối tắt ⇒ bài 'thongbao' (trước bài cài app) */
+  var kt = ' ' + k.replace(/[^a-z0-9]+/g, ' ') + ' ';
+  if(coTu(kt, [' loi tat ', ' danh sach ung dung ', ' khong co trong ung dung ', ' khong thay trong ung dung ', ' khong thay app ', ' mat app ', ' app bien mat ']) || (coTu(kt, [' thong bao ', ' chuong ']) && coTu(kt, [' khong thay ', ' khong co ', ' bat ', ' cai dat ', ' danh sach ']))){
+    var bt = BAI.filter(function(x){ return x.id === 'thongbao'; })[0];
+    if(bt) return '📘 ' + bt.ten + '\n' + bt.nd;
   }
   /* [ICON-QTC] (trước bài cài app + bài QT/QTC lưu riêng) hỏi phân biệt biểu tượng / logo của Trại QT và QTC ⇒ bài 'iconqtc' */
   var ki = ' ' + k.replace(/[^a-z0-9]+/g, ' ') + ' ';
