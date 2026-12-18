@@ -3919,7 +3919,7 @@ function moNhapXuat(id, dau){
 function kem(){ var k = Wn.TGP_KEM; if(!k || typeof k !== 'object') k = LS('tgp_kem_v1', null); return k && typeof k === 'object' ? k : {}; }
 function veThem(){
   var tho = laTho(), k = kem(), o = [];
-  if(!tho) o.push(['can', 'tab', 'Cân gà', 'Cân Gà Pro', 'vang'], ['gn', 'tab', 'Thuốc, tính liều', gnNguon() === 'qtc' ? 'Gà Nòi QTC' : 'Gà Nòi QT', '']);
+  if(!tho) o.push(['can', 'tab', 'Cân gà', nhaTrai() === 'MINH-TRI' ? 'trong Gà Nòi QTC' : 'Cân Gà Pro', 'vang'], ['gn', 'tab', 'Thuốc, tính liều', gnNguon() === 'qtc' ? 'Gà Nòi QTC' : 'Gà Nòi QT', '']);
   o.push(['ai', 'tab', 'Trợ lý', 'hỏi, làm giúp', ''], ['mt', 'mayTinh', 'Máy tính', 'cộng trừ nhân chia', '']);   /* [TGP9] 🧮 máy tính không gắn ô (ô số thì chạm vào ô là có) */
   if(!tho) o.push(['tien', 'xemTien', 'Lời lỗ cả trại', 'mọi lứa', ''], ['chung', 'chiChung', 'Chi chung trại', 'điện, công', ''], ['lich', 'lichRieng', 'Lịch riêng', 'thuốc, vaccine', ''],
     ['bao', 'baoCao', 'Gửi báo cáo', 'cả trại', ''], ['tho', 'tab:cai', 'Người làm', 'chế độ thợ', '']);
@@ -3991,7 +3991,7 @@ function caiApp(){
   }catch(e){ moCachCai(); }
 }
 D.addEventListener('cgp-cai', function(){ if(A && (A.tab === 'nay' || A.tab === 'them') && $('#tg-main') && !$('#tg-sheet').classList.contains('mo')){ try{ ve(); }catch(e){} } });
-Wn.addEventListener('appinstalled', function(){ toast('Đã cài Trại Gà Pro lên màn hình chính ✅'); try{ if(A && (A.tab === 'nay' || A.tab === 'them')) ve(); }catch(e){} });
+Wn.addEventListener('appinstalled', function(){ toast('Đã cài ' + (nhaTrai() === 'MINH-TRI' ? 'Trại Gà QTC' : 'Trại Gà Pro') + ' lên màn hình chính ✅');   /* [CANQTC] đúng tên app QTC */ try{ if(A && (A.tab === 'nay' || A.tab === 'them')) ve(); }catch(e){} });
 /* khung app: 'cgp' = Cân Gà Pro bán riêng · 'gn' = Gà Nòi (QT hoặc QTC theo tài khoản; cân nằm sẵn trong Gà Nòi) */
 var URL_APP = { cgp:'../../can-ga-pro/', ganoi:'../../GA-NOI/', qtc:'../../MINH-TRI/' };   /* [VAOTRAI] tính từ gốc trang ⇒ đúng cả khi Trại nằm trong GA-NOI, MINH-TRI hay can-ga-pro */
 var KH = { el:null, fr:{}, quan:null };
@@ -4013,6 +4013,9 @@ function coGn(){ var k = kem(); return !!(k.ganoi || k.qtc); }
 /* Cân mở app nào: tài khoản có Cân Gà Pro (hoặc chưa có app gà nào) ⇒ Cân Gà Pro; chỉ có Gà Nòi ⇒ cân trong Gà Nòi.
    Có cả hai ⇒ chọn được, nhớ theo máy. Mỗi app vẫn ghi sổ của CHÍNH nó như trước giờ. */
 function canNguon(){
+  /* [CANQTC] Trại của Gà Nòi QTC (/MINH-TRI/trai/): Cân luôn mở cân trong Gà Nòi QTC — sổ cân riêng của QTC.
+     Cân Gà Pro bán riêng nay dùng chung sổ với QT (đã tách QTC) nên không mở ở đây nữa. */
+  if(nhaTrai() === 'MINH-TRI') return 'gn';
   var k = kem(), chon = ''; try{ chon = localStorage.getItem('tgp_can_nguon') || ''; }catch(e){}
   if(chon === 'cgp' && (k.canga || !coGn())) return 'cgp';
   if(chon === 'gn' && coGn()) return 'gn';
@@ -4055,7 +4058,7 @@ function khungHien(){
     D.body.appendChild(KH.el);
   }
   var key = khungKey(), gnTen = gnNguon() === 'qtc' ? 'Gà Nòi QTC' : 'Gà Nòi QT', ten = A.tab === 'gn' ? gnTen : key === 'cgp' ? 'Cân Gà Pro' : 'Cân gà · trong ' + gnTen, k = kem();
-  var hai = A.tab === 'can' && coGn() && k.canga;
+  var hai = A.tab === 'can' && coGn() && k.canga && nhaTrai() !== 'MINH-TRI';   /* [CANQTC] */
   KH.el.querySelector('.kh-hd').innerHTML = '<b>' + (A.tab === 'gn' ? '🐓 ' : '⚖️ ') + ten + '</b>'
     + (hai ? '<div class="tabs2" style="margin:0"><button type="button" data-a="canNguon" data-c="cgp" class="' + (key === 'cgp' ? 'chon' : '') + '">Cân Gà Pro</button><button type="button" data-a="canNguon" data-c="gn" class="' + (key === 'gn' ? 'chon' : '') + '">Trong Gà Nòi</button></div>' : '')
     + '<button type="button" class="btn" data-a="khungLai" title="Tải lại">↻</button><a class="btn" href="' + khungUrl(key) + '" target="_top">Mở riêng ↗</a>';
@@ -4413,11 +4416,11 @@ var BAI = [
   { id:'iconqtc', ten:'Phân biệt biểu tượng Trại của QT và QTC', tu:'logo bieu tuong icon qt qtc phan biet giong nhau', nd:
     'Hai Trại có biểu tượng và tên khác nhau ở màn hình chính:\n• Trại mở từ Gà Nòi QT: nền xanh lá, chữ TRẠI GÀ, tên "Trại Gà Pro".\n• Trại mở từ Gà Nòi QTC: nền xanh dương, chữ QTC, tên "Trại Gà QTC".\n• Đã cài từ trước thì Chrome tự đổi biểu tượng và tên sau khi bạn mở Trại QTC lúc có mạng. Máy hiện hộp hỏi cập nhật thì bấm Cập nhật. Có máy phải chờ đến 1 ngày.\n• Chờ mà vẫn chưa đổi: mở Trại lúc có mạng cho đồng bộ xong, rồi nhấn giữ biểu tượng → Gỡ cài đặt, sau đó vào Gà Nòi QTC → Trại → Thêm → 📲 Cài app. Dữ liệu đã đồng bộ theo tài khoản nên cài lại vẫn đủ.\n• Dữ liệu 2 bên lưu riêng: Trại QTC chỉ có dữ liệu của QTC.' },
   { id:'tachqtc', ten:'Gà Nòi QT và Gà Nòi QTC lưu dữ liệu riêng', tu:'', nd:
-    'Gà Nòi QT và Gà Nòi QTC giờ lưu dữ liệu RIÊNG, kể cả khi đăng nhập cùng một tài khoản: đàn gà, phiếu cân, sổ cân, cài đặt Cân Gà, và Trại (lứa, nhật ký, kho, chi phí) mở từ app nào thì là của app đó.\n• Lần đầu mở Gà Nòi QTC sau khi cập nhật (cần mạng): app chép y nguyên dữ liệu đang có sang kho riêng của QTC rồi mới đồng bộ. Không xoá gì: Gà Nòi QT vẫn giữ nguyên dữ liệu như trước.\n• Từ đó sửa ở QTC không đổi QT, sửa ở QT không đổi QTC. Nhiều máy cùng tài khoản, cùng app vẫn khớp nhau từng con số như cũ.\n• App Cân Gà Pro riêng (bán cho thương lái) vẫn dùng chung với Gà Nòi QT như trước, không dùng chung với QTC.\n• Máy nào đang mở QTC từ trước khi cập nhật: tắt hẳn app rồi mở lại để máy đó ghi đúng kho riêng.' },
+    'Gà Nòi QT và Gà Nòi QTC giờ lưu dữ liệu RIÊNG, kể cả khi đăng nhập cùng một tài khoản: đàn gà, phiếu cân, sổ cân, cài đặt Cân Gà, và Trại (lứa, nhật ký, kho, chi phí) mở từ app nào thì là của app đó.\n• Lần đầu mở Gà Nòi QTC sau khi cập nhật (cần mạng): app chép y nguyên dữ liệu đang có sang kho riêng của QTC rồi mới đồng bộ. Không xoá gì: Gà Nòi QT vẫn giữ nguyên dữ liệu như trước.\n• Từ đó sửa ở QTC không đổi QT, sửa ở QT không đổi QTC. Nhiều máy cùng tài khoản, cùng app vẫn khớp nhau từng con số như cũ.\n• App Cân Gà Pro riêng (bán cho thương lái) vẫn dùng chung với Gà Nòi QT như trước, không dùng chung với QTC.\n• Trại Gà QTC: nút ⚖️ Cân (giữa) luôn mở cân trong Gà Nòi QTC, đúng sổ cân riêng của QTC. Nút “Mở riêng Cân Gà Pro” mở app Cân Gà Pro, là sổ của QT: thấy trống hay khác QTC là đúng, phiếu QTC không mất. Xem sổ QTC: ⚖️ Cân → Sổ → Tất cả (hoặc Thêm → Thuốc, tính liều → ⚖️ CÂN BÁN GÀ · TÍNH TIỀN · BLUETOOTH → Sổ).\n• Máy nào đang mở QTC từ trước khi cập nhật: tắt hẳn app rồi mở lại để máy đó ghi đúng kho riêng.' },
   { id:'goi', ten:'Mua gói, gia hạn: đi kèm Gà Nòi / Cân Gà Pro', tu:'mua goi gia han het han dung thu tra tien bao nhieu gia ban chung di kem bo 3 ga noi can ga pro khoa mo app', nd:
     'Trại Gà Pro đi kèm Gà Nòi và Cân Gà Pro, cùng 1 tài khoản (cùng email):\n• Còn hạn Gà Nòi hoặc Cân Gà Pro ⇒ Trại tự mở theo hạn xa nhất, không trả thêm. Thẻ tài khoản ở Thêm → ⚙️ Cài đặt ghi "đi kèm Gà Nòi" hoặc "đi kèm Cân Gà Pro".\n• Hết hạn ⇒ gia hạn Gà Nòi hoặc Cân Gà Pro bằng đúng email này; duyệt xong Trại tự mở sau vài giây (hoặc bấm 🔄 Kiểm tra lại).\n• Chưa dùng app gà nào ⇒ Trại cho dùng thử như thường.\n• Hết hạn chỉ khoá màn hình, dữ liệu trại vẫn còn nguyên.\nCân gà và Gà Nòi mở ngay trong Trại (xem bài "Trại là app chính"). Mở riêng từng app: Thêm → 🔗 Một tài khoản, đủ 3 app.', chi:'bo3' },
   { id:'appchinh', ten:'Trại là app chính: Cân gà, Gà Nòi ở đâu', tu:'app chinh can ga pro rieng thuong lai ga noi o dau mo can tinh lieu thuoc thanh duoi nut vang the tien them cong cu cai dat tro ly vao thang trai mo app vao trai mo rieng qtc qt hay qtc lich qtc dung app nao', nd:
-    'Mở Gà Nòi QT hay Gà Nòi QTC là vào thẳng Trại (từ lần thứ hai, sau khi máy đã mở Trại một lần). Muốn dùng app cũ như trước: Thêm → bấm “Mở riêng” — app đó ở lại cho tới khi tắt hẳn app. Trại hết hạn hoặc bị khoá thì các app đó mở như cũ.\n• Cân Gà Pro (app cân bán cho thương lái) là app riêng: mở Cân Gà Pro là vào thẳng app cân, không vào Trại, trong Cân Gà Pro không có Trại.\n• Trại theo ĐÚNG app Gà Nòi anh mở: vào từ Gà Nòi QTC ⇒ lịch thuốc, tên thuốc, liều, nút Thuốc tính liều đều là của QTC; vào từ Gà Nòi QT ⇒ của QT. Tên app ghi ở ô Thêm → Thuốc, tính liều.\nThanh dưới cùng: 🏠 Hôm nay · 🐔 Đàn · ⚖️ Cân (nút vàng ở giữa) · 📦 Kho · ▦ Thêm.\n• ⚖️ Cân: mở cân gà ngay trong Trại. Tài khoản có Cân Gà Pro ⇒ mở Cân Gà Pro; chỉ có Gà Nòi ⇒ mở cân có sẵn trong Gà Nòi. Có cả hai ⇒ chọn ở đầu màn cân, máy nhớ lựa chọn.\n• Gà Nòi (lịch thuốc, tính liều): Thêm → Thuốc, tính liều.\n• Đây là ĐÚNG app Cân Gà Pro / Gà Nòi chạy bên trong, cùng tài khoản: sổ cân, phiếu, khách, lịch thuốc vẫn là của chính app đó, không đổi con số nào. Bán xong, Trại tự trừ số con như cũ.\n• Bấm lần đầu mới tải (vài giây), sau đó chuyển qua lại tức thì. Nút ↻ tải lại, “Mở riêng ↗” mở app đó riêng.\n• Thẻ xanh đầu trang Hôm nay (chỉ chủ thấy): tiền cả trại tới hôm nay, nếu bán hết đàn đang nuôi, số con đang nuôi. Cùng 1 phép tính với 💰 Lời lỗ cả trại ở Đàn.\n• Trợ lý, Cài đặt, 📲 Cài app (lên màn hình chính), Lời lỗ cả trại, Chi chung, Lịch riêng, Gửi báo cáo, Người làm: ở mục Thêm.\n• Máy thợ: không có nút Cân, không mở Gà Nòi.', chi:'appchinh' },
+    'Mở Gà Nòi QT hay Gà Nòi QTC là vào thẳng Trại (từ lần thứ hai, sau khi máy đã mở Trại một lần). Muốn dùng app cũ như trước: Thêm → bấm “Mở riêng” — app đó ở lại cho tới khi tắt hẳn app. Trại hết hạn hoặc bị khoá thì các app đó mở như cũ.\n• Cân Gà Pro (app cân bán cho thương lái) là app riêng: mở Cân Gà Pro là vào thẳng app cân, không vào Trại, trong Cân Gà Pro không có Trại.\n• Trại theo ĐÚNG app Gà Nòi anh mở: vào từ Gà Nòi QTC ⇒ lịch thuốc, tên thuốc, liều, nút Thuốc tính liều đều là của QTC; vào từ Gà Nòi QT ⇒ của QT. Tên app ghi ở ô Thêm → Thuốc, tính liều.\nThanh dưới cùng: 🏠 Hôm nay · 🐔 Đàn · ⚖️ Cân (nút vàng ở giữa) · 📦 Kho · ▦ Thêm.\n• ⚖️ Cân: mở cân gà ngay trong Trại. Trại Gà QTC ⇒ luôn mở cân trong Gà Nòi QTC (sổ cân riêng của QTC). Trại Gà Pro (QT): tài khoản có Cân Gà Pro ⇒ mở Cân Gà Pro; chỉ có Gà Nòi ⇒ mở cân có sẵn trong Gà Nòi. Có cả hai ⇒ chọn ở đầu màn cân, máy nhớ lựa chọn.\n• Gà Nòi (lịch thuốc, tính liều): Thêm → Thuốc, tính liều.\n• Đây là ĐÚNG app Cân Gà Pro / Gà Nòi chạy bên trong, cùng tài khoản: sổ cân, phiếu, khách, lịch thuốc vẫn là của chính app đó, không đổi con số nào. Bán xong, Trại tự trừ số con như cũ.\n• Bấm lần đầu mới tải (vài giây), sau đó chuyển qua lại tức thì. Nút ↻ tải lại, “Mở riêng ↗” mở app đó riêng.\n• Thẻ xanh đầu trang Hôm nay (chỉ chủ thấy): tiền cả trại tới hôm nay, nếu bán hết đàn đang nuôi, số con đang nuôi. Cùng 1 phép tính với 💰 Lời lỗ cả trại ở Đàn.\n• Trợ lý, Cài đặt, 📲 Cài app (lên màn hình chính), Lời lỗ cả trại, Chi chung, Lịch riêng, Gửi báo cáo, Người làm: ở mục Thêm.\n• Máy thợ: không có nút Cân, không mở Gà Nòi.', chi:'appchinh' },
   { id:'lamgiup', ten:'Trợ lý làm giúp bằng giọng nói', tu:'lam giup giong noi noi mic', nd:
     'Thẻ 🤖 Trợ lý → Làm giúp. Bấm 🎤 nói "chuồng 1 chết 3 con, uống 60 lít nước" ⇒ app mở sẵn phiếu nhật ký đã điền, xem lại rồi bấm Lưu. Nói "chuồng 1 nhập 30 bao cám" (hoặc số kg cám) ⇒ mở 🌾 Nhập cám đã điền sẵn, vì cám ghi theo đợt chứ không ghi nhật ký. Nói "cân 10 con được 12 ký rưỡi" ⇒ mở phiếu cân mẫu.' }
 ];
@@ -4508,8 +4511,9 @@ function traLoi(cau){
     var bg = BAI.filter(function(x){ return x.id === 'cangiong'; })[0];
     if(bg) return '📘 ' + bg.ten + '\n' + bg.nd;
   }
-  /* [QTC-TACH] hỏi QT và QTC lưu riêng / dùng chung dữ liệu ⇒ bài 'tachqtc' */
-  if(coTu(kn, [' tach rieng ', ' du lieu rieng ', ' luu rieng ', ' ghi rieng ', ' kho rieng ', ' qtc rieng ', ' qt rieng ']) ||
+  /* [QTC-TACH] hỏi QT và QTC lưu riêng / dùng chung dữ liệu ⇒ bài 'tachqtc'. [CANQTC] sổ cân trống / mất phiếu cân cũng vào đây */
+  if((coTu(kn, [' mat du lieu ', ' mat het ', ' mat phieu ', ' mat so ', ' so trong ', ' trong tron ', ' khong con phieu ', ' bien mat ', ' khong thay phieu ', ' sao mat ']) && coTu(kn, [' can ', ' phieu ', ' so can ', ' so '])) ||
+     coTu(kn, [' tach rieng ', ' du lieu rieng ', ' luu rieng ', ' ghi rieng ', ' kho rieng ', ' qtc rieng ', ' qt rieng ']) ||
      (coTu(kn, [' qt ', ' qtc ']) && coTu(kn, [' dong bo ', ' dung chung ', ' chung du lieu ', ' rieng biet ', ' chep du lieu ', ' giong nhau ', ' lech ']))){
     var bq = BAI.filter(function(x){ return x.id === 'tachqtc'; })[0];
     if(bq) return '📘 ' + bq.ten + '\n' + bq.nd;
