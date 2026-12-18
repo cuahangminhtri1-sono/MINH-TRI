@@ -4404,8 +4404,8 @@ var BAI = [
   { id:'nokhach', ten:'Khách nợ (sổ cân)', tu:'', nd:
     'Tiền khách nợ khi bán gà nằm trong app cân: bấm ⚖️ Cân (nút giữa) → thẻ Sổ → ô “Khách đang nợ”.\n• App cộng mọi phiếu còn nợ của từng khách. Phiếu sau đã cộng nợ cũ vào ô Nợ cũ thì phần đó không tính lại lần nữa.\n• Phiếu cũ còn nợ mà phiếu sau chưa cộng vào ô Nợ cũ thì VẪN tính vào tổng, và app ghi tên khách + số tiền ngay dưới tổng để anh biết khách nào đang bị sót.\n• Lần cân tới gõ tên khách ở thẻ Tính tiền, app nhắc tổng nợ các phiếu trước, chạm là cộng vào Nợ cũ.\n• Khách đã trả nợ phiếu cũ rồi: mở phiếu đó trong Sổ → Mở lại để sửa → ghi Khách trả.' },
   /* [NS2] cân gà bằng giọng nói ở bàn cân của app cân: nói liên tục, mỗi số tự cộng thành một mã */
-  { id:'cangiong', ten:'Cân gà bằng giọng nói (nói liên tục)', tu:'', nd:
-    'Bấm ⚖️ Cân (nút giữa) → thẻ Cân: bấm phím 🎤 cạnh dấu phẩy MỘT lần, rồi cứ đặt lồng lên cân và nói số kg, ví dụ “bốn tám phẩy sáu” hay “bốn tám ký sáu” (48,6). Mỗi số nói ra tự cộng thành một mã như bấm CỘNG MÃ, app đọc to số (hoặc kêu bíp) rồi nghe luôn mã sau, không cần chạm máy.\n• Nói “xoá” hoặc “sai” ⇒ bỏ mã vừa nói. Nói “mười hai con” ⇒ đổi số con cho các mã sau. Nói “dừng”, bấm 🎤 hoặc nút Dừng ⇒ thôi nghe.\n• Câu có lẫn tiếng khác (người bên cạnh nói chuyện) thì app không ghi và báo nói lại. Số con trông sai thì app vẫn hỏi lại như khi bấm tay. Lúc app đọc to số thì micro tạm tắt, đọc xong mới nghe tiếp.\n• Cần có mạng. Rời thẻ Cân, tắt màn hình hoặc 3 phút không nghe thấy số thì app tự thôi nghe.\n• Muốn kiểu cũ (nói một số, xem lại rồi tự bấm CỘNG MÃ): trong app cân vào Cài đặt → Cách cân → bỏ dấu ô “nói liên tục”.' },
+  { id:'cangiong', ten:'Cân gà bằng giọng nói (giữ 🎤 để nói)', tu:'', nd:
+    'Bấm ⚖️ Cân (nút giữa) → thẻ Cân: CHẠM GIỮ phím 🎤 cạnh dấu phẩy (phím đỏ lên, máy rung nhẹ), đọc số kg, ví dụ “bốn tám phẩy sáu” hay “bốn tám ký sáu” (48,6), đọc xong thì buông tay: số tự cộng thành một mã như bấm CỘNG MÃ, app đọc to số (hoặc kêu bíp). Mã sau: lại giữ 🎤, đọc, buông.\n• Máy CHỈ nghe lúc bạn đang giữ phím, nên người bên cạnh nói chuyện không bị ghi vào (trước đây kiểu nói liên tục nghe hoài nên hay ghi tùm lum, nay đã bỏ).\n• Giữ 🎤 nói “xoá” hoặc “sai” rồi buông ⇒ bỏ mã vừa nói. Giữ 🎤 nói “mười hai con” ⇒ đổi số con cho các mã sau.\n• Câu không có số, lẫn tiếng khác, hoặc nghe ra hai số thì app không ghi và báo nói lại. Chạm nhanh rồi buông (chưa kịp nói) thì app nhắc giữ lâu hơn. Số con trông sai thì app vẫn hỏi lại như khi bấm tay.\n• Mẹo: giữ phím khoảng nửa giây rồi mới đọc, đọc xong mới buông, để máy không mất chữ đầu hay chữ cuối. Cần có mạng.\n• Muốn kiểu cũ (bấm 🎤 một lần, nói một số, xem lại rồi tự bấm CỘNG MÃ): trong app cân vào Cài đặt → Cách cân → bỏ dấu ô “giữ 🎤 để nói”.' },
   { id:'dongbo', ten:'Nhiều máy, đồng bộ', tu:'dong bo nhieu may tai khoan mang offline lech khop giong nhau may khac', nd:
     'Đăng nhập cùng tài khoản trên nhiều máy: mọi máy khớp nhau từng con số — mọi lứa (cả lứa đã xong), nhật ký, cân mẫu, chi phí, phiếu bán, kho cám thuốc, cài đặt trại, danh sách đàn. Máy khác sửa là máy này thấy ngay khi có mạng.\n2 máy ghi cùng lúc không mất dữ liệu: app tự gộp. Mất mạng vẫn dùng bình thường, có mạng tự gửi lên.\nRiêng từng máy (không đồng bộ, đúng ý): chế độ thợ của máy đó, thẻ đang mở, lịch sử hỏi Trợ lý.\nGà Nòi QT và Gà Nòi QTC lưu riêng: mở Trại từ app nào là dữ liệu của app đó.\nThấy số lạ: nhắn Hỗ trợ — bên quản trị xem được sổ trại của bạn để kiểm và sửa giúp.' },
   /* [QTC-TACH] Gà Nòi QT và Gà Nòi QTC lưu dữ liệu riêng */
@@ -4505,9 +4505,9 @@ function traLoi(cau){
     var bk = BAI.filter(function(x){ return x.id === 'nokhach'; })[0];
     if(bk) return '📘 ' + bk.ten + '\n' + bk.nd;
   }
-  /* [NS2] cân gà bằng giọng nói (bàn cân của app cân) ⇒ bài 'cangiong' */
-  if(coTu(kn, [' noi lien tuc ', ' can bang giong ', ' can ga bang giong ', ' can ga giong noi ', ' cong ma bang giong ']) ||
-     (coTu(kn, [' giong noi ', ' mic ', ' micro ']) && coTu(kn, [' can ga ', ' ma can ', ' so kg ', ' lien tuc ', ' cong ma ', ' moi ma ', ' tung ma ']))){
+  /* [NS2] cân gà bằng giọng nói (bàn cân của app cân) ⇒ bài 'cangiong'. [NS3] giữ 🎤 để nói, ghi âm ghi tùm lum */
+  if(coTu(kn, [' noi lien tuc ', ' can bang giong ', ' can ga bang giong ', ' can ga giong noi ', ' cong ma bang giong ', ' giu de noi ', ' giu mic ', ' giu nut ghi am ', ' giu phim ghi am ']) ||
+     (coTu(kn, [' giong noi ', ' mic ', ' micro ', ' ghi am ']) && coTu(kn, [' can ga ', ' ma can ', ' so kg ', ' lien tuc ', ' cong ma ', ' moi ma ', ' tung ma ', ' tum lum ', ' lung tung ', ' giu nut ', ' giu phim ', ' buong ']))){
     var bg = BAI.filter(function(x){ return x.id === 'cangiong'; })[0];
     if(bg) return '📘 ' + bg.ten + '\n' + bg.nd;
   }
