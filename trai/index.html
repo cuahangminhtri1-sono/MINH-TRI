@@ -2426,7 +2426,7 @@ function hoaGiai(opt){
 /* ─────────── TÍNH TOÁN CHO 1 ĐÀN ─────────── */
 var _duong = null, _duongKy = '';
 function duong(){
-  var ky = Object.keys(A.lua).length + ':' + Object.keys(A.lua).map(function(k){ return (A.lua[k].cm || []).length; }).join(',');
+  var ky = Object.keys(A.lua).length + ':' + Object.keys(A.lua).map(function(k){ return (A.lua[k].cm || []).length + (A.lua[k].xoa ? 'x' : ''); }).join(',');   /* [XOALUA] xoá lứa ⇒ dựng lại đường */
   if(ky === _duongKy) return _duong;
   var ds = []; for(var k in A.lua) if(TG.own(A.lua, k) && A.lua[k] && !A.lua[k].xoa) ds.push(A.lua[k]);
   _duongKy = ky; _duong = TG.duongRieng(ds);
@@ -3594,7 +3594,7 @@ function veTienTrai(ngay){
   return h + '</div>';
 }
 function veLua(id){
-  var L = A.lua[id]; if(!L){ A.xem = ''; return veDsDan(); }
+  var L = A.lua[id]; if(!L || L.xoa){ A.xem = ''; return veDsDan(); }   /* [XOALUA] lứa đã xoá ⇒ về danh sách */
   var f = fCua(L), ngay = L.ketThuc && L.ketThuc < homNay() ? L.ketThuc : homNay(), n = TG.tuoi(f.hatch, ngay);
   var sl = soLieu(f, L, ngay), tho = laTho(), h = '';
   h += '<div class="row" style="margin:0 0 8px"><button class="btn nho" data-a="veDs">‹ Đàn</button><span class="sp"></span>'
@@ -3687,8 +3687,24 @@ function veLua(id){
   h += '</div>';
   if(!tho) h += '<div class="bar">' + (L.ketThuc ? '<button class="btn" data-a="moLaiLua" data-id="' + esc(id) + '">↩️ Nuôi tiếp lứa này</button>' : '<button class="btn" data-a="ketThuc" data-id="' + esc(id) + '">🏁 Kết thúc lứa</button>')
     + '<button class="btn" data-a="tongKet" data-id="' + esc(id) + '">📋 Tổng kết</button>'   /* [TGP8] */
-    + '<button class="btn" data-a="baoCao" data-id="' + esc(id) + '">📤 Gửi báo cáo</button></div>';
+    + '<button class="btn" data-a="baoCao" data-id="' + esc(id) + '">📤 Gửi báo cáo</button>'
+    + ((L.ketThuc || !danTheoId(id)) ? '<button class="btn do" data-a="xoaLua" data-id="' + esc(id) + '">🗑 Xoá lứa</button>' : '') + '</div>';   /* [XOALUA] chỉ lứa đã kết thúc / đàn đã xoá bên Gà Nòi */
   return h;
+}
+/* [XOALUA] xoá hẳn 1 lứa cũ (đã kết thúc hoặc đàn đã xoá bên Gà Nòi): đặt dấu xoa (giữ số liệu bên dưới để đồng bộ 3 chiều mọi máy nhận đúng),
+   lứa biến mất khỏi Lứa đã nuôi, So sánh, tiền cả trại, Sổ trại. Kho + phiếu cân không đổi. Hỏi lại trước khi xoá; máy thợ không xoá được. */
+function xoaLua(id){
+  var L = A.lua[id]; if(!L || L.xoa || laTho()) return;
+  if(!(L.ketThuc || !danTheoId(id))){ toast('Đàn đang nuôi: kết thúc lứa trước rồi mới xoá được.'); return; }
+  var cc = 0; try{ if(coChiChung()){ var r = chungTrai().lua[id]; cc = r ? Math.round(+r.tong || 0) : 0; } }catch(e){ cc = 0; }
+  var m = 'Xoá hẳn lứa "' + (L.ten || '') + '" (vào ' + TG.dmy(L.hatch) + ')?\n\n'
+    + '• Lứa sẽ mất khỏi Lứa đã nuôi, So sánh các lứa, tiền cả trại, trên mọi máy cùng tài khoản. App không có nút lấy lại.\n'
+    + '• Kho cám thuốc và phiếu cân không đổi.'
+    + (cc > 0 ? '\n• ' + tien(cc) + ' chi chung trại đã chia cho lứa này sẽ chia lại cho các lứa nuôi cùng thời gian (ngày không còn lứa nào thì thành chưa chia).' : '');
+  if(!confirm(m)) return;
+  L.xoa = 1; if(!L.ketThuc) L.ketThuc = homNay();   /* đàn có quay lại bên Gà Nòi cũng không hiện thành đàn đang nuôi */
+  luuLua(id); A.xem = ''; ve(); try{ Wn.scrollTo(0, 0); }catch(e){}
+  toast('Đã xoá lứa ' + (L.ten || ''));
 }
 /* TIỀN CỦA 1 LỨA — tách SỐ THẬT (đã bán − đã chi) khỏi SỐ ƯỚC (đàn còn lại), có giá hoà vốn + độ chính xác */
 function veTienLua(id, f, L, sl, ngay){
@@ -4222,6 +4238,7 @@ D.addEventListener('click', function(e){
       case 'tkAnh': guiAnhTongKet(id); break;
       case 'tkChu': guiChuTongKet(id); break;
       case 'nhapThuocMTN': (function(d){ if($('#tg-sheet').classList.contains('mo')){ dongSheet(); sauKhiDong(function(){ moNhapThuocMT(id, d, c); }); } else moNhapThuocMT(id, d, c); })(t.getAttribute('data-d')); break;
+      case 'xoaLua': xoaLua(id); break;   /* [XOALUA] */
       case 'moLaiLua': A.lua[id].ketThuc = ''; luuLua(id); ve(); toast('Lứa nuôi tiếp. Muốn hiện bên Gà Nòi thì thêm lại đàn.'); break;
       case 'chi': moChi(id, c); break;
       case 'xoaChi': if(confirm('Xoá khoản chi này?')){ var L2 = A.lua[id]; L2.chi = (L2.chi || []).filter(function(x){ return x.id !== c; }); luuLua(id); dongSheet(); ve(); } break;
@@ -4387,6 +4404,8 @@ var BAI = [
   { id:'dongbo', ten:'Nhiều máy, đồng bộ', tu:'dong bo nhieu may tai khoan mang offline lech khop giong nhau may khac', nd:
     'Đăng nhập cùng tài khoản trên nhiều máy: mọi máy khớp nhau từng con số — mọi lứa (cả lứa đã xong), nhật ký, cân mẫu, chi phí, phiếu bán, kho cám thuốc, cài đặt trại, danh sách đàn. Máy khác sửa là máy này thấy ngay khi có mạng.\n2 máy ghi cùng lúc không mất dữ liệu: app tự gộp. Mất mạng vẫn dùng bình thường, có mạng tự gửi lên.\nRiêng từng máy (không đồng bộ, đúng ý): chế độ thợ của máy đó, thẻ đang mở, lịch sử hỏi Trợ lý.\nGà Nòi QT và Gà Nòi QTC lưu riêng: mở Trại từ app nào là dữ liệu của app đó.\nThấy số lạ: nhắn Hỗ trợ — bên quản trị xem được sổ trại của bạn để kiểm và sửa giúp.' },
   /* [QTC-TACH] Gà Nòi QT và Gà Nòi QTC lưu dữ liệu riêng */
+  { id:'xoalua', ten:'Xoá lứa cũ trong Lứa đã nuôi', tu:'xoa lua cu bo lua don lua da nuoi an lua', nd:
+    'Đàn → 📚 Lứa đã nuôi → bấm vào lứa cần xoá → cuối trang bấm 🗑 Xoá lứa → app hỏi lại, bấm OK là xoá.\n• Chỉ xoá được lứa đã 🏁 kết thúc hoặc lứa có đàn đã xoá bên Gà Nòi. Đàn đang nuôi thì kết thúc lứa trước rồi mới xoá.\n• Xoá rồi lứa mất khỏi Lứa đã nuôi, So sánh các lứa, tiền cả trại và Sổ trại trong Quản Trị, trên mọi máy cùng tài khoản. App không có nút lấy lại, nên xem kỹ tên và ngày vào trước khi bấm.\n• Kho cám thuốc và phiếu cân không đổi: cám, thuốc đã xuất cho lứa đó vẫn tính trong kho.\n• Nếu có chi chung trại (điện, lương…) đã chia cho lứa đó, app báo số tiền trước khi xoá; số đó chia lại cho các lứa nuôi cùng thời gian.\n• Gà Nòi QT và Gà Nòi QTC lưu riêng: xoá lứa trong Trại của app này không mất lứa của app kia.\n• Máy thợ không có nút xoá lứa.' },
   { id:'tachqtc', ten:'Gà Nòi QT và Gà Nòi QTC lưu dữ liệu riêng', tu:'', nd:
     'Gà Nòi QT và Gà Nòi QTC giờ lưu dữ liệu RIÊNG, kể cả khi đăng nhập cùng một tài khoản: đàn gà, phiếu cân, sổ cân, cài đặt Cân Gà, và Trại (lứa, nhật ký, kho, chi phí) mở từ app nào thì là của app đó.\n• Lần đầu mở Gà Nòi QTC sau khi cập nhật (cần mạng): app chép y nguyên dữ liệu đang có sang kho riêng của QTC rồi mới đồng bộ. Không xoá gì: Gà Nòi QT vẫn giữ nguyên dữ liệu như trước.\n• Từ đó sửa ở QTC không đổi QT, sửa ở QT không đổi QTC. Nhiều máy cùng tài khoản, cùng app vẫn khớp nhau từng con số như cũ.\n• App Cân Gà Pro riêng (bán cho thương lái) vẫn dùng chung với Gà Nòi QT như trước, không dùng chung với QTC.\n• Máy nào đang mở QTC từ trước khi cập nhật: tắt hẳn app rồi mở lại để máy đó ghi đúng kho riêng.' },
   { id:'goi', ten:'Mua gói, gia hạn: đi kèm Gà Nòi / Cân Gà Pro', tu:'mua goi gia han het han dung thu tra tien bao nhieu gia ban chung di kem bo 3 ga noi can ga pro khoa mo app', nd:
@@ -4486,6 +4505,11 @@ function traLoi(cau){
   if(coTu(k, ['nhat ky']) && coTu(k, ['cam'])){
     var bn = BAI.filter(function(x){ return x.id === 'nhatky'; })[0];
     if(bn) return '📘 ' + bn.ten + '\n' + bn.nd;
+  }
+  /* [XOALUA] hỏi cách xoá lứa cũ / lứa đã nuôi ⇒ bài 'xoalua' (trước nhánh so sánh: "lứa cũ") */
+  if(coTu(kn, [' lua ']) && coTu(kn, [' xoa ', ' bo di ', ' don dep ', ' don bot ', ' an di ', ' an bot ', ' go bo ', ' go di '])){
+    var bx = BAI.filter(function(x){ return x.id === 'xoalua'; })[0];
+    if(bx) return '📘 ' + bx.ten + '\n' + bx.nd;
   }
   /* [TGP8] chốt sổ / tổng kết · so sánh lứa · việc thợ hôm nay · kiểm lỗi số liệu */
   var b9 = coTu(k, ['chot so', 'tong ket', 'khoa so', 'anh tong ket', 'ket thuc lua']) ? 'chotso'
