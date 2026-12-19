@@ -1636,13 +1636,14 @@ function keHoach(f, L, ngay, opt){
   var cu = canUoc(L || {}, f.hatch, ngay, opt.duong), kgCon = cu.kg, tong = song * kgCon;
   var pc = pctCam(r3(kgCon), opt.cai), cam = tong * pc;
   var kh = { N:n, song:song, kgCon:kgCon, nguonKg:cu.nguon, ngayMai:cu.ngayMau || '', tongKg:r3(tong), pct:pc, cam:r3(cam),
-             nuoc:r3(cam * 2), mt:null, vac:false, viec:[], ngung:0, ngungLy:'', lich:'', that:[] };
+             nuoc:r3(cam * 2), mt:null, vac:false, viec:[], ngung:0, ngungLy:'', lich:'', that:[], giong:null, theo:'' };
   if(!isFinite(n)) return kh;
   var coMT = opt.NLC && opt.S && opt.W && (!L || !L.lich || L.lich === 'mt');
   if(coMT){
     kh.lich = 'mt';
     var fx = { id:f.id, name:f.name, hatch:f.hatch, count:song };
-    var ctx = opt.NLC.ctxDan(opt.S, opt.W, opt.IT, fx, opt.cf || {});
+    var ctx = opt.NLC.ctxDan(opt.S, opt.Wthat || opt.W, opt.IT, fx, opt.cf || {});   /* [TGP14] opt.Wthat = bảng kg/con THẬT của đàn (cân mẫu → giống → đường trại → chuẩn) ⇒ liều tính y công thức Gà Nòi nhưng theo cân thật */
+    kh.theo = opt.Wthat ? 'that' : 'chuan';
     if(ctx.M[n] && song > 0){
       var d = opt.NLC.soanNgay(ctx, n, ngayRaDate(ngay));
       var s = opt.NLC.dotSang(ctx.M, n), c = opt.NLC.dotChieu(ctx.M, n);
@@ -1652,11 +1653,23 @@ function keHoach(f, L, ngay, opt){
       s.thuoc.concat(c.thuoc).forEach(function(x){ var ng = ngungThit(thuoc(x.c)); if(ng > kh.ngung){ kh.ngung = ng; kh.ngungLy = x.c; } });
       /* có cân mẫu thật lệch > 10% so với cân chuẩn ⇒ thêm liều theo cân thật hôm nay (chỉ để tham khảo) */
       var wc = opt.W[n];
-      if(cu.nguon === 'mau' && wc > 0 && Math.abs(kgCon / wc - 1) > 0.1 && ctx.T && ctx.T.__n){
+      if(!opt.Wthat && cu.nguon === 'mau' && wc > 0 && Math.abs(kgCon / wc - 1) > 0.1 && ctx.T && ctx.T.__n){
         var csT = { kgCon:kgCon, kg:r3(tong), cam:r3(cam), pct:pc };
         s.thuoc.concat(c.thuoc).forEach(function(x){
           var l = opt.NLC.lieu(ctx.T[x.c], x.muc, csT, ctx.M[n].n);
           if(l && l.txt) kh.that.push((x.c + (x.muc ? ' ' + x.muc : '')) + ' ' + l.txt);
+        });
+      }
+      /* [TGP13] bộ số giống (cân mẫu + đợt cám thật của các lứa cùng giống) có số THẬT ở ngày tuổi này ⇒ thêm liều tham khảo theo kg/con + cám thật của giống.
+         Dòng lịch Gà Nòi ở trên giữ nguyên y hệt (cân chuẩn) — dòng này chỉ để so. */
+      var bg = opt.bsg, rg = (bg && Array.isArray(bg.ngay)) ? bg.ngay[n] : null;
+      if(!opt.Wthat && rg && rg.N === n && rg.nw > 0 && rg.w > 0 && ctx.T && ctx.T.__n){
+        var kgG = r3(song * rg.w), camG = (rg.nc > 0 && rg.cam > 0) ? r3(song * rg.cam / 1000) : r3(kgG * pctCam(r3(rg.w), opt.cai));
+        var csG = { kgCon:rg.w, kg:kgG, cam:camG, pct:kgG > 0 ? camG / kgG : pc };
+        kh.giong = { ten:String(bg.ten || ''), soLua:Math.max(rg.nw, 1), w:rg.w, cam:rg.nc > 0 ? rg.cam : 0, txt:[] };
+        s.thuoc.concat(c.thuoc).forEach(function(x){
+          var l = opt.NLC.lieu(ctx.T[x.c], x.muc, csG, ctx.M[n].n);
+          if(l && l.txt) kh.giong.txt.push((x.c + (x.muc ? ' ' + x.muc : '')) + ' ' + l.txt);
         });
       }
     }else if(!ctx.M[n]) kh.mt = { ngoai:true, het:n > (ctx.M.__max || 120) };
@@ -1969,10 +1982,11 @@ function conNgay(L, d, ve){
 /* Lượng cám mỗi ngày của 1 lứa, tính tới ngày den:
    ngay{d: kg} chỉ gồm các khoảng ĐÃ KHÉP (đã có lần đổ kế tiếp, hoặc lứa đã kết thúc) + cám ghi trong nhật ký ngày;
    mo = lần đổ cuối còn đang ăn {ngay, kg, soNgay}; nhom = các lần đổ gộp theo ngày [{ngay, kg, toi (ngày đổ kế), soNgay, kgNgay}] */
-function camTheoNgay(L, kho, den){
+function camTheoNgay(L, kho, den, boTD){
   var out = { ngay:{}, mo:null, nhom:[], tongDo:0, tongNk:0 };
   if(!L) return out;
   var ds = lanDoCam(L, kho), g = {}, kt = (L.ketThuc && ngayRaDate(L.ketThuc)) ? String(L.ketThuc) : '';
+  if(boTD) ds = ds.filter(function(x){ return x.tu !== 'tudong'; });   /* [TGP13] số thật: bỏ phiếu app tự ghi theo mẫu */
   ds.forEach(function(x){ if(den && x.ngay > den) return; g[x.ngay] = (g[x.ngay] || 0) + x.kg; out.tongDo += x.kg; });
   var ks = Object.keys(g).sort();
   ks.forEach(function(d, i){
@@ -2008,6 +2022,96 @@ function gTheoMau(mau, N){
   if(N >= ks[ks.length - 1]) return so(g[ks[ks.length - 1]]);
   for(var i = 1; i < ks.length; i++) if(ks[i] > N){ var a = ks[i - 1], b = ks[i]; return so(g[a]) + (so(g[b]) - so(g[a])) * (N - a) / (b - a); }
   return 0;
+}
+/* ─────────── [TGP13] SỐ THẬT TỪNG NGÀY · BỘ SỐ GIỐNG 120 NGÀY ─────────── */
+/* Số thật của 1 lứa theo ngày tuổi N, chỉ từ số đã ghi (không ước theo bảng chuẩn):
+   kg/con: ngày có cân mẫu = đúng số cân; giữa 2 lần cân = nội suy thẳng (cả cân lúc nhận giống nếu có ghi kg giống).
+   tăng trọng (g/con/ngày) ở ngày N = tăng từ N tới N+1 = (cân sau − cân trước) / số ngày giữa 2 lần cân.
+   cám (g/con/ngày): ngày thuộc đợt cám ĐÃ ĂN HẾT (đã nhập đợt kế, hoặc lứa đã kết thúc) = kg/ngày của đợt ÷ số con hôm đó (bỏ phiếu app tự ghi theo mẫu).
+   Trả { d:{N:{w, tt, cam, can}}, tu, den, soCan (số lần cân), soCam (số ngày có cám) } */
+function soThatLua(f, L, kho, ve){
+  var out = { d:{}, tu:0, den:0, soCan:0, soCam:0 };
+  if(!L) return out;
+  var hatch = (f && f.hatch) || L.hatch, g = {}, i, n, coGiong = false;
+  function o(N){ return out.d[N] || (out.d[N] = {}); }
+  (Array.isArray(L.cm) ? L.cm : []).forEach(function(x){
+    if(!x || !(so(x.n) > 0) || !(so(x.kg) > 0)) return;
+    var N = (x.N !== '' && x.N != null && isFinite(+x.N)) ? Math.round(+x.N) : tuoi(hatch, x.ngay);
+    if(!isFinite(N) || N < 0 || N > 400) return;
+    if(!g[N]){ g[N] = { n:0, kg:0 }; out.soCan++; }
+    g[N].n += so(x.n); g[N].kg += so(x.kg);
+  });
+  if(so(L.kgGiong) > 0 && so(L.kgGiong) < 5 && !g[0]){ g[0] = { n:1, kg:so(L.kgGiong) }; coGiong = true; }
+  var ks = Object.keys(g).map(Number).sort(function(a, b){ return a - b; });
+  if(ks.length - (coGiong ? 1 : 0) > 0){
+    ks.forEach(function(N){ var r = o(N); r.w = Math.round(g[N].kg / g[N].n * 1000) / 1000; r.can = !(coGiong && N === 0) ? true : 'giong'; });
+    for(i = 0; i < ks.length - 1; i++){
+      var a = ks[i], b = ks[i + 1], wa = g[a].kg / g[a].n, wb = g[b].kg / g[b].n, tt = (wb - wa) / (b - a) * 1000;
+      for(n = a; n < b; n++){
+        var r = o(n);
+        if(n > a) r.w = Math.round((wa + (wb - wa) * (n - a) / (b - a)) * 1000) / 1000;
+        r.tt = Math.round(tt * 10) / 10;
+      }
+    }
+  }
+  var ct = camTheoNgay(L, kho, '', true);
+  Object.keys(ct.ngay).forEach(function(d){
+    var N = tuoi(hatch, d), c = conNgay(L, d, ve), v = ct.ngay[d];
+    if(!isFinite(N) || N < 0 || N > 400 || !(c > 0) || !(v > 0)) return;
+    o(N).cam = Math.round(v / c * 1000 * 10) / 10; out.soCam++;
+  });
+  var dk = Object.keys(out.d).map(Number);
+  if(dk.length){ out.tu = Math.min.apply(null, dk); out.den = Math.max.apply(null, dk); }
+  return out;
+}
+/* Bộ số của 1 giống: gộp số thật của nhiều lứa cùng giống theo ngày tuổi 0..toi (mặc định 120), lấy trung bình các lứa có số ngày đó.
+   Ngày chưa lứa nào có số ⇒ ƯỚC (đánh dấu uw/utt/uc): kg/con theo hình dạng bảng chuẩn từ ngày có số gần nhất;
+   cám = tỉ lệ cám/thể trọng của ngày có số gần nhất × kg/con. Chưa có số nào ⇒ để 0 (không ước).
+   Trả { ngay:[{N, w, tt, cam, nw, ntt, nc, uw, utt, uc}], luaCan, luaCam, coW, coTT, coC, ttTB, fcr, camTong, tangTong } */
+function boSoGiong(ds, toi){
+  toi = toi > 0 ? Math.round(toi) : 120;
+  var sw = {}, cw = {}, st = {}, ct = {}, sc = {}, cc = {}, luaCan = 0, luaCam = 0, N, k;
+  (ds || []).forEach(function(x){
+    var d = x && laObj(x.d) ? x.d : {}, coW = false, coC = false;
+    for(k in d) if(own(d, k)){
+      N = +k; var r = d[k]; if(!(N >= 0 && N <= toi) || !r) continue;
+      if(so(r.w) > 0){ sw[N] = (sw[N] || 0) + so(r.w); cw[N] = (cw[N] || 0) + 1; if(r.can === true) coW = true; }
+      if(r.tt != null && isFinite(+r.tt)){ st[N] = (st[N] || 0) + (+r.tt); ct[N] = (ct[N] || 0) + 1; }
+      if(so(r.cam) > 0){ sc[N] = (sc[N] || 0) + so(r.cam); cc[N] = (cc[N] || 0) + 1; coC = true; }
+    }
+    if(coW) luaCan++; if(coC) luaCam++;
+  });
+  var out = { ngay:[], luaCan:luaCan, luaCam:luaCam, coW:0, coTT:0, coC:0, ttTB:0, fcr:0, camTong:0, tangTong:0 };
+  for(N = 0; N <= toi; N++){
+    var r2 = { N:N, w:cw[N] ? Math.round(sw[N] / cw[N] * 1000) / 1000 : 0, tt:ct[N] ? Math.round(st[N] / ct[N] * 10) / 10 : null, cam:cc[N] ? Math.round(sc[N] / cc[N] * 10) / 10 : 0,
+               nw:cw[N] || 0, ntt:ct[N] || 0, nc:cc[N] || 0, uw:false, utt:false, uc:false };
+    if(r2.nw) out.coW++; if(r2.ntt) out.coTT++; if(r2.nc) out.coC++;
+    out.ngay.push(r2);
+  }
+  var R = out.ngay, coWk = R.filter(function(r){ return r.nw > 0; }).map(function(r){ return r.N; });
+  function ganNhat(ks, n){ var b = -1, kc = Infinity; ks.forEach(function(x){ var e = Math.abs(x - n); if(e < kc || (e === kc && x < n)){ kc = e; b = x; } }); return b; }
+  if(coWk.length) R.forEach(function(r){
+    if(r.nw) return; var b = ganNhat(coWk, r.N), cb = canChuan(b), cn = canChuan(r.N);
+    if(b >= 0 && cb > 0 && cn > 0){ r.w = Math.round(R[b].w * cn / cb * 1000) / 1000; r.uw = true; }
+  });
+  R.forEach(function(r, i){
+    if(r.ntt || i >= R.length - 1) return; var a = r.w, b = R[i + 1].w;
+    if(a > 0 && b > 0){ r.tt = Math.round((b - a) * 1000 * 10) / 10; r.utt = true; }
+  });
+  var coCk = R.filter(function(r){ return r.nc > 0 && r.w > 0; }).map(function(r){ return r.N; });
+  if(coCk.length) R.forEach(function(r){
+    if(r.nc || !(r.w > 0)) return; var b = ganNhat(coCk, r.N), tl = R[b].cam / R[b].w;
+    if(tl > 0){ r.cam = Math.round(tl * r.w * 10) / 10; r.uc = true; }
+  });
+  var sTT = 0, nTT = 0;
+  R.forEach(function(r){
+    if(r.ntt){ sTT += r.tt; nTT++; }
+    if(r.ntt && r.nc && r.tt > 0){ out.camTong += r.cam; out.tangTong += r.tt; }
+  });
+  out.ttTB = nTT ? Math.round(sTT / nTT * 10) / 10 : 0;
+  out.fcr = out.tangTong > 0 ? Math.round(out.camTong / out.tangTong * 100) / 100 : 0;
+  out.camTong = Math.round(out.camTong); out.tangTong = Math.round(out.tangTong);
+  return out;
 }
 /* Phiếu cám TỰ GHI theo mẫu cho các ngày từ td.tu tới hôm qua (mỗi ngày 1 phiếu, mã cố định "td_<lứa>_<ngày>" ⇒ 2 máy không trừ 2 lần).
    Chỉ trả phiếu CÒN THIẾU; phiếu đã có thì giữ nguyên. */
@@ -2206,7 +2310,7 @@ return { so:so, ymd:ymd, ngayRaDate:ngayRaDate, congNgay:congNgay, cachNgay:cach
   datDanhMuc:datDanhMuc, thuoc:thuoc, pctCam:pctCam, tachThuoc:tachThuoc, ngungThit:ngungThit, r3:r3,
   keHoach:keHoach, hanNgung:hanNgung, soLieuLua:soLieuLua, giaVonKho:giaVonKho, chiaChiChung:chiaChiChung, kiemLoiLo:kiemLoiLo, giaCamKg:giaCamKg, LOAI_CC:LOAI_CC, goiYBan:goiYBan, canhBao:canhBao, dongDeu:dongDeu,
   lieuMTSo:lieuMTSo, lieuGoiY:lieuGoiY,
-  kgPhieuCam:kgPhieuCam, lanDoCam:lanDoCam, conNgay:conNgay, camTheoNgay:camTheoNgay, mauCamTuLua:mauCamTuLua, gTheoMau:gTheoMau, phieuCamTuDong:phieuCamTuDong,
+  kgPhieuCam:kgPhieuCam, lanDoCam:lanDoCam, conNgay:conNgay, camTheoNgay:camTheoNgay, mauCamTuLua:mauCamTuLua, gTheoMau:gTheoMau, phieuCamTuDong:phieuCamTuDong, soThatLua:soThatLua, boSoGiong:boSoGiong,
   tonKho:tonKho, ngayConCam:ngayConCam, chuRaSo:chuRaSo, soHoa:soHoa, hieuCau:hieuCau, boDau:boDau };
 })();
 if(typeof module !== 'undefined' && module.exports) module.exports = TG;
@@ -2486,20 +2590,228 @@ function hoaGiai(opt){
 }
 
 /* ─────────── TÍNH TOÁN CHO 1 ĐÀN ─────────── */
-var _duong = null, _duongKy = '';
-function duong(){
-  var ky = Object.keys(A.lua).length + ':' + Object.keys(A.lua).map(function(k){ return (A.lua[k].cm || []).length + (A.lua[k].xoa ? 'x' : ''); }).join(',');   /* [XOALUA] xoá lứa ⇒ dựng lại đường */
-  if(ky === _duongKy) return _duong;
-  var ds = []; for(var k in A.lua) if(TG.own(A.lua, k) && A.lua[k] && !A.lua[k].xoa) ds.push(A.lua[k]);
-  _duongKy = ky; _duong = TG.duongRieng(ds);
-  if(_duong && _duong.soLua < 1) _duong = null;
+var _duong = null, _duongKy = '', _duongG = {};
+/* [TGP13] L có giống đã có đường tăng trọng (cân mẫu các lứa cùng giống) ⇒ dùng đường của giống đó; chưa có ⇒ đường chung cả trại như cũ */
+function duong(L){
+  var ky = Object.keys(A.lua).length + ':' + Object.keys(A.lua).map(function(k){ return (A.lua[k].cm || []).length + (A.lua[k].xoa ? 'x' : '') + '|' + khoaGiong(A.lua[k]); }).join(',') + '#' + kyBoNho();   /* [XOALUA] xoá lứa ⇒ dựng lại đường · [TGP15] bộ nhớ giống đổi ⇒ dựng lại */
+  if(ky !== _duongKy){
+    var ds = []; for(var k in A.lua) if(TG.own(A.lua, k) && A.lua[k] && !A.lua[k].xoa) ds.push(A.lua[k]);
+    _duongKy = ky; _duong = TG.duongRieng(ds); _duongG = {};
+    if(_duong && _duong.soLua < 1) _duong = null;
+  }
+  if(L && TG.laObj(L)){
+    var g = khoaGiong(L);
+    if(!TG.own(_duongG, g) && g && boNhoDung(g).ds.length){   /* [TGP15] giống có trong bộ nhớ (riêng, không có thì chung) ⇒ đường tăng trọng lấy từ các lứa trong bộ nhớ */
+      var rb = TG.duongRieng(boNhoDung(g).ds.map(luaGiaBoNho)); _duongG[g] = (rb && rb.soLua >= 1) ? rb : null;
+    }
+    if(!TG.own(_duongG, g)){
+      var dg = []; for(var k2 in A.lua) if(TG.own(A.lua, k2) && A.lua[k2] && !A.lua[k2].xoa && khoaGiong(A.lua[k2]) === g) dg.push(A.lua[k2]);
+      var tc = 0; for(var k3 in A.lua) if(TG.own(A.lua, k3) && A.lua[k3] && !A.lua[k3].xoa) tc++;
+      if(dg.length === tc) _duongG[g] = null;   /* cả trại 1 giống (hoặc chưa ghi giống) ⇒ y đường chung cũ */
+      else{ var r = TG.duongRieng(dg); _duongG[g] = (r && r.soLua >= 1) ? r : null; }
+    }
+    if(_duongG[g]) return _duongG[g];
+  }
   return _duong;
 }
+/* [TGP13] BỘ SỐ GIỐNG: khoá giống = tên giống bỏ dấu, chữ thường ('' = chưa ghi giống) */
+function khoaGiong(L){ return TG.boDau(String((L && L.giong) || '')).toLowerCase().replace(/\s+/g, ' ').trim(); }
+function tenGiong(k){
+  if(!k) return 'Chưa ghi giống';
+  var bn = dsBoNho(k).concat(dsBoNhoChung(k)); if(bn.length && bn[0].giong) return String(bn[0].giong);   /* [TGP15] */
+  for(var id in A.lua) if(TG.own(A.lua, id)){ var L = A.lua[id]; if(L && !L.xoa && khoaGiong(L) === k && L.giong) return String(L.giong).trim(); }
+  return k;
+}
+function dsKhoaGiong(){ var o = {}, ds = []; dsBoNho().concat(dsBoNhoChung()).forEach(function(e){ if(!o[e.khoa]){ o[e.khoa] = 1; ds.push(e.khoa); } }); for(var id in A.lua) if(TG.own(A.lua, id)){ var L = A.lua[id]; if(L && !L.xoa){ var k = khoaGiong(L); if(!o[k]){ o[k] = 1; ds.push(k); } } } ds.sort(function(a, b){ return a === '' ? 1 : b === '' ? -1 : a.localeCompare(b); }); return ds; }
+function luaCuaGiong(k){ var ds = []; for(var id in A.lua) if(TG.own(A.lua, id)){ var L = A.lua[id]; if(L && !L.xoa && khoaGiong(L) === k) ds.push(L); } return ds; }
+function boGiong(k){
+  var c = _bo ? (_bo.bsg || (_bo.bsg = {})) : null; if(c && TG.own(c, k)) return c[k];
+  var ds = [], bd = boNhoDung(k), mem = bd.ds;
+  if(mem.length) ds = mem.map(function(e){ return { d:e.d }; });   /* [TGP15] giống có trong bộ nhớ (riêng trước, rồi chung) ⇒ CHỈ dùng các lứa trong bộ nhớ */
+  else luaCuaGiong(k).forEach(function(L){ var st = TG.soThatLua(fCua(L), L, A.kho, phieuCuaDan(L.id)); if(st.soCan || st.soCam) ds.push(st); });
+  var b = TG.boSoGiong(ds, 120); b.khoa = k; b.ten = tenGiong(k); b.soLua = mem.length || luaCuaGiong(k).length;
+  b.nguon = mem.length ? 'bonho' : 'tu'; b.soBoNho = mem.length; b.loaiBoNho = bd.loai;
+  if(c) c[k] = b; return b;
+}
+/* ─────────── [TGP15] BỘ NHỚ GIỐNG (cho liều + lịch 120 ngày) ───────────
+   A.cai.boNho{id: {id, khoa, giong, lua, luaId, hatch, dau, ngay, nguon:'lua'|'file', d:{N:{w,tt,cam,can}}, soCan, soCam, tu, den, ai}} — đồng bộ theo tài khoản (như mẫu cám).
+   Bạn chọn lứa chuẩn đưa vào (từ lứa trong app hoặc file số liệu xuất cuối lứa), xoá được từng lứa (dấu {id, xoa:1} để máy khác cũng xoá).
+   Đàn đang nuôi ghi đúng tên giống ⇒ bộ số giống, đường tăng trọng, liều lịch MT, cám gợi ý lấy từ bộ nhớ của giống đó. Giống chưa có trong bộ nhớ ⇒ tự gom từ các lứa cùng giống như trước. */
+var BN_MAX = 30;   /* cài đặt trại gửi máy chủ tối đa 300.000 ký tự ⇒ bộ nhớ riêng ≤ 30 lứa (≈ 6.000 ký tự / lứa) */
+/* [TGP15] BỘ NHỚ CHUNG: quản trị đăng (traiga_bonho_chung, luật Z21), mọi tài khoản chỉ đọc. Bản trên máy: A.bnChung (sync.js nạp + lưu tgp_bonho_chung_v1).
+   Giống có bộ nhớ RIÊNG ⇒ dùng riêng; chưa có ⇒ dùng bộ nhớ CHUNG; chưa có nữa ⇒ tự gom các lứa cùng giống. */
+function dsBoNhoChung(k){
+  var o = A.bnChung, ds = [];
+  if(!TG.laObj(o)){ try{ o = JSON.parse(localStorage.getItem('tgp_bonho_chung_v1') || 'null'); }catch(e){ o = null; } A.bnChung = TG.laObj(o) ? o : {}; o = A.bnChung; }
+  for(var id in o) if(TG.own(o, id)){ var e = o[id]; if(TG.laObj(e) && !e.xoa && TG.laObj(e.d) && typeof e.khoa === 'string' && e.khoa && (k == null || e.khoa === k)) ds.push(e); }
+  ds.sort(function(a, b){ return String(b.ngay || '').localeCompare(String(a.ngay || '')) || String(a.id).localeCompare(String(b.id)); });
+  return ds;
+}
+function boNhoDung(k){ var r = k ? dsBoNho(k) : []; if(r.length) return { ds:r, loai:'rieng' }; var c = k ? dsBoNhoChung(k) : []; return c.length ? { ds:c, loai:'chung' } : { ds:[], loai:'' }; }
+function laQuanTri(){ try{ return !!(Wn.TGP_SYNC && Wn.TGP_SYNC.laAdmin && Wn.TGP_SYNC.laAdmin()); }catch(e){ return false; } }
+function dsBoNho(k){
+  var o = A.cai.boNho, ds = [];
+  if(TG.laObj(o)) for(var id in o) if(TG.own(o, id)){ var e = o[id]; if(TG.laObj(e) && !e.xoa && TG.laObj(e.d) && e.khoa && (k == null || e.khoa === k)) ds.push(e); }
+  ds.sort(function(a, b){ return String(b.ngay || '').localeCompare(String(a.ngay || '')) || String(a.id).localeCompare(String(b.id)); });
+  return ds;
+}
+function kyBoNho(){ var o = A.cai.boNho, a = []; dsBoNhoChung().forEach(function(e){ a.push('c' + e.id + ':' + (e.ngay || '') + ':' + e.khoa); }); if(TG.laObj(o)) for(var id in o) if(TG.own(o, id)){ var e = o[id]; a.push(id + (e && e.xoa ? 'x' : '') + ':' + (e && e.ngay || '') + ':' + (e && e.khoa || '')); } return a.sort().join(','); }
+function luaGiaBoNho(e){ var cm = []; for(var N in e.d) if(TG.own(e.d, N)){ var r = e.d[N]; if(r && r.can === true && r.w > 0) cm.push({ N:+N, n:1, kg:r.w }); } return { cm:cm }; }
+/* gói số thật của 1 lứa để cất vào bộ nhớ / xuất file */
+function goiSoLieuLua(L){
+  var f = fCua(L), st = TG.soThatLua(f, L, A.kho, phieuCuaDan(L.id));
+  return { loai:'traiga-so-lieu-lua', v:1, giong:String(L.giong || '').trim().slice(0, 60), lua:String(L.ten || f.name || '').slice(0, 60), luaId:String(L.id || '').slice(0, 60),
+           hatch:String(f.hatch || L.hatch || '').slice(0, 10), dau:Math.max(0, Math.round(+L.dau || 0)), ketThuc:String(L.ketThuc || '').slice(0, 10), xuat:homNay(),
+           d:st.d, soCan:st.soCan, soCam:st.soCam, tu:st.tu, den:st.den };
+}
+/* kiểm 1 gói số liệu (từ file: không tin, chỉ nhận số trong khoảng hợp lý) ⇒ gói sạch hoặc null */
+function sachSoLieu(x){
+  if(!TG.laObj(x) || x.loai !== 'traiga-so-lieu-lua' || !TG.laObj(x.d)) return null;
+  var d = {}, n = 0, soCan = 0, soCam = 0, tu = Infinity, den = -Infinity;
+  for(var k in x.d) if(TG.own(x.d, k)){
+    var N = +k, r = x.d[k]; if(!/^\d{1,3}$/.test(k) || !(N >= 0 && N <= 400) || !TG.laObj(r)) continue;
+    var o = {}, w = +r.w, tt = +r.tt, cam = +r.cam;
+    if(w > 0 && w <= 10){ o.w = Math.round(w * 1000) / 1000; if(r.can === true) o.can = true; else if(r.can === 'giong') o.can = 'giong'; }
+    if(r.tt != null && isFinite(tt) && Math.abs(tt) <= 500) o.tt = Math.round(tt * 10) / 10;
+    if(cam > 0 && cam <= 2000) o.cam = Math.round(cam * 10) / 10;
+    if(!Object.keys(o).length) continue;
+    d[N] = o; n++; if(o.can === true) soCan++; if(o.cam) soCam++; if(N < tu) tu = N; if(N > den) den = N;
+    if(n > 401) break;
+  }
+  if(!n) return null;
+  var giong = String(x.giong || '').replace(/[<>"\\]/g, '').trim().slice(0, 60);
+  return { giong:giong, lua:String(x.lua || '').replace(/[<>"\\]/g, '').trim().slice(0, 60), luaId:String(x.luaId || '').replace(/[^A-Za-z0-9_\-]/g, '').slice(0, 60),
+           hatch:TG.ngayRaDate(x.hatch) ? String(x.hatch).slice(0, 10) : '', dau:Math.max(0, Math.min(1e7, Math.round(+x.dau || 0))), ketThuc:TG.ngayRaDate(x.ketThuc) ? String(x.ketThuc).slice(0, 10) : '',
+           d:d, soCan:soCan, soCam:soCam, tu:tu, den:den };
+}
+function cuaBoNho(g, nguon){
+  var k = TG.boDau(g.giong).toLowerCase().replace(/\s+/g, ' ').trim(); if(!k) return null;
+  var id = 'bn_' + ((g.luaId || 'x') + '_' + (g.hatch || '')).replace(/[^A-Za-z0-9_\-]/g, '_').slice(0, 80);
+  return { id:id, khoa:k, giong:g.giong, lua:g.lua, luaId:g.luaId, hatch:g.hatch, dau:g.dau, ketThuc:g.ketThuc || '', ngay:homNay(), nguon:nguon, d:g.d, soCan:g.soCan, soCam:g.soCam, tu:g.tu, den:g.den, ai:tenNguoi() };
+}
+function datBoNho(e){
+  if(!TG.laObj(A.cai.boNho)) A.cai.boNho = {};
+  if(!TG.own(A.cai.boNho, e.id) || A.cai.boNho[e.id].xoa){ if(dsBoNho().length >= BN_MAX){ toast('Bộ nhớ đã đủ ' + BN_MAX + ' lứa: xoá bớt lứa cũ rồi đưa vào'); return false; } }
+  A.cai.boNho[e.id] = e; luuCai(); return true;
+}
+function luaVaoBoNho(id){
+  var L = A.lua[id]; if(!L || laTho()) return;
+  var g = goiSoLieuLua(L);
+  if(g.soCan < 2 && g.soCam < 7){ toast('Lứa này chưa đủ số thật: cần ít nhất 2 lần cân mẫu hoặc 7 ngày có cám', 4000); return; }
+  if(!g.giong){
+    var t = prompt('Lứa này chưa ghi giống. Gõ tên giống để đưa vào bộ nhớ (vd: gà nòi)', ''); if(t == null) return;
+    t = String(t).replace(/[<>"\\]/g, '').trim().slice(0, 60); if(!t){ toast('Chưa có tên giống'); return; }
+    L.giong = t; luuLua(id); g.giong = t;
+  }
+  var e = cuaBoNho(g, 'lua'); if(!e) return;
+  var cu = A.cai.boNho && A.cai.boNho[e.id] && !A.cai.boNho[e.id].xoa;
+  if(!confirm((cu ? 'Cập nhật' : 'Đưa') + ' lứa ' + (g.lua || '') + ' vào bộ nhớ giống ' + g.giong + '?\n' + g.soCan + ' lần cân, ' + g.soCam + ' ngày có cám (N' + g.tu + '–N' + g.den + ').\nĐàn đang nuôi giống này sẽ tính liều, lịch, cám theo bộ nhớ.')) return;
+  if(datBoNho(e)){ ve(); toast('📚 Đã ' + (cu ? 'cập nhật' : 'đưa') + ' lứa ' + (g.lua || '') + ' vào bộ nhớ giống ' + g.giong, 4000); }
+}
+function xuatFileLua(id){
+  var L = A.lua[id]; if(!L) return;
+  var g = goiSoLieuLua(L);
+  if(!g.soCan && !g.soCam){ toast('Lứa này chưa có số thật để xuất (cân mẫu, đợt cám)'); return; }
+  var ten = 'so-lieu-' + tenTep(g.giong || 'chua-ghi-giong') + '-' + tenTep(g.lua) + '-' + (g.hatch || homNay()) + '.json';
+  var blob = new Blob([JSON.stringify(g)], { type:'application/json' }), file = null;
+  try{ file = new File([blob], ten, { type:'application/json' }); }catch(e){}
+  try{ if(file && navigator.share && navigator.canShare && navigator.canShare({ files:[file] })){ navigator.share({ files:[file], title:'Số liệu lứa ' + g.lua }).catch(function(er){ if(er && er.name === 'AbortError') return; taiTep(blob, ten); }); return; } }catch(e){}
+  taiTep(blob, ten);
+}
+function taiTep(blob, ten){
+  try{ var a = D.createElement('a'); a.href = URL.createObjectURL(blob); a.download = ten; D.body.appendChild(a); a.click(); setTimeout(function(){ try{ URL.revokeObjectURL(a.href); a.remove(); }catch(e){} }, 3000); toast('Đã lưu file ' + ten + ' vào máy', 4000); }
+  catch(e){ toast('⚠ Chưa lưu được file'); }
+}
+/* nạp file số liệu lứa (1 hoặc nhiều file) vào bộ nhớ */
+function napFileBoNho(){
+  if(laTho()) return;
+  var ip = D.createElement('input'); ip.type = 'file'; ip.accept = '.json,application/json'; ip.multiple = true; ip.style.display = 'none';
+  ip.addEventListener('change', function(){ var fs = Array.prototype.slice.call(ip.files || []); ip.remove(); docTepBoNho(fs); });
+  D.body.appendChild(ip); ip.click();
+}
+function docTepBoNho(fs){
+  var kq = { ok:0, hong:0, thieu:0 }, con = fs.length;
+  if(!con) return;
+  fs.forEach(function(fl){
+    var r = new FileReader();
+    r.onload = function(){ try{ nhanGoiBoNho(String(r.result || ''), kq); }catch(e){ kq.hong++; } xong(); };
+    r.onerror = function(){ kq.hong++; xong(); };
+    if(fl.size > 2e6){ kq.hong++; xong(); return; }
+    r.readAsText(fl);
+  });
+  function xong(){ if(--con > 0) return; ve(); toast(kq.ok ? '📚 Đã nạp ' + kq.ok + ' lứa vào bộ nhớ giống' + (kq.hong + kq.thieu ? ' · ' + (kq.hong + kq.thieu) + ' file không nạp được' : '') : '⚠ Không nạp được: file không phải số liệu lứa của Trại Gà Pro' + (kq.thieu ? ' hoặc chưa có tên giống' : ''), 4500); if(W2.moLai) try{ W2.moLai(); }catch(e){} }
+}
+var W2 = { moLai:null };
+function nhanGoiBoNho(txt, kq){
+  var x = null; try{ x = JSON.parse(txt); }catch(e){ kq.hong++; return; }
+  var g = sachSoLieu(x); if(!g){ kq.hong++; return; }
+  if(!g.giong){ kq.thieu++; return; }
+  var e = cuaBoNho(g, 'file'); if(!e){ kq.thieu++; return; }
+  if(datBoNho(e)) kq.ok++; else kq.hong++;
+}
+function xoaBoNho(id){
+  if(laTho() || !TG.laObj(A.cai.boNho) || !A.cai.boNho[id] || A.cai.boNho[id].xoa) return false;
+  var e = A.cai.boNho[id];
+  if(!confirm('Xoá lứa ' + (e.lua || '') + ' khỏi bộ nhớ giống ' + (e.giong || '') + '?\nLứa trong app và file không bị xoá; chỉ bộ nhớ không dùng số của lứa này nữa.')) return false;
+  A.cai.boNho[id] = { id:id, xoa:1 }; luuCai(); ve(); toast('Đã xoá khỏi bộ nhớ giống'); return true;
+}
+function dangChungBN(id){
+  if(!laQuanTri() || laTho()) return;
+  var e = TG.laObj(A.cai.boNho) ? A.cai.boNho[id] : null; if(!e || e.xoa){ toast('Không thấy lứa này trong bộ nhớ riêng'); return; }
+  if(!confirm('Đăng lứa ' + (e.lua || '') + ' (giống ' + (e.giong || '') + ') lên bộ nhớ CHUNG?\nMọi khách dùng app đều nhận số liệu này cho giống ' + (e.giong || '') + ' (khách chưa có bộ nhớ riêng của giống đó).')) return;
+  toast('Đang đăng lên bộ nhớ chung…');
+  Wn.TGP_SYNC.dangChung(e).then(function(){
+    if(!TG.laObj(A.bnChung)) A.bnChung = {};
+    A.bnChung[e.id] = JSON.parse(JSON.stringify(e)); try{ localStorage.setItem('tgp_bonho_chung_v1', JSON.stringify(A.bnChung)); }catch(x){}
+    ve(); toast('🌐 Đã đăng lứa ' + (e.lua || '') + ' lên bộ nhớ chung', 4000); if(W2.moLai) W2.moLai();
+  }, function(er){ toast('⚠ Chưa đăng được: ' + (er && er.code === 'permission-denied' ? 'máy chủ chưa mở bộ nhớ chung (dán luật Firestore Z21)' : 'kiểm tra mạng rồi thử lại'), 5000); });
+}
+function goChungBN(id){
+  if(!laQuanTri() || laTho()) return;
+  var e = TG.laObj(A.bnChung) ? A.bnChung[id] : null; if(!e) return;
+  if(!confirm('Gỡ lứa ' + (e.lua || '') + ' khỏi bộ nhớ CHUNG?\nKhách sẽ không dùng số liệu lứa này nữa. Bộ nhớ riêng của bạn không đổi.')) return;
+  Wn.TGP_SYNC.goChung(id).then(function(){
+    delete A.bnChung[id]; try{ localStorage.setItem('tgp_bonho_chung_v1', JSON.stringify(A.bnChung)); }catch(x){}
+    ve(); toast('Đã gỡ khỏi bộ nhớ chung'); if(W2.moLai) W2.moLai();
+  }, function(er){ toast('⚠ Chưa gỡ được: ' + (er && er.code === 'permission-denied' ? 'máy chủ chưa mở bộ nhớ chung (dán luật Firestore Z21)' : 'kiểm tra mạng rồi thử lại'), 5000); });
+}
+function dsTenGiong(){ var o = {}, a = []; dsBoNho().concat(dsBoNhoChung()).forEach(function(e){ if(!o[e.khoa]){ o[e.khoa] = 1; a.push(e.giong); } }); for(var id in A.lua) if(TG.own(A.lua, id)){ var L = A.lua[id]; if(L && !L.xoa && L.giong){ var k = khoaGiong(L); if(!o[k]){ o[k] = 1; a.push(String(L.giong).trim()); } } } return a; }
+function oGiong(gt, goi){ var ds = dsTenGiong(); return '<div class="f"><label>Giống gà</label><input name="giong" list="tg-dsgiong" value="' + esc(gt || '') + '" placeholder="' + esc(goi || '') + '"><datalist id="tg-dsgiong">' + ds.map(function(t){ return '<option value="' + esc(t) + '">'; }).join('') + '</datalist>'
+  + (dsBoNho().length || dsBoNhoChung().length ? '<span class="goi">Ghi đúng tên giống có trong 📚 bộ nhớ thì liều + lịch 120 ngày tính theo bộ nhớ.</span>' : '') + '</div>'; }
+function boGiongCua(L){ return L ? boGiong(khoaGiong(L)) : null; }
 function opt(){ return { NLC:Wn.NLC, S:A.mt ? GN.S : null, W:GN.W, IT:IT, cf:{ KG_SPLIT:A.cai.cam.moc, PCT_YOUNG:A.cai.cam.non, PCT_OLD:A.cai.cam.lon },
   lichRieng:A.cai.lichRieng, duong:duong(), cai:A.cai }; }
 function danTheoId(id){ for(var i = 0; i < A.dan.length; i++) if(A.dan[i].id === id) return A.dan[i]; return null; }
 function fCua(L){ var f = danTheoId(L.id); return f || { id:L.id, name:L.ten, hatch:L.hatch, count:TG.conSong(L) }; }
-function kh(f, L, ngay){ return TG.keHoach(f, L, ngay, opt()); }
+function optL(L, f){ var o = opt(); o.duong = duong(L); o.bsg = boGiongCua(L); if(L && lieuTheoThat(L)) o.Wthat = bangCanThat(f || fCua(L), L, o.bsg); return o; }   /* [TGP13] đường + bộ số theo giống của lứa · [TGP14] liều theo cân thật */
+function kh(f, L, ngay){ return TG.keHoach(f, L, ngay, optL(L, f)); }
+/* [TGP14] LIỀU LỊCH MT THEO CÂN THẬT của từng đàn / giống (mặc định bật; ✏️ Sửa lứa chọn "cân chuẩn" để y tin nhắc Gà Nòi).
+   kg/con ngày tuổi N: 1) cân mẫu của đàn (≤ 21 ngày trước, nhân theo đường tăng trọng) · 2) số thật của giống (bộ số giống, ngày có số thật)
+   · 3) đường tăng trọng của giống / trại · 4) cân chuẩn. Đàn chưa có số nào ⇒ đúng bảng chuẩn ⇒ liều y hệt Gà Nòi. */
+function lieuTheoThat(L){ return !!(L && khoaGiong(L) && L.lieuTheo !== 'chuan'); }   /* [TGP15] đàn CHƯA GHI GIỐNG ⇒ lịch + liều Gà Nòi chuẩn bản gốc (MINH TRÍ 19/12) */
+function canThatNgay(f, L, N, bg, dg){
+  var cu = TG.canUoc(L, f.hatch, TG.congNgay(f.hatch, N), dg);
+  if(cu.nguon === 'mau') return { kg:cu.kg, nguon:'mau', ngayMau:cu.ngayMau };
+  var r = (bg && Array.isArray(bg.ngay) && N >= 0 && N < bg.ngay.length) ? bg.ngay[N] : null;
+  if(r && r.nw > 0 && r.w > 0) return { kg:r.w, nguon:'giong', ten:bg.ten, soLua:r.nw };
+  return { kg:cu.kg, nguon:cu.nguon };
+}
+function bangCanThat(f, L, bg){
+  var k = 'W_' + L.id + '_' + (f && f.hatch); if(_bo && _bo[k]) return _bo[k];
+  var W = GN.W, out = {}, dg = duong(L); bg = bg || boGiongCua(L);
+  for(var n in W) if(TG.own(W, n)){ var w0 = +W[n]; if(!(w0 > 0)){ out[n] = W[n]; continue; } var c = canThatNgay(f, L, +n, bg, dg).kg; out[n] = c > 0 ? c : W[n]; }
+  if(_bo) _bo[k] = out; return out;
+}
+function nhanCanThat(f, L, N){
+  if(!khoaGiong(L)) return 'Đàn chưa ghi giống: liều theo lịch Gà Nòi chuẩn bản gốc. Ghi giống ở ✏️ Sửa lứa để liều theo cân thật';
+  if(!lieuTheoThat(L)) return 'Liều theo cân chuẩn (như tin nhắc Gà Nòi)';
+  var bg = boGiongCua(L), c = canThatNgay(f, L, N, bg, duong(L));
+  if(c.nguon === 'mau') return 'Liều theo cân thật của đàn (cân mẫu ' + TG.dm(c.ngayMau) + ')';
+  if(c.nguon === 'giong') return bg && bg.nguon === 'bonho' ? 'Liều theo bộ nhớ ' + (bg.loaiBoNho === 'chung' ? 'chung ' : '') + 'giống ' + c.ten + ' (' + bg.soBoNho + ' lứa)' : 'Liều theo số thật giống ' + c.ten;   /* [TGP15] */
+  if(c.nguon === 'rieng' && bg && bg.nguon === 'bonho') return 'Liều theo đường tăng trọng trong bộ nhớ giống ' + bg.ten;
+  if(c.nguon === 'rieng') return 'Liều theo đường tăng trọng của trại (đàn chưa cân mẫu)';
+  return 'Chưa có cân thật: liều theo cân chuẩn như Gà Nòi. Cân mẫu là liều tự theo cân thật';
+}
 /* giá vốn kho + chi chung trại: tính 1 lần cho mỗi lần vẽ (_bo), ngoài lúc vẽ thì tính mới */
 var _bo = null;
 function gvKho(){ if(_bo) return _bo.gv || (_bo.gv = TG.giaVonKho(A.kho)); return TG.giaVonKho(A.kho); }
@@ -2509,17 +2821,17 @@ function chungTrai(){
   var r = TG.chiaChiChung(A.kho.cc, ds, ng); if(_bo) _bo[k] = r; return r;
 }
 function coChiChung(){ return Array.isArray(A.kho.cc) && A.kho.cc.some(function(c){ return c && !c.xoa && +c.tien > 0; }); }
-function soLieu(f, L, ngay){ return TG.soLieuLua(f, L, phieuCuaDan(f.id), A.kho, ngay, { duong:duong(), giaBan:L.giaBan || A.cai.giaBan, gv:gvKho(), chung:coChiChung() ? (chungTrai().lua[L.id] || null) : null }); }
+function soLieu(f, L, ngay){ return TG.soLieuLua(f, L, phieuCuaDan(f.id), A.kho, ngay, { duong:duong(L), giaBan:L.giaBan || A.cai.giaBan, gv:gvKho(), chung:coChiChung() ? (chungTrai().lua[L.id] || null) : null }); }
 function nkNgay(L, ngay, tao){ if(!TG.laObj(L.nk)) L.nk = {}; if(!L.nk[ngay] && tao) L.nk[ngay] = {}; return L.nk[ngay] || null; }
 function danDangNuoi(){ return A.dan.filter(function(f){ var L = A.lua[f.id]; return !(L && L.ketThuc); }); }
 function luaCu(){ var o = []; for(var k in A.lua) if(TG.own(A.lua, k)){ var L = A.lua[k]; if(L && !L.xoa && (L.ketThuc || !danTheoId(k))) o.push(L); } o.sort(function(a, b){ return String(b.hatch).localeCompare(String(a.hatch)); }); return o; }
 function chetTB(L, ngay){ var s = 0, c = 0; for(var i = 1; i <= 7; i++){ var r = L.nk && L.nk[TG.congNgay(ngay, -i)]; if(r && r.chet != null){ s += +r.chet || 0; c++; } } return c ? s / c : 0; }
 function goiY(f, L, ngay){
   var hn = TG.hanNgung(L, f, A.mt ? GN.S : null, ngay);
-  return { ban:TG.goiYBan(f, L, ngay, { giaBan:L.giaBan || A.cai.giaBan, giaCam:A.cai.giaCam, chiNgay:A.cai.chiNgay, chetNgay:chetTB(L, ngay), duong:duong(), mucTieu:L.mucTieu, cai:A.cai, hanNgung:hn }), ngung:hn };
+  return { ban:TG.goiYBan(f, L, ngay, { giaBan:L.giaBan || A.cai.giaBan, giaCam:A.cai.giaCam, chiNgay:A.cai.chiNgay, chetNgay:chetTB(L, ngay), duong:duong(L), mucTieu:L.mucTieu, cai:A.cai, hanNgung:hn }), ngung:hn };
 }
 function canhBaoDan(f, L, ngay){
-  var o = opt(), k1 = TG.keHoach(f, L, ngay, o), k2 = TG.keHoach(f, L, TG.congNgay(ngay, 1), o);
+  var o = optL(L, f), k1 = TG.keHoach(f, L, ngay, o), k2 = TG.keHoach(f, L, TG.congNgay(ngay, 1), o);
   return TG.canhBao(f, L, ngay, { kho:A.kho, ve:phieuCuaDan(f.id), duong:o.duong, kh:k1, khMai:A.cai.canhMai ? k2 : null, ngung:TG.hanNgung(L, f, A.mt ? GN.S : null, ngay) });
 }
 function canhBaoKho(ngay){
@@ -2634,7 +2946,7 @@ function veNay(){
   }
   h += veViecNay(ds, ngay);   /* [TGP8] chủ xem việc hôm nay của thợ */
   ds.forEach(function(f){ h += theDanNay(f, ngay); });
-  h += '<p class="nho muted" style="text-align:center">Liều MT tính y như tin nhắc lịch của Gà Nòi (cân chuẩn ngày đầu đợt), chỉ để tham khảo. Thuốc dùng lúc nào ghi lúc đó (✓ rồi nhập số đã pha, hoặc 💊 Dùng thuốc). Cám ghi theo từng đợt ở 🌾 Nhập cám.</p>';
+  h += '<p class="nho muted" style="text-align:center">Liều MT tính theo công thức của Gà Nòi (cân ngày đầu đợt), dùng cân thật của từng đàn đã ghi giống: cân mẫu, bộ nhớ giống; đàn chưa ghi giống hoặc chưa có số thì theo cân chuẩn Gà Nòi. Đổi ở ✏️ Sửa lứa. Chỉ để tham khảo. Thuốc dùng lúc nào ghi lúc đó (✓ rồi nhập số đã pha, hoặc 💊 Dùng thuốc). Cám ghi theo từng đợt ở 🌾 Nhập cám.</p>';
   return h;
 }
 function theDanNay(f, ngay){
@@ -2652,7 +2964,9 @@ function theDanNay(f, ngay){
     h += '<div class="mt">' + k.mt.dong.map(function(s){
       var nho = /^(📝|⚖)/.test(s), i = s.indexOf(' → ');
       return '<div class="l' + (nho ? ' nho' : '') + '">' + (i < 0 ? esc(s) : esc(s.slice(0, i)) + ' → <b class="ld">' + esc(s.slice(i + 3)) + '</b>') + '</div>';
-    }).join('') + (k.that.length ? '<div class="l nho">🎯 Theo cân thật hôm nay (' + soVN(k.kgCon, 2) + ' kg/con): ' + esc(k.that.join(' · ')) + '</div>' : '') + '</div>';
+    }).join('') + (k.that.length ? '<div class="l nho">🎯 Theo cân thật hôm nay (' + soVN(k.kgCon, 2) + ' kg/con): ' + esc(k.that.join(' · ')) + '</div>' : '')
+      + (k.giong && k.giong.txt.length ? '<div class="l nho">🧬 Theo số thật giống ' + esc(k.giong.ten) + ' (' + soVN(k.giong.w, 2) + ' kg/con' + (k.giong.cam > 0 ? ', cám ' + soVN(k.giong.cam, 0) + ' g/con' : '') + '): ' + esc(k.giong.txt.join(' · ')) + '</div>' : '')   /* [TGP13] */
+      + (k.mt.coLieu && isFinite(k.N) ? '<div class="l nho">🎯 ' + esc(nhanCanThat(f, L, k.N)) + '</div>' : '') + '</div>';   /* [TGP14] dòng cuối: liều đang theo cân nào */
   }else if(k.mt && k.mt.ngoai){
     h += '<div class="mt"><div class="l nho">' + (k.mt.het ? 'Đã qua lịch 120 ngày — chỉ còn việc chăm sóc hằng ngày.' : 'Chưa tới ngày có lịch.') + '</div></div>';
   }else if(!A.mt && (!L.lich || L.lich === 'mt')){
@@ -3080,6 +3394,8 @@ function camHomNay(f, L, ngay, thamKhao){
   if(mau && song > 0){ var g = TG.gTheoMau(mau, N); if(g > 0) return { kg:g * song / 1000, nhan:'kg cám/ngày (tự ghi theo mẫu)' }; }
   var ct = TG.camTheoNgay(L, A.kho, ngay), kin = ct.nhom.filter(function(x){ return x.soNgay > 0 && x.kgNgay > 0; }), cuoi = kin[kin.length - 1];
   if(cuoi && song > 0){ var c = TG.conNgay(L, cuoi.ngay, phieuCuaDan(L.id)); if(c > 0) return { kg:cuoi.kgNgay / c * song, nhan:'kg cám/ngày (theo các đợt cám)' }; }
+  var bg = boGiongCua(L), rg = (bg && isFinite(N) && N >= 0 && N < bg.ngay.length) ? bg.ngay[N] : null;   /* [TGP13] chưa có đợt cám khép ⇒ theo số thật của giống */
+  if(rg && rg.nc > 0 && rg.cam > 0 && song > 0) return { kg:rg.cam * song / 1000, nhan:'kg cám/ngày (theo giống)' };
   return { kg:thamKhao, nhan:'kg cám/ngày (tham khảo)' };
 }
 function dongCamThe(f, L, ngay){
@@ -3196,6 +3512,92 @@ function luuMauCam(id){
   A.cai.mauCam[mid] = { id:mid, ten:ten, lua:L.id, ngay:homNay(), g:mu.g, tu:mu.tu, toi:mu.toi, soNgay:mu.soNgay, kg:mu.kg, ai:tenNguoi() };
   luuCai(); ve(); toast('💾 Đã lưu mẫu cám “' + ten + '” (' + mu.soNgay + ' ngày)');
 }
+/* ─────────── [TGP13] SỐ THẬT TỪNG NGÀY (1 lứa) · BỘ SỐ GIỐNG 120 NGÀY ─────────── */
+function oUoc(v, uoc, ts){ if(!(v > 0) && !(v < 0)) return ''; var t = soVN(v, ts); return uoc ? '<i class="muted">~' + t + '</i>' : t; }
+function veTungNgay(id, f, L){
+  var st = TG.soThatLua(f, L, A.kho, phieuCuaDan(id)), h = '';
+  h += '<div class="row"><h2 style="margin:0">📈 Số thật từng ngày</h2><span class="sp"></span><button class="btn nho" type="button" data-a="moGiong" data-c="' + esc(khoaGiong(L)) + '">🧬 Bộ số giống</button></div>';
+  h += '<p class="nho muted">Tăng trọng lấy từ ⚖️ Cân mẫu (giữa 2 lần cân app chia đều cho các ngày). Cám lấy từ 🌾 Nhập cám (đợt đã ăn hết, tức đã nhập đợt kế, mới tính). Không lấy số bảng chuẩn.</p>';
+  var ks = Object.keys(st.d).map(Number).sort(function(a, b){ return b - a; });
+  if(!ks.length) return h + '<div class="rong">Chưa có số thật.<br><span class="nho">Cân mẫu ít nhất 2 lần (mỗi tuần 10–20 con) và ghi các đợt 🌾 Nhập cám, app tự tính tăng trọng và cám ăn từng ngày.</span></div>';
+  if(!laTho()){   /* [TGP15] lứa chuẩn ⇒ đưa vào bộ nhớ giống / xuất file số liệu */
+    var daCo = TG.laObj(A.cai.boNho) && dsBoNho().some(function(e){ return e.luaId === L.id && e.nguon === 'lua'; });
+    h += '<div class="bar" style="margin:6px 0"><button type="button" class="btn nho pri" data-a="luaVaoBoNho" data-id="' + esc(id) + '">📚 ' + (daCo ? 'Cập nhật trong bộ nhớ' : 'Đưa vào bộ nhớ giống') + '</button><button type="button" class="btn nho" data-a="xuatFileLua" data-id="' + esc(id) + '">📤 Xuất file số liệu</button></div>';
+  }
+  var sT = 0, nT = 0, sC = 0, nC = 0, cB = 0, tB = 0;
+  ks.forEach(function(N){ var r = st.d[N]; if(r.tt != null){ sT += r.tt; nT++; } if(r.cam > 0){ sC += r.cam; nC++; } if(r.tt > 0 && r.cam > 0){ cB += r.cam; tB += r.tt; } });
+  h += '<div class="grid3">'
+    + '<div class="o"><b class="so">' + (nT ? soVN(sT / nT, 1) : '—') + '</b><span>g tăng/con/ngày (TB)</span></div>'
+    + '<div class="o"><b class="so">' + (nC ? soVN(sC / nC, 0) : '—') + '</b><span>g cám/con/ngày (TB)</span></div>'
+    + '<div class="o"><b class="so">' + (tB > 0 ? soVN(cB / tB, 2) : '—') + '</b><span>kg cám/kg tăng</span></div></div>';
+  if(st.soCan === 1) h += '<p class="nho muted">Mới cân 1 lần: cân thêm lần nữa là có tăng trọng.</p>';
+  h += '<div class="cuon"><table class="bang"><tr><th>N</th><th>Ngày</th><th>kg/con</th><th>Tăng g/ngày</th><th>Cám g/con</th><th>Cám/tăng</th></tr>';
+  ks.slice(0, 200).forEach(function(N){
+    var r = st.d[N];
+    h += '<tr><td>' + N + '</td><td>' + TG.dm(TG.congNgay(f.hatch, N)) + '</td><td>' + (r.w > 0 ? (r.can ? '<b>⚖ ' + soVN(r.w, 3) + '</b>' : soVN(r.w, 3)) : '') + '</td><td>'
+      + (r.tt != null ? soVN(r.tt, 1) : '') + '</td><td>' + (r.cam > 0 ? soVN(r.cam, 0) : '') + '</td><td>' + (r.tt > 0 && r.cam > 0 ? soVN(r.cam / r.tt, 2) : '') + '</td></tr>';
+  });
+  h += '</table></div><p class="nho muted">⚖ = ngày có cân mẫu (dòng có cân lúc nhận giống nếu đã ghi kg giống). Số của lứa này được gom vào 🧬 Bộ số giống ' + esc(tenGiong(khoaGiong(L))) + '.</p>';
+  return h;
+}
+function moGiong(k){
+  var ds = dsKhoaGiong(), tho = laTho();
+  W2.moLai = function(){ var kk = k; if($('#tg-sheet').classList.contains('mo')){ dongSheet(); sauKhiDong(function(){ moGiong(kk); }); } };   /* [TGP15] nạp / xoá bộ nhớ ⇒ vẽ lại bảng */
+  if(!ds.length){
+    moSheet('🧬 Bộ số giống', '<div class="rong">Chưa có lứa nào và bộ nhớ giống còn trống.</div>' + (tho ? '' : '<button type="button" class="btn full" data-a="napFileBoNho">📥 Nạp file số liệu lứa vào bộ nhớ</button>')); return;
+  }
+  if(k == null || ds.indexOf(k) < 0){ var f0 = danDangNuoi()[0], L0 = f0 ? A.lua[f0.id] : null; k = (L0 && ds.indexOf(khoaGiong(L0)) >= 0) ? khoaGiong(L0) : ds[0]; }
+  var b = boGiong(k), h = '', mem = k ? dsBoNho(k) : [], chg = k ? dsBoNhoChung(k) : [], ad = laQuanTri(), coC = {};
+  chg.forEach(function(e){ coC[e.id] = 1; });
+  if(ds.length > 1) h += '<div class="bar" style="flex-wrap:wrap;margin-bottom:6px">' + ds.map(function(kk){ return '<button type="button" class="btn nho' + (kk === k ? ' pri' : '') + '" data-a="moGiong" data-c="' + esc(kk) + '">' + esc(tenGiong(kk)) + '</button>'; }).join('') + '</div>';
+  /* [TGP15] 📚 bộ nhớ của giống: danh sách lứa đã đưa vào, nạp file, xoá */
+  h += '<div class="card" style="margin:0 0 8px;padding:10px"><div class="row"><b>📚 Bộ nhớ giống ' + esc(b.ten) + '</b><span class="sp"></span>' + (tho ? '' : '<button type="button" class="btn nho" data-a="napFileBoNho">📥 Nạp file</button>') + '</div>';
+  if(mem.length) h += '<p class="nho" style="margin:4px 0">Liều, lịch 120 ngày và cám gợi ý của đàn giống này đang tính theo <b>' + mem.length + ' lứa trong bộ nhớ</b>:</p><ul class="ds">' + mem.map(function(e){
+      return '<li><div class="c1"><b>' + esc(e.lua || 'Lứa') + '</b>' + (e.hatch ? ' · vào ' + TG.dmy(e.hatch) : '') + '<div class="nho muted">' + (+e.soCan || 0) + ' lần cân · ' + (+e.soCam || 0) + ' ngày có cám · N' + (+e.tu || 0) + '–N' + (+e.den || 0) + ' · ' + (e.nguon === 'file' ? 'nạp từ file' : 'đưa từ lứa') + ' ' + (e.ngay ? TG.dm(e.ngay) : '') + '</div></div>'
+        + (ad && !tho ? '<button class="btn nho" type="button" data-a="dangChung" data-c="' + esc(e.id) + '">' + (coC[e.id] ? '🌐 Đăng lại' : '🌐 Đăng chung') + '</button>' : '')
+        + (tho ? '' : '<button class="btn nhe nho" type="button" data-a="xoaBoNho" data-c="' + esc(e.id) + '" aria-label="Xoá khỏi bộ nhớ">🗑</button>') + '</li>'; }).join('') + '</ul>';
+  else h += '<p class="nho muted" style="margin:4px 0">' + (k ? (chg.length ? 'Giống này chưa có lứa nào trong bộ nhớ riêng nên đang dùng 🌐 bộ nhớ chung bên dưới. ' : 'Giống này chưa có lứa nào trong bộ nhớ nên app đang tự gom từ các lứa cùng giống. ') : '') + 'Đưa lứa chuẩn vào bộ nhớ: Đàn → chọn lứa → 📈 Từng ngày → 📚 Đưa vào bộ nhớ, hoặc 📥 Nạp file số liệu lứa đã xuất.</p>';
+  h += '</div>';
+  /* [TGP15] 🌐 bộ nhớ chung: quản trị đăng / gỡ, khách chỉ xem */
+  if(k && (chg.length || ad)){
+    h += '<div class="card" style="margin:0 0 8px;padding:10px"><b>🌐 Bộ nhớ chung giống ' + esc(b.ten) + '</b><div class="nho muted">' + (ad ? 'Bạn là quản trị: lứa bạn đăng ở đây mọi khách đều nhận (chỉ xem). Bấm 🌐 Đăng chung ở lứa trong bộ nhớ riêng phía trên.' : 'Số liệu do nhà cung cấp app đăng, chỉ xem.') + '</div>';
+    if(chg.length) h += '<ul class="ds">' + chg.map(function(e){
+        return '<li><div class="c1"><b>' + esc(e.lua || 'Lứa') + '</b>' + (e.hatch ? ' · vào ' + TG.dmy(e.hatch) : '') + '<div class="nho muted">' + (+e.soCan || 0) + ' lần cân · ' + (+e.soCam || 0) + ' ngày có cám · N' + (+e.tu || 0) + '–N' + (+e.den || 0) + '</div></div>'
+          + (ad && !tho ? '<button class="btn nhe nho" type="button" data-a="goChung" data-c="' + esc(e.id) + '" aria-label="Gỡ khỏi bộ nhớ chung">🗑</button>' : '') + '</li>'; }).join('') + '</ul>';
+    else h += '<p class="nho muted" style="margin:4px 0">Chưa đăng lứa nào của giống này.</p>';
+    if(chg.length && mem.length) h += '<p class="nho muted" style="margin:4px 0">Máy này có bộ nhớ riêng của giống này nên đang dùng bộ nhớ riêng.</p>';
+    h += '</div>';
+  }
+  h += '<p class="nho" style="margin:0 0 6px">' + (b.nguon === 'bonho' ? 'Bảng dưới lấy từ ' + b.soBoNho + ' lứa trong bộ nhớ ' + (b.loaiBoNho === 'chung' ? 'chung' : 'riêng') + ' · ' : b.soLua + ' lứa giống này · ') + b.luaCan + ' lứa có cân mẫu · ' + b.luaCam + ' lứa có số cám.</p>';
+  if(!k) h += '<p class="nho muted">Các lứa chưa ghi giống đang gộp chung. Ghi giống ở ✏️ Sửa lứa (vd: gà nòi, gà ta, gà lai) để app tách bộ số riêng cho từng giống.</p>';
+  if(!b.coW && !b.coC){
+    h += '<div class="rong">Chưa có số thật.<br><span class="nho">Cân mẫu mỗi tuần và ghi các đợt 🌾 Nhập cám cho các đàn giống này, app tự gom thành bộ số 120 ngày.</span></div>';
+    moSheet('🧬 Bộ số giống · ' + b.ten, h); return;
+  }
+  var r120 = b.ngay[120];
+  h += '<div class="grid3">'
+    + '<div class="o"><b class="so">' + (b.ttTB ? soVN(b.ttTB, 1) : '—') + '</b><span>g tăng/con/ngày (TB)</span></div>'
+    + '<div class="o"><b class="so">' + (b.fcr ? soVN(b.fcr, 2) : '—') + '</b><span>kg cám/kg tăng</span></div>'
+    + '<div class="o"><b class="so">' + (r120 && r120.w > 0 ? (r120.uw ? '~' : '') + soVN(r120.w, 2) : '—') + '</b><span>kg/con ngày 120</span></div></div>';
+  h += '<p class="nho muted" style="margin:6px 0">Số thật có ở ' + b.coW + '/121 ngày về cân, ' + b.coC + '/121 ngày về cám. Số có dấu ~ là ước theo hình dạng bảng chuẩn (cám: theo tỉ lệ cám/thể trọng của ngày có số gần nhất). Cân và nhập cám thêm thì app tự thay bằng số thật.</p>';
+  h += '<div class="cuon" style="max-height:52vh"><table class="bang"><tr><th>N</th><th>kg/con</th><th>Tăng g/ngày</th><th>Cám g/con</th><th>Lứa</th></tr>';
+  b.ngay.forEach(function(r){
+    h += '<tr><td>' + r.N + '</td><td>' + oUoc(r.w, r.uw, 3) + '</td><td>' + (r.tt != null ? oUoc(r.tt, r.utt, 1) : '') + '</td><td>' + oUoc(r.cam, r.uc, 0) + '</td><td>' + (Math.max(r.nw, r.nc) || '') + '</td></tr>';
+  });
+  h += '</table></div>';
+  h += '<p class="nho" style="margin-top:8px"><b>App đang dùng bộ số này ở:</b><br>• Hôm nay: dòng 🧬 liều tham khảo theo kg/con và cám thật của giống (dòng lịch MT vẫn y hệt Gà Nòi).<br>• kg cám/ngày gợi ý cho đàn chưa có đợt cám ăn hết.<br>• Ước kg/con theo đường tăng trọng của giống (khi đàn lâu chưa cân).</p>';
+  if(!tho && b.coC >= 7) h += '<button type="button" class="btn full" data-a="luuMauGiong" data-c="' + esc(k) + '">💾 Lưu cám của giống này làm mẫu cám (để tự ghi cám)</button>';
+  moSheet('🧬 Bộ số giống · ' + b.ten, h);
+}
+function luuMauGiong(k){
+  if(laTho()) return; k = k || ''; var b = boGiong(k), g = {}, tu = Infinity, toi = -Infinity, n = 0;
+  b.ngay.forEach(function(r){ if(r.nc > 0 && r.cam > 0){ g[r.N] = r.cam; n++; if(r.N < tu) tu = r.N; if(r.N > toi) toi = r.N; } });
+  if(n < 7){ toast('Chưa đủ số ngày có cám thật'); return; }
+  if(!TG.laObj(A.cai.mauCam)) A.cai.mauCam = {};
+  var mid = 'mg_' + (TG.boDau(k).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'chua_ghi'), ten = 'Giống ' + b.ten;
+  A.cai.mauCam[mid] = { id:mid, ten:ten, lua:'', giong:k, ngay:homNay(), g:g, tu:tu, toi:toi, soNgay:n, kg:0, ai:tenNguoi() };
+  luuCai(); ve(); toast('💾 Đã lưu mẫu cám “' + ten + '” (' + n + ' ngày có số thật). Bật tự ghi ở tab 🌾 Cám của từng đàn.', 4500);
+}
 function moBatCamTD(id){
   var L = A.lua[id]; if(!L || laTho()) return; var f = fCua(L), dm_ = dsMauCam(), ck = camKho();
   if(!dm_.length || !ck.length){ toast('Cần có mẫu cám và cám trong kho'); return; }
@@ -3244,7 +3646,7 @@ function moCanMau(fid, mau){
   var h = chonDan(fid) + oNgay('ngay', 'Ngày cân', homNay())
     + '<div class="grid2">' + oSo('n', 'Số con cân', mau.n || '', 'vd 10') + oSo('kg', 'Tổng kg', mau.kg || '', 'vd 12,5') + '</div>'
     + '<div class="f"><label>…hoặc gõ cân TỪNG CON (kg, cách nhau bằng khoảng trắng)</label><textarea name="ds" placeholder="1,2 1,35 1,1 1,25 …">' + esc(mau.ds || '') + '</textarea>'
-    + '<span class="goi">Gõ từng con thì app tính thêm độ đồng đều. Cân chuẩn hôm nay: ' + soVN(TG.canTheoDuong(k.N, duong()), 2) + ' kg/con.</span></div>';
+    + '<span class="goi">Gõ từng con thì app tính thêm độ đồng đều. Cân chuẩn hôm nay: ' + soVN(TG.canTheoDuong(k.N, duong(L)), 2) + ' kg/con.</span></div>';
   moSheet('⚖️ Cân mẫu · ' + f.name, h, function(fm){
     var id = giaTri(fm, 'dan') || fid, L2 = A.lua[id];
     var ng = giaTri(fm, 'ngay') || homNay();
@@ -3258,7 +3660,7 @@ function moCanMau(fid, mau){
     L2.cm.push(x);
     var r = nkNgay(L2, ng, true); if(!TG.laObj(r.v)) r.v = {}; r.v.canmau = { g:gioPhut(), ai:tenNguoi() };
     luuLua(id); ve();
-    var dd = TG.dongDeu(x.ds), w = kg / n, chuan = TG.canTheoDuong(TG.tuoi(L2.hatch, ng), duong());
+    var dd = TG.dongDeu(x.ds), w = kg / n, chuan = TG.canTheoDuong(TG.tuoi(L2.hatch, ng), duong(L2));
     toast('Đã lưu: ' + soVN(w, 2) + ' kg/con' + (chuan > 0 ? ' (' + (w >= chuan ? '+' : '') + soVN((w / chuan - 1) * 100, 0) + '% so chuẩn)' : '') + (dd ? ' · đều ' + soVN(dd.deu, 0) + '%' : ''), 4500);
   });
 }
@@ -3268,7 +3670,7 @@ function moThemDan(){
   var h = oChu('ten', 'Tên đàn', '', 'vd Chuồng 1 · lứa tháng 12')
     + '<div class="grid2">' + oNgay('hatch', 'Ngày vào gà', homNay()) + oSo('tuoi', '…hoặc ngày tuổi hôm nay', '', 'vd 0') + '</div>'
     + '<div class="grid2">' + oSo('count', 'Số con', '', 'vd 1000') + (laTho() ? '' : oSo('giaGiong', 'Giá giống (đ/con)', '', 'vd 12000')) + '</div>'
-    + '<div class="grid2">' + oChu('giong', 'Giống gà', '', 'vd gà nòi') + oChu('chuong', 'Chuồng / khu', '', '') + '</div>'
+    + '<div class="grid2">' + oGiong('', 'vd gà nòi') + oChu('chuong', 'Chuồng / khu', '', '') + '</div>'
     + '<p class="nho muted">Đàn này hiện luôn bên Gà Nòi (lịch, nhắc lịch) và Cân Gà Pro (chọn đàn khi bán).</p>';
   moSheet('➕ Thêm đàn', h, function(fm){
     var ten = giaTri(fm, 'ten').trim(), hatch = giaTri(fm, 'hatch'), tuoi = soNhap(giaTri(fm, 'tuoi')), cnt = Math.round(soNhap(giaTri(fm, 'count')));
@@ -3290,10 +3692,12 @@ function moSuaLua(id){
   var L = A.lua[id]; if(!L) return;
   var f = fCua(L), lr = A.cai.lichRieng || {};
   var h = '<div class="grid2">' + oSo('dau', 'Số con đầu lứa', L.dau) + (laTho() ? '' : oSo('giaGiong', 'Giá giống (đ/con)', L.giaGiong || '')) + '</div>'
-    + '<div class="grid2">' + oChu('giong', 'Giống gà', L.giong) + oChu('chuong', 'Chuồng / khu', L.chuong) + '</div>'
+    + '<div class="grid2">' + oGiong(L.giong, '') + oChu('chuong', 'Chuồng / khu', L.chuong) + '</div>'
     + '<div class="grid2">' + oSo('mucTieu', 'Cân xuất chuồng mục tiêu (kg/con)', L.mucTieu || '', 'vd 1,8') + (laTho() ? '' : oSo('giaBan', 'Giá bán dự kiến (đ/kg)', L.giaBan || '', A.cai.giaBan ? 'mặc định ' + soVN(A.cai.giaBan, 0) : 'vd 75000')) + '</div>'
     + '<div class="f"><label>Lịch thuốc</label><select name="lich"><option value="mt"' + ((!L.lich || L.lich === 'mt') ? ' selected' : '') + '>Lịch MT 120 ngày (như Gà Nòi)</option>'
     + Object.keys(lr).map(function(k){ return '<option value="' + esc(k) + '"' + (L.lich === k ? ' selected' : '') + '>' + esc(lr[k].ten || k) + '</option>'; }).join('') + '</select></div>'
+    + '<div class="f"><label>Liều lịch MT tính theo</label><select name="lieuTheo"><option value="that"' + (lieuTheoThat(L) ? ' selected' : '') + '>Cân thật của đàn, giống (tự cập nhật)</option><option value="chuan"' + (lieuTheoThat(L) ? '' : ' selected') + '>Cân chuẩn (y tin nhắc Gà Nòi)</option></select>'
+    + '<span class="goi">Cân thật: có cân mẫu thì theo cân mẫu, chưa cân thì theo bộ nhớ / số thật của giống, chưa có số nào thì theo cân chuẩn. Đàn chưa ghi giống luôn theo lịch Gà Nòi chuẩn bản gốc.</span></div>'   /* [TGP14] [TGP15] */
     + oSo('dem', 'Đếm lại thực tế: hiện còn bao nhiêu con? (để trống nếu không đếm)', '', 'đang tính ' + TG.conSong(L))
     + '<p class="nho muted">Tên + ngày vào gà sửa ở mục “Sửa tên / ngày vào” bên dưới — sửa ở đây là Gà Nòi + Cân Gà thấy theo.</p>'
     + oChu('ten', 'Tên đàn', f.name) + oNgay('hatch', 'Ngày vào gà', f.hatch);
@@ -3305,6 +3709,7 @@ function moSuaLua(id){
     L.giong = giaTri(fm, 'giong').trim().slice(0, 60); L.chuong = giaTri(fm, 'chuong').trim().slice(0, 60);
     var mt = soNhap(giaTri(fm, 'mucTieu')); L.mucTieu = mt > 0 && mt < 15 ? mt : 0;
     L.lich = giaTri(fm, 'lich') || 'mt';
+    if(giaTri(fm, 'lieuTheo') === 'chuan') L.lieuTheo = 'chuan'; else delete L.lieuTheo;   /* [TGP14] */
     var dem = soNhap(giaTri(fm, 'dem'));
     if(dem >= 0 && String(giaTri(fm, 'dem')).trim() !== ''){ L.dc = Math.round(+L.dc || 0) + (Math.round(dem) - TG.conSong(L)); }
     var ten = giaTri(fm, 'ten').trim().replace(/[<>"'\\]/g, '').slice(0, 60), hatch = giaTri(fm, 'hatch');
@@ -3538,7 +3943,7 @@ function veSoSanh(cu){
   return h + '</div>';
 }
 function soCungTuoi(L, hatch, N){   /* hao, cám đã đổ / con đầu, cân ước ở tuổi N */
-  var d = TG.congNgay(hatch, N), dau = +L.dau || 0, ct = TG.camTheoNgay(L, A.kho, d), cu = TG.canUoc(L, hatch, d, duong());
+  var d = TG.congNgay(hatch, N), dau = +L.dau || 0, ct = TG.camTheoNgay(L, A.kho, d), cu = TG.canUoc(L, hatch, d, duong(L));
   return { hao:dau > 0 ? (TG.tongNK(L, 'chet', d) + TG.tongNK(L, 'loai', d)) / dau : 0, cam:dau > 0 ? (ct.tongDo + ct.tongNk) / dau : 0, can:cu.kg, canMau:cu.nguon === 'mau' };
 }
 function veSoTuoi(f, L){
@@ -3688,7 +4093,7 @@ function veLua(id){
   h += '<div class="card"><h2>📈 Tăng trọng</h2>' + bieuDo(f, L) + '</div>';
   h += veSoTuoi(f, L);   /* [TGP8] so với lứa tốt nhất cùng tuổi */
   /* các phần */
-  var P = [['nk', '📝 Nhật ký'], ['cam', '🌾 Cám'], ['cm', '⚖️ Cân mẫu'], ['ban', '🧺 Bán']]; if(!tho) P.push(['chi', '💸 Chi phí']);
+  var P = [['nk', '📝 Nhật ký'], ['cam', '🌾 Cám'], ['cm', '⚖️ Cân mẫu'], ['ngay', '📈 Từng ngày'], ['ban', '🧺 Bán']]; if(!tho) P.push(['chi', '💸 Chi phí']);   /* [TGP13] */
   h += '<div class="tabs2">' + P.map(function(p){ return '<button type="button" data-a="phan" data-p="' + p[0] + '" class="' + (A.xemPhan === p[0] || (A.xemPhan === 'tq' && p[0] === 'nk') ? 'chon' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>';
   var ph = A.xemPhan === 'tq' ? 'nk' : A.xemPhan;
   h += '<div class="card">';
@@ -3711,11 +4116,13 @@ function veLua(id){
     var cm = (L.cm || []).slice().sort(function(a, b){ return String(b.ngay).localeCompare(String(a.ngay)); });
     if(!cm.length) h += '<div class="rong">Chưa cân mẫu lần nào. Cân 10–20 con mỗi tuần để app ước cân, liều, cám, ngày bán đúng hơn.</div>';
     else h += '<ul class="ds">' + cm.map(function(x){
-      var N = TG.tuoi(f.hatch, x.ngay), w = x.kg / x.n, c = TG.canTheoDuong(N, duong()), dd = TG.dongDeu(x.ds);
+      var N = TG.tuoi(f.hatch, x.ngay), w = x.kg / x.n, c = TG.canTheoDuong(N, duong(L)), dd = TG.dongDeu(x.ds);
       return '<li><div class="c1"><b>' + TG.dmy(x.ngay) + '</b> · N' + N + '<div class="nho muted">' + x.n + ' con · ' + soVN(x.kg, 2) + ' kg' + (dd ? ' · đều ' + soVN(dd.deu, 0) + '% · CV ' + soVN(dd.cv, 1) + '%' : '') + '</div></div>'
         + '<div class="c2"><b class="so">' + soVN(w, 2) + '</b> kg/con<div class="nho" style="color:' + (c > 0 && w < c * 0.9 ? 'var(--bad)' : 'var(--ok)') + '">' + (c > 0 ? (w >= c ? '+' : '') + soVN((w / c - 1) * 100, 0) + '% chuẩn' : '') + '</div></div>'
         + (tho ? '' : '<button class="btn nhe nho" data-a="xoaCm" data-id="' + esc(id) + '" data-c="' + esc(x.id) + '" aria-label="Xoá">🗑</button>') + '</li>';
     }).join('') + '</ul>';
+  }else if(ph === 'ngay'){
+    h += veTungNgay(id, f, L);   /* [TGP13] */
   }else if(ph === 'ban'){
     var pv = phieuCuaDan(id);
     h += '<div class="row"><h2 style="margin:0">Bán</h2><span class="sp"></span><button class="btn nho" data-a="banTay" data-id="' + esc(id) + '">+ Ghi tay</button></div>';
@@ -3813,7 +4220,7 @@ function bieuDo(f, L){
   var nMax = Math.max(30, Math.min(160, Math.max(TG.tuoi(f.hatch, homNay()) + 10, 0)));
   var mau = (L.cm || []).map(function(x){ return { N:TG.tuoi(f.hatch, x.ngay), w:x.kg / x.n }; }).filter(function(p){ return isFinite(p.N) && p.N >= 0; });
   mau.forEach(function(p){ if(p.N + 5 > nMax) nMax = Math.min(200, p.N + 5); });
-  var dg = duong(), wMax = 0, n;
+  var dg = duong(L), wMax = 0, n;
   for(n = 0; n <= nMax; n++){ wMax = Math.max(wMax, TG.canChuan(n), dg ? TG.canTheoDuong(n, dg) : 0); }
   mau.forEach(function(p){ wMax = Math.max(wMax, p.w); });
   wMax = Math.ceil(wMax * 1.1 * 2) / 2 || 1;
@@ -3981,6 +4388,7 @@ function veThem(){
   var tho = laTho(), k = kem(), o = [];
   if(!tho) o.push(['can', 'tab', 'Cân gà', nhaTrai() === 'MINH-TRI' ? 'trong Gà Nòi QTC' : 'Cân Gà Pro', 'vang'], ['gn', 'tab', 'Thuốc, tính liều', gnNguon() === 'qtc' ? 'Gà Nòi QTC' : 'Gà Nòi QT', '']);
   o.push(['ai', 'tab', 'Trợ lý', 'hỏi, làm giúp', ''], ['mt', 'mayTinh', 'Máy tính', 'cộng trừ nhân chia', '']);   /* [TGP9] 🧮 máy tính không gắn ô (ô số thì chạm vào ô là có) */
+  if(!tho) o.push(['giong', 'moGiong', 'Bộ số giống', 'bộ nhớ liều, lịch 120 ngày', '']);   /* [TGP13] */
   if(!tho) o.push(['tien', 'xemTien', 'Lời lỗ cả trại', 'mọi lứa', ''], ['chung', 'chiChung', 'Chi chung trại', 'điện, công', ''], ['lich', 'lichRieng', 'Lịch riêng', 'thuốc, vaccine', ''],
     ['bao', 'baoCao', 'Gửi báo cáo', 'cả trại', ''], ['tho', 'tab:cai', 'Người làm', 'chế độ thợ', '']);
   o.push(['cai', 'tab', 'Cài đặt', tho ? 'chế độ thợ' : 'giá, giao diện', '']);
@@ -4291,6 +4699,14 @@ D.addEventListener('click', function(e){
       case 'doCam': moDoCam(id); break;   /* [TGP6] */
       case 'xoaDoCam': xoaDoCam(id, c); break;
       case 'luuMauCam': luuMauCam(id); break;
+      case 'moGiong': (function(kk){ if($('#tg-sheet').classList.contains('mo')){ dongSheet(); sauKhiDong(function(){ moGiong(kk); }); } else moGiong(kk); })(c); break;   /* [TGP13] */
+      case 'luuMauGiong': luuMauGiong(c); break;
+      case 'luaVaoBoNho': luaVaoBoNho(id); break;   /* [TGP15] */
+      case 'xuatFileLua': xuatFileLua(id); break;
+      case 'napFileBoNho': napFileBoNho(); break;
+      case 'dangChung': dangChungBN(c); break;
+      case 'goChung': goChungBN(c); break;
+      case 'xoaBoNho': if(xoaBoNho(c) && W2.moLai) W2.moLai(); break;
       case 'xoaMauCam': if(!laTho() && TG.laObj(A.cai.mauCam) && A.cai.mauCam[c] && confirm('Xoá mẫu cám này? Đàn đang tự ghi theo mẫu này sẽ ngừng tự ghi.')){ A.cai.mauCam[c] = { id:c, xoa:1 }; luuCai(); ve(); } break;
       case 'batCamTD': moBatCamTD(id); break;
       case 'tatCamTD': tatCamTD(id); break;   /* [TGP4] */
@@ -4372,6 +4788,9 @@ Wn.TGP.tinhTienTrai = tinhTienTrai; Wn.TGP.veThem = veThem; Wn.TGP.canNguon = ca
 Wn.TGP.xuatThuocMT = xuatThuocMT; Wn.TGP.moDungThuoc = moDungThuoc; Wn.TGP.xoaDungThuoc = xoaDungThuoc; Wn.TGP.mhChoMT = mhChoMT; Wn.TGP.dsMaMT = dsMaMT; Wn.TGP.daTruMT = daTruMT;   /* [TGP4] */
 Wn.TGP.moNhapThuocMT = moNhapThuocMT; Wn.TGP.quyDoiMh = quyDoiMh; Wn.TGP.maCuaMh = maCuaMh;   /* [TGP5] */
 Wn.TGP.moDoCam = moDoCam; Wn.TGP.camHomNay = camHomNay; Wn.TGP.camTuDongBu = camTuDongBu; Wn.TGP.luuMauCam = luuMauCam; Wn.TGP.moBatCamTD = moBatCamTD;   /* [TGP6] */
+Wn.TGP.bangCanThat = bangCanThat; Wn.TGP.canThatNgay = canThatNgay; Wn.TGP.nhanCanThat = nhanCanThat; Wn.TGP.optL = optL;   /* [TGP14] */
+Wn.TGP.dsBoNho = dsBoNho; Wn.TGP.dsBoNhoChung = dsBoNhoChung; Wn.TGP.boNhoDung = boNhoDung; Wn.TGP.dangChungBN = dangChungBN; Wn.TGP.goChungBN = goChungBN; Wn.TGP.luaVaoBoNho = luaVaoBoNho; Wn.TGP.goiSoLieuLua = goiSoLieuLua; Wn.TGP.sachSoLieu = sachSoLieu; Wn.TGP.nhanGoiBoNho = nhanGoiBoNho; Wn.TGP.docTepBoNho = docTepBoNho; Wn.TGP.xoaBoNho = xoaBoNho; Wn.TGP.xuatFileLua = xuatFileLua; Wn.TGP.napFileBoNho = napFileBoNho;   /* [TGP15] */
+Wn.TGP.boGiong = boGiong; Wn.TGP.khoaGiong = khoaGiong; Wn.TGP.moGiong = moGiong; Wn.TGP.luuMauGiong = luuMauGiong; Wn.TGP.veTungNgay = veTungNgay; Wn.TGP.dsKhoaGiong = dsKhoaGiong;   /* [TGP13] */
 Wn.TGP.coChiChung = coChiChung; Wn.TGP.gvKho = gvKho; Wn.TGP.chungTrai = chungTrai; Wn.TGP.moChiChung = moChiChung;
 Wn.TGP.nhanPhieu = nhanPhieu; Wn.TGP.luuVe = luuVe; Wn.TGP.dsPhieu = dsPhieu;
 /* [VAOTRAI] Trại là app chính: mở Gà Nòi QT hay Gà Nòi QTC là vào thẳng Trại (app kia tự chuyển, xem dấu tgp_vao_v1). [TGP11] Cân Gà Pro bán riêng cho thương lái: không chuyển vào Trại.
@@ -4476,7 +4895,16 @@ var BAI = [
   { id:'iconqtc', ten:'Phân biệt biểu tượng Trại của QT và QTC', tu:'logo bieu tuong icon qt qtc phan biet giong nhau', nd:
     'Hai Trại có biểu tượng và tên khác nhau ở màn hình chính:\n• Trại mở từ Gà Nòi QT: nền xanh lá, chữ TRẠI GÀ, tên "Trại Gà Pro".\n• Trại mở từ Gà Nòi QTC: nền xanh dương, chữ QTC, tên "Trại Gà QTC".\n• Đã cài từ trước thì Chrome tự đổi biểu tượng và tên sau khi bạn mở Trại QTC lúc có mạng. Máy hiện hộp hỏi cập nhật thì bấm Cập nhật. Có máy phải chờ đến 1 ngày.\n• Chờ mà vẫn chưa đổi: mở Trại lúc có mạng cho đồng bộ xong, rồi nhấn giữ biểu tượng → Gỡ cài đặt, sau đó vào Gà Nòi QTC → Trại → Thêm → 📲 Cài app. Dữ liệu đã đồng bộ theo tài khoản nên cài lại vẫn đủ.\n• Dữ liệu 2 bên lưu riêng: Trại QTC chỉ có dữ liệu của QTC.' },
   { id:'tachqtc', ten:'Gà Nòi QT và Gà Nòi QTC lưu dữ liệu riêng', tu:'', nd:
-    'Gà Nòi QT và Gà Nòi QTC giờ lưu dữ liệu RIÊNG, kể cả khi đăng nhập cùng một tài khoản: đàn gà, phiếu cân, sổ cân, cài đặt Cân Gà, và Trại (lứa, nhật ký, kho, chi phí) mở từ app nào thì là của app đó.\n• Lần đầu mở Gà Nòi QTC sau khi cập nhật (cần mạng): app chép y nguyên dữ liệu đang có sang kho riêng của QTC rồi mới đồng bộ. Không xoá gì: Gà Nòi QT vẫn giữ nguyên dữ liệu như trước.\n• Kho phiếu cũ của sổ cân trên máy cũng tách riêng (từ bản Quản Trị 5.6.38): trước đây kho này dùng chung nên khi mở cùng lúc Trại QT và Trại QTC, sổ cân có thể nhảy qua lại giữa trống và đủ phiếu. Nay QTC có kho riêng, lần đầu tự chép y nguyên kho cũ sang. Sổ của Cân Gà Pro / Gà Nòi QT còn thấy phiếu cũ của QTC thì xoá ở bên QT được, bên QTC không mất.\n• Từ đó sửa ở QTC không đổi QT, sửa ở QT không đổi QTC. Nhiều máy cùng tài khoản, cùng app vẫn khớp nhau từng con số như cũ.\n• App Cân Gà Pro riêng (bán cho thương lái) vẫn dùng chung với Gà Nòi QT như trước, không dùng chung với QTC.\n• Trại Gà QTC: nút ⚖️ Cân (giữa) luôn mở cân trong Gà Nòi QTC, đúng sổ cân riêng của QTC. Nút “Mở riêng Cân Gà Pro” mở app Cân Gà Pro, là sổ của QT: thấy trống hay khác QTC là đúng, phiếu QTC không mất. Xem sổ QTC: ⚖️ Cân → Sổ → Tất cả (hoặc Thêm → Thuốc, tính liều → ⚖️ CÂN BÁN GÀ · TÍNH TIỀN · BLUETOOTH → Sổ).\n• Máy nào đang mở QTC từ trước khi cập nhật: tắt hẳn app rồi mở lại để máy đó ghi đúng kho riêng.' },
+    'Gà Nòi QT và Gà Nòi QTC giờ lưu dữ liệu RIÊNG, kể cả khi đăng nhập cùng một tài khoản: đàn gà, phiếu cân, sổ cân, cài đặt Cân Gà, và Trại (lứa, nhật ký, kho, chi phí) mở từ app nào thì là của app đó.\n• Lần đầu mở Gà Nòi QTC sau khi cập nhật (cần mạng): app chép y nguyên dữ liệu đang có sang kho riêng của QTC rồi mới đồng bộ. Không xoá gì: Gà Nòi QT vẫn giữ nguyên dữ liệu như trước.\n• Kho phiếu cũ của sổ cân trên máy cũng tách riêng (từ bản Quản Trị 5.6.38): trước đây kho này dùng chung nên khi mở cùng lúc Trại QT và Trại QTC, sổ cân có thể nhảy qua lại giữa trống và đủ phiếu. Nay QTC có kho riêng, lần đầu tự chép y nguyên kho cũ sang. Sổ của Cân Gà Pro / Gà Nòi QT còn thấy phiếu cũ của QTC thì xoá ở bên QT được, bên QTC không mất.\n• Từ đó sửa ở QTC không đổi QT, sửa ở QT không đổi QTC. Nhiều máy cùng tài khoản, cùng app vẫn khớp nhau từng con số như cũ.\n• App Cân Gà Pro riêng (bán cho thương lái) vẫn dùng chung với Gà Nòi QT như trước, không dùng chung với QTC.\n• Trại Gà QTC: nút ⚖️ Cân (giữa) luôn mở cân trong Gà Nòi QTC, đúng sổ cân riêng của QTC. Nút “Mở riêng Cân Gà Pro” mở app Cân Gà Pro, là sổ của QT: thấy trống hay khác QTC là đúng, phiếu QTC không mất. Xem sổ QTC: ⚖️ Cân → Sổ → Tất cả (hoặc Thêm → Thuốc, tính liều → ⚖️ CÂN BÁN GÀ · TÍNH TIỀN · BLUETOOTH → Sổ).\n• Máy nào đang mở QTC từ trước khi cập nhật: tắt hẳn app rồi mở lại để máy đó ghi đúng kho riêng.\n• Trại QT: sổ cân nhảy qua lại và Gà Nòi QT đồng bộ xong lại đồng bộ tiếp không dừng (sửa từ bản Quản Trị 5.6.39): phiếu đã xoá ở Cân Gà Pro mà Gà Nòi QT chưa biết, khi Trại mở cả Cân Gà Pro và Gà Nòi QT cùng lúc thì Cân Gà Pro xoá, Gà Nòi lấy lại, cứ thế lặp. Nay Cân Gà Pro xoá từng phiếu một nên Gà Nòi hiểu là xoá thật và báo luôn cho máy chủ của Gà Nòi; mở lại Trại QT một lần lúc có mạng là hết.'},
+  /* [TGP15] bộ nhớ giống: đưa lứa chuẩn vào, xuất / nạp file, xoá */
+  { id:'bonho', ten:'Bộ nhớ giống: lứa chuẩn làm dữ liệu cho liều + lịch 120 ngày', tu:'bo nho giong dua vao bo nho nap file xuat file so lieu lua chuan xoa bo nho du lieu giong', nd:
+    'Bộ nhớ giống chứa số liệu thật (cân mẫu, cám ăn từng ngày) của những lứa bạn chọn là chuẩn nhất. Đàn đang nuôi ghi ĐÚNG tên giống có trong bộ nhớ thì liều lịch MT, lịch 120 ngày, cám gợi ý và đường tăng trọng tự tính theo bộ nhớ của giống đó (không phân biệt dấu, hoa thường; ô giống ở ✏️ Sửa lứa có gợi ý tên).\n• Đưa lứa vào: Đàn → chọn lứa (cả lứa đã nuôi xong) → thẻ 📈 Từng ngày → 📚 Đưa vào bộ nhớ giống. Lứa cần ít nhất 2 lần cân mẫu hoặc 7 ngày có cám. Chưa ghi giống thì app hỏi tên giống.\n• Xuất file cuối lứa: cùng chỗ → 📤 Xuất file số liệu (file .json, gửi qua Zalo, lưu Drive…).\n• Nạp file: Thêm → 🧬 Bộ số giống → 📥 Nạp file (chọn 1 hoặc nhiều file). Nạp lại cùng lứa thì thay, không nhân đôi.\n• Xoá: Thêm → 🧬 Bộ số giống → chọn giống → 🗑 cạnh lứa. Chỉ xoá khỏi bộ nhớ, lứa trong app và file vẫn còn.\n• Bộ nhớ riêng đồng bộ theo tài khoản (mọi máy cùng tài khoản cùng thấy), tối đa 30 lứa. Khách dùng tài khoản khác KHÔNG thấy bộ nhớ riêng của bạn.\n• 🌐 Bộ nhớ chung (cho khách): tài khoản quản trị bấm 🌐 Đăng chung ở lứa trong bộ nhớ riêng ⇒ mọi khách dùng app (QT, QTC) tự nhận, chỉ xem; quản trị bấm 🗑 trong mục 🌐 Bộ nhớ chung để gỡ. Cần dán luật Firestore mới (Z21) trước.\n• Thứ tự dùng: giống có bộ nhớ riêng ⇒ dùng riêng; chưa có ⇒ dùng bộ nhớ chung; chưa có nữa ⇒ app tự gom từ các lứa cùng giống.\n• Đàn đang nuôi có cân mẫu trong 21 ngày gần nhất thì liều theo cân mẫu của chính đàn đó trước, chưa cân mới theo bộ nhớ.\n• Đàn CHƯA GHI GIỐNG: liều + lịch 120 ngày luôn theo lịch Gà Nòi chuẩn bản gốc.' },
+  /* [TGP14] liều lịch MT theo cân thật của đàn / giống */
+  { id:'lieuthat', ten:'Liều lịch thuốc tự theo cân thật của từng đàn, từng giống', tu:'lieu thuoc theo can that trong luong thuc te nhieu giong khac nhau tu cap nhat lieu', nd:
+    'Liều thuốc của lịch MT 120 ngày trong Trại tính đúng công thức của Gà Nòi (cả đợt pha 1 liều theo cân ngày đầu đợt), nhưng cân lấy theo THẬT của từng đàn, nên trại nuôi nhiều giống thì mỗi đàn có liều riêng:\n• Đàn có cân mẫu (trong 21 ngày gần nhất): theo cân mẫu, nhân theo đường tăng trọng tới hôm nay.\n• Đàn chưa cân: theo số thật của giống đó (🧬 Bộ số giống, gom từ các lứa cùng giống đã cân).\n• Giống chưa có số nào: theo đường tăng trọng của trại, không có nữa thì theo cân chuẩn như Gà Nòi.\n• Thẻ Hôm nay ghi dòng 🎯 cho biết liều đang theo cân nào, dòng ⚖ ghi số con × kg/con đã dùng. Bấm ✓ thuốc thì ô nhập số đã điền sẵn liều theo cân thật; số bạn pha thật mới là số trừ kho.\n• Đàn CHƯA GHI GIỐNG thì liều + lịch luôn theo lịch Gà Nòi chuẩn bản gốc; ghi giống ở ✏️ Sửa lứa thì mới tính theo cân thật. Giống có trong 📚 bộ nhớ giống thì bước “số thật của giống” lấy từ bộ nhớ.\n• Muốn đàn nào giữ y tin nhắc lịch của Gà Nòi (cân chuẩn): Đàn → chọn đàn → ✏️ Sửa → ô “Liều lịch MT tính theo” chọn Cân chuẩn.\n• Tin nhắc lịch gửi từ Gà Nòi vẫn theo cân chuẩn; liều theo cân thật xem trong Trại.\n• Cân mẫu đều mỗi tuần (10–20 con) và ghi đúng giống ở ✏️ Sửa lứa thì liều càng sát.' },
+  /* [TGP13] số thật từng ngày (cân mẫu + đợt cám) · bộ số giống 120 ngày */
+  { id:'giong', ten:'Tăng trọng và cám ăn từng ngày · Bộ số giống 120 ngày', tu:'tang trong toc do tang trong bo so giong tung ngay cam an moi ngay g con ngay giong ga so that', nd:
+    'App tự tính từ số bạn ghi thật, không lấy bảng chuẩn:\n• Tăng trọng (g/con/ngày) từ ⚖️ Cân mẫu: giữa 2 lần cân, app chia đều phần tăng cho các ngày. Cân lúc nhận giống (ô kg giống ở ✏️ Sửa lứa) cũng được tính là lần cân ngày 0.\n• Cám ăn (g/con/ngày) từ 🌾 Nhập cám: đợt nào đã ăn hết (đã nhập đợt kế, hoặc lứa đã kết thúc) thì chia kg của đợt cho số ngày ăn và số con từng ngày. Phiếu app tự ghi cám theo mẫu không tính, để không lấy số ước làm số thật.\n• Xem từng đàn: Đàn → chọn đàn → thẻ 📈 Từng ngày: bảng ngày tuổi, kg/con (⚖ là ngày có cân), tăng g/ngày, cám g/con, cám/tăng.\n• Bộ số giống: Thêm → 🧬 Bộ số giống (hoặc nút 🧬 trong thẻ Từng ngày): gom mọi lứa cùng giống (tên giống ghi ở ✏️ Sửa lứa, vd gà nòi, gà ta; không phân biệt dấu, hoa thường) thành bảng N0–N120: kg/con, tăng g/ngày, cám g/con, số lứa có số. Ngày chưa lứa nào có số thì app ước (có dấu ~) theo hình dạng bảng chuẩn; cân và nhập cám thêm thì số ước tự thay bằng số thật. Lứa chưa ghi giống gộp chung một nhóm.\n• App dùng bộ số giống ở: liều lịch MT của đàn cùng giống chưa cân mẫu tính theo kg/con thật của giống (xem bài Liều lịch thuốc tự theo cân thật); đàn chọn liều theo cân chuẩn thì thẻ Hôm nay có thêm dòng 🧬 liều tham khảo theo giống; kg cám/ngày gợi ý khi đàn chưa có đợt cám ăn hết; ước kg/con theo đường tăng trọng của giống khi đàn lâu chưa cân.\n• Muốn lứa sau tự ghi cám theo giống: trong 🧬 Bộ số giống bấm 💾 Lưu cám của giống này làm mẫu cám (cần ít nhất 7 ngày có cám thật), rồi ở tab 🌾 Cám của đàn bấm 🤖 Tự ghi cám theo mẫu.\n• Càng nhiều lứa cân mẫu đều mỗi tuần (10–20 con) và ghi đủ các đợt cám thì bộ số càng sát giống gà của trại.' },
   { id:'goi', ten:'Mua gói, gia hạn: đi kèm Gà Nòi / Cân Gà Pro', tu:'mua goi gia han het han dung thu tra tien bao nhieu gia ban chung di kem bo 3 ga noi can ga pro khoa mo app', nd:
     'Trại Gà Pro đi kèm Gà Nòi và Cân Gà Pro, cùng 1 tài khoản (cùng email):\n• Còn hạn Gà Nòi hoặc Cân Gà Pro ⇒ Trại tự mở theo hạn xa nhất, không trả thêm. Thẻ tài khoản ở Thêm → ⚙️ Cài đặt ghi "đi kèm Gà Nòi" hoặc "đi kèm Cân Gà Pro".\n• Hết hạn ⇒ gia hạn Gà Nòi hoặc Cân Gà Pro bằng đúng email này; duyệt xong Trại tự mở sau vài giây (hoặc bấm 🔄 Kiểm tra lại).\n• Chưa dùng app gà nào ⇒ Trại cho dùng thử như thường.\n• Hết hạn chỉ khoá màn hình, dữ liệu trại vẫn còn nguyên.\nCân gà và Gà Nòi mở ngay trong Trại (xem bài "Trại là app chính"). Mở riêng từng app: Thêm → 🔗 Một tài khoản, đủ 3 app.', chi:'bo3' },
   { id:'appchinh', ten:'Trại là app chính: Cân gà, Gà Nòi ở đâu', tu:'app chinh can ga pro rieng thuong lai ga noi o dau mo can tinh lieu thuoc thanh duoi nut vang the tien them cong cu cai dat tro ly vao thang trai mo app vao trai mo rieng qtc qt hay qtc lich qtc dung app nao', nd:
@@ -4571,9 +4999,26 @@ function traLoi(cau){
     var bg = BAI.filter(function(x){ return x.id === 'cangiong'; })[0];
     if(bg) return '📘 ' + bg.ten + '\n' + bg.nd;
   }
+  /* [TGP15] bộ nhớ giống / nạp, xuất file số liệu lứa ⇒ bài 'bonho' */
+  if(coTu(kn, [' bo nho ', ' nap file ', ' xuat file ', ' file so lieu ', ' dua vao bo nho ', ' lua chuan ', ' dan chuan nhat ', ' dang chung ', ' khach nhan ', ' khach khac tai khoan ']) || (coTu(kn, [' khach ']) && coTu(kn, [' du lieu ', ' so lieu ']) && coTu(kn, [' nhan ', ' thay ', ' tai khoan ']))){
+    var bbn = BAI.filter(function(x){ return x.id === 'bonho'; })[0];
+    if(bbn) return '📘 ' + bbn.ten + '\n' + bbn.nd;
+  }
+  /* [TGP14] liều theo cân thật / trọng lượng thực tế / nhiều giống ⇒ bài 'lieuthat' (trước bài giống) */
+  if(coTu(kn, [' lieu ', ' lieu thuoc ']) && coTu(kn, [' can that ', ' trong luong ', ' thuc te ', ' giong ', ' tu dong cap nhat ', ' tu cap nhat ', ' cap nhat theo ', ' theo dan ', ' tung dan ', ' can chuan '])){
+    var blt = BAI.filter(function(x){ return x.id === 'lieuthat'; })[0];
+    if(blt) return '📘 ' + blt.ten + '\n' + blt.nd;
+  }
+  /* [TGP13] tăng trọng / cám ăn từng ngày / bộ số giống ⇒ bài 'giong' */
+  if(!coTu(kn, [' giong noi ']) && (coTu(kn, [' tang trong ', ' toc do tang ', ' bo so giong ', ' so lieu giong ', ' tung giong ', ' moi giong ', ' theo giong ', ' tung ngay ', ' g con ngay ', ' gram con ngay ']) ||
+     (coTu(kn, [' giong ']) && coTu(kn, [' cam ', ' can mau ', ' quy trinh ', ' lich ', ' 120 ', ' thuoc '])))){
+    var bgg = BAI.filter(function(x){ return x.id === 'giong'; })[0];
+    if(bgg) return '📘 ' + bgg.ten + '\n' + bgg.nd;
+  }
   /* [QTC-TACH] hỏi QT và QTC lưu riêng / dùng chung dữ liệu ⇒ bài 'tachqtc'. [CANQTC] sổ cân trống / mất phiếu cân cũng vào đây */
   if((coTu(kn, [' mat du lieu ', ' mat het ', ' mat phieu ', ' mat so ', ' so trong ', ' trong tron ', ' khong con phieu ', ' bien mat ', ' khong thay phieu ', ' sao mat ']) && coTu(kn, [' can ', ' phieu ', ' so can ', ' so '])) ||
      (coTu(kn, [' nhay qua nhay lai ', ' nhay qua lai ', ' nhay lien tuc ', ' luc co luc khong ', ' luc trong luc ', ' chop chop ']) && coTu(kn, [' can ', ' phieu ', ' so ', ' lich ', ' quy trinh '])) ||
+     (coTu(kn, [' dong bo ']) && coTu(kn, [' lien tuc ', ' khong dung ', ' hoai ', ' mai ', ' dong bo tiep ', ' xong lai ', ' quay hoai ', ' lap lai '])) ||
      coTu(kn, [' tach rieng ', ' du lieu rieng ', ' luu rieng ', ' ghi rieng ', ' kho rieng ', ' qtc rieng ', ' qt rieng ']) ||
      (coTu(kn, [' qt ', ' qtc ']) && coTu(kn, [' dong bo ', ' dung chung ', ' chung du lieu ', ' rieng biet ', ' chep du lieu ', ' giong nhau ', ' lech ']))){
     var bq = BAI.filter(function(x){ return x.id === 'tachqtc'; })[0];
@@ -7474,12 +7919,14 @@ const cho = ms => new Promise(r => setTimeout(r, ms));
 import { getApps } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { getFirestore, doc, collection, query, where, orderBy, limit, startAfter, onSnapshot, runTransaction, serverTimestamp,
-         getDocs, getDoc, Timestamp, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+         getDocs, getDoc, Timestamp, setDoc, writeBatch, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 const Wn = window, ADMIN = "cuahangminhtri1@gmail.com", BAN = "TGP1/S1", MAX_S = 300000, MAX_DAN = 200000;
 const K_GOC = "tgp_goc_v1", K_CHU = "tgp_chu_v1", K_GN = "gn_db_v1", K_GN_MAY = "gn_db_may";
 /* [QTC-TACH] Trại của Gà Nòi QTC (/MINH-TRI/trai/) ghi kho riêng của QTC; Trại của QT (/GA-NOI/trai/) giữ kho cũ */
 const QTC_T = Wn.QTC_TACH, C_TG = QTC_T ? "traiga_qtc" : "traiga", C_GN = QTC_T ? "ganoi_dongbo_qtc" : "ganoi_dongbo", C_CG = QTC_T ? "canga_truc_qtc" : "canga_truc";
+/* [TGP15] bộ nhớ giống CHUNG: 1 kho chung cho cả QT + QTC — tài khoản quản trị đăng, mọi tài khoản chỉ đọc (luật Z21) */
+const C_BNC = "traiga_bonho_chung", K_BNC = "tgp_bonho_chung_v1";
 const ID_DOC = /^[A-Za-z0-9_\-]{1,100}$/, ID_DAN = /^[^'"\\<>]{1,100}$/;
 const app = getApps()[0];
 const auth = getAuth(app), db = getFirestore(app);
@@ -7826,11 +8273,27 @@ function noi(u){
     if(ph !== S.phien || sn.metadata.hasPendingWrites || sn.metadata.fromCache || !sn.exists()) return;
     try{ nhanDan(sn.data()); }catch(e){ xuLyLoi(e, "dan"); }
   }, e => xuLyLoi(e, "dan")));
+  S.huy.push(onSnapshot(collection(db, C_BNC), qs => {   /* [TGP15] bộ nhớ chung: nghe cả bộ (ít lứa), lưu bản trên máy để mất mạng vẫn tính liều */
+    if(ph !== S.phien || qs.metadata.hasPendingWrites) return;
+    const m = {}; qs.forEach(sn => { const d = sn.data(); if(laObj(d) && !d.xoa && laObj(d.d) && typeof d.khoa === "string" && d.khoa){ const x = Object.assign({}, d); delete x.t; x.id = sn.id; m[sn.id] = x; } });
+    const A = P().A, s1 = JSON.stringify(m); if(JSON.stringify(A.bnChung || {}) === s1) return;
+    A.bnChung = m; LSet(K_BNC, s1); P().ve();
+  }, e => { if(!S.bncLoi){ S.bncLoi = 1; baoLoi(e, "bo nho chung" + (e && e.code === "permission-denied" ? " (chua dan luat Z21?)" : "")); } }));   /* lỗi bộ nhớ chung không chặn đồng bộ Trại */
   napPhieu("c", ph).catch(e => xuLyLoi(e, "ve"));
   napPhieu("g", ph).catch(e => xuLyLoi(e, "ve"));
   kiemMT(u);
 }
-Wn.TGP_SYNC = { doi, trangThai:() => ({ uid:S.uid, cho:Object.keys(S.cho), chan:S.chan }) };
+const laAdmin = () => !!S.uid && (S.email || "").toLowerCase() === ADMIN;
+/* [TGP15] quản trị đăng / gỡ 1 lứa của bộ nhớ chung */
+async function dangChung(e){
+  if(!laAdmin()) throw new Error("chi-quan-tri");
+  if(!laObj(e) || !ID_DOC.test(String(e.id || "")) || !e.khoa || !laObj(e.d)) throw new Error("so-lieu-hong");
+  const x = { id:e.id, khoa:String(e.khoa), giong:String(e.giong || ""), lua:String(e.lua || ""), luaId:String(e.luaId || ""), hatch:String(e.hatch || ""), dau:+e.dau || 0, ketThuc:String(e.ketThuc || ""),
+              ngay:String(e.ngay || ""), d:e.d, soCan:+e.soCan || 0, soCam:+e.soCam || 0, tu:+e.tu || 0, den:+e.den || 0, ai:String(e.ai || ""), t:serverTimestamp() };
+  await hetGio(setDoc(doc(db, C_BNC, e.id), x), 20000);
+}
+async function goChung(id){ if(!laAdmin()) throw new Error("chi-quan-tri"); if(!ID_DOC.test(String(id || ""))) throw new Error("ma-hong"); await hetGio(deleteDoc(doc(db, C_BNC, String(id))), 20000); }
+Wn.TGP_SYNC = { doi, trangThai:() => ({ uid:S.uid, cho:Object.keys(S.cho), chan:S.chan }), laAdmin, dangChung, goChung };
 Wn.addEventListener("storage", e => { if(e && e.key === K_GN) kiemDanKhac(); });
 Wn.addEventListener("online", () => { if(S.uid){ S.loMang = false; henGui(300); } });
 let qtcPh = 0;   /* [QTC-TACH] QTC: lần đầu chờ chép y nguyên dữ liệu cũ sang kho riêng rồi mới nối (đã chép ⇒ nối ngay như cũ) */
