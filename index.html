@@ -137,6 +137,66 @@
     };
   }
 
+  /* ─── [QTC-KHO] KHO PHIẾU CŨ CỦA SỔ CÂN (IndexedDB "canga_kho") CŨNG TÁCH RIÊNG ───
+     Trước đây QT và QTC dùng chung kho này trên máy ⇒ Cân Gà Pro (QT) đồng bộ sổ thấy phiếu QTC trong kho mà máy chủ QT đánh dấu
+     đã xoá ⇒ xoá luôn phiếu cũ của QTC trên máy; QTC lấy lại; cứ thế sổ cân nhảy qua lại. Nay trang QTC mở "qtc~canga_kho".
+     Lần đầu: CHÉP y nguyên mọi phiếu đang có trong kho chung sang kho QTC (chỉ thêm phiếu kho QTC chưa có), rồi mới cho app mở.
+     KHÔNG xoá, KHÔNG sửa kho chung ⇒ QT giữ nguyên. Chép lỗi / quá 6 giây ⇒ vẫn mở kho QTC, lần mở sau chép tiếp. */
+  (function(){
+    var idb = null; try{ idb = W.indexedDB; }catch(e){ idb = null; }
+    if(!idb || typeof idb.open !== 'function' || idb.__qtcKho) return;
+    var KHO = 'canga_kho', KHO_Q = 'qtc~canga_kho', DAU = 'qtc~~kho1', o0 = idb.open, d0 = idb.deleteDatabase, hua = null;
+    var dauCo = function(){ try{ return W.localStorage.getItem(DAU) === '1'; }catch(e){ return false; } };
+    var taoKho = function(rq){ rq.onupgradeneeded = function(){ try{ var db = rq.result; if(!db.objectStoreNames.contains('tom')) db.createObjectStore('tom', { keyPath:'k' }); if(!db.objectStoreNames.contains('phieu')) db.createObjectStore('phieu', { keyPath:'k' }); }catch(e){} }; };
+    var mo = function(ten){ return new Promise(function(ok, hong){ var rq; try{ rq = o0.call(idb, ten, 1); }catch(e){ hong(e); return; } taoKho(rq); rq.onsuccess = function(){ ok(rq.result); }; rq.onerror = function(){ hong(rq.error); }; rq.onblocked = function(){ hong(new Error('blocked')); }; }); };
+    var docHet = function(db, st){ return new Promise(function(ok, hong){ try{ var tx = db.transaction(st, 'readonly'), q = tx.objectStore(st).getAll(); q.onsuccess = function(){ ok(q.result || []); }; q.onerror = function(){ hong(q.error); }; }catch(e){ hong(e); } }); };
+    var chep = function(){
+      if(hua) return hua;
+      if(dauCo()) return (hua = Promise.resolve('xong'));
+      var a = null, b = null;
+      hua = Promise.race([
+        (async function(){
+          a = await mo(KHO); b = await mo(KHO_Q);
+          if(!a.objectStoreNames.contains('tom') || !a.objectStoreNames.contains('phieu')) return 'trong';
+          var tom = await docHet(a, 'tom'), phieu = await docHet(a, 'phieu');
+          await new Promise(function(ok, hong){
+            var tx = b.transaction(['tom', 'phieu'], 'readwrite'), T1 = tx.objectStore('tom'), P1 = tx.objectStore('phieu');
+            var them = function(st, x){ if(!x || typeof x.k !== 'string') return; var g = st.get(x.k); g.onsuccess = function(){ if(g.result === undefined) st.put(x); }; };
+            phieu.forEach(function(x){ them(P1, x); }); tom.forEach(function(x){ them(T1, x); });
+            tx.oncomplete = function(){ ok(); }; tx.onerror = function(){ hong(tx.error); }; tx.onabort = function(){ hong(tx.error); };
+          });
+          try{ W.localStorage.setItem(DAU, '1'); }catch(e){}
+          return 'chep';
+        })(),
+        new Promise(function(ok){ setTimeout(function(){ ok('lau'); }, 6000); })
+      ]).then(function(kq){ return kq; }, function(){ return 'loi'; }).then(function(kq){
+        try{ if(a) a.close(); }catch(e){} try{ if(b) b.close(); }catch(e){}
+        if(kq !== 'chep' && kq !== 'xong' && kq !== 'trong') hua = null; else if(kq === 'trong'){ try{ W.localStorage.setItem(DAU, '1'); }catch(e){} }
+        return kq;
+      });
+      return hua;
+    };
+    idb.open = function(ten, v){
+      if(ten !== KHO) return o0.apply(idb, arguments);
+      var co = arguments.length > 1;
+      if(dauCo()) return co ? o0.call(idb, KHO_Q, v) : o0.call(idb, KHO_Q);
+      var gia = { result:null, error:null, readyState:'pending', source:null, transaction:null, onsuccess:null, onerror:null, onupgradeneeded:null, onblocked:null,
+        addEventListener:function(){}, removeEventListener:function(){}, dispatchEvent:function(){ return true; } };
+      chep().then(function(){
+        var r; try{ r = co ? o0.call(idb, KHO_Q, v) : o0.call(idb, KHO_Q); }catch(e){ gia.error = e; gia.readyState = 'done'; if(gia.onerror) gia.onerror.call(gia, { target:gia, type:'error' }); return; }
+        r.onupgradeneeded = function(e){ gia.result = r.result; gia.transaction = r.transaction; if(gia.onupgradeneeded) gia.onupgradeneeded.call(gia, e); };
+        r.onsuccess = function(e){ gia.result = r.result; gia.readyState = 'done'; if(gia.onsuccess) gia.onsuccess.call(gia, e); };
+        r.onerror = function(e){ gia.error = r.error; gia.readyState = 'done'; if(gia.onerror) gia.onerror.call(gia, e); };
+        r.onblocked = function(e){ if(gia.onblocked) gia.onblocked.call(gia, e); };
+      });
+      return gia;
+    };
+    if(typeof d0 === 'function') idb.deleteDatabase = function(ten){ return d0.apply(idb, ten === KHO ? [KHO_Q] : arguments); };
+    idb.__qtcKho = true;
+    T.kho = { ten:KHO_Q, chep:chep };
+    try{ W.setTimeout(function(){ chep(); }, 0); }catch(e){}
+  })();
+
   /* ─── chép dữ liệu máy chủ 1 lần / tài khoản ─── */
   var FS = 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
   var PHAN = [
@@ -770,6 +830,66 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;}
       return ER.apply(me, arguments);
     };
   }
+
+  /* ─── [QTC-KHO] KHO PHIẾU CŨ CỦA SỔ CÂN (IndexedDB &quot;canga_kho&quot;) CŨNG TÁCH RIÊNG ───
+     Trước đây QT và QTC dùng chung kho này trên máy ⇒ Cân Gà Pro (QT) đồng bộ sổ thấy phiếu QTC trong kho mà máy chủ QT đánh dấu
+     đã xoá ⇒ xoá luôn phiếu cũ của QTC trên máy; QTC lấy lại; cứ thế sổ cân nhảy qua lại. Nay trang QTC mở &quot;qtc~canga_kho&quot;.
+     Lần đầu: CHÉP y nguyên mọi phiếu đang có trong kho chung sang kho QTC (chỉ thêm phiếu kho QTC chưa có), rồi mới cho app mở.
+     KHÔNG xoá, KHÔNG sửa kho chung ⇒ QT giữ nguyên. Chép lỗi / quá 6 giây ⇒ vẫn mở kho QTC, lần mở sau chép tiếp. */
+  (function(){
+    var idb = null; try{ idb = W.indexedDB; }catch(e){ idb = null; }
+    if(!idb || typeof idb.open !== &#x27;function&#x27; || idb.__qtcKho) return;
+    var KHO = &#x27;canga_kho&#x27;, KHO_Q = &#x27;qtc~canga_kho&#x27;, DAU = &#x27;qtc~~kho1&#x27;, o0 = idb.open, d0 = idb.deleteDatabase, hua = null;
+    var dauCo = function(){ try{ return W.localStorage.getItem(DAU) === &#x27;1&#x27;; }catch(e){ return false; } };
+    var taoKho = function(rq){ rq.onupgradeneeded = function(){ try{ var db = rq.result; if(!db.objectStoreNames.contains(&#x27;tom&#x27;)) db.createObjectStore(&#x27;tom&#x27;, { keyPath:&#x27;k&#x27; }); if(!db.objectStoreNames.contains(&#x27;phieu&#x27;)) db.createObjectStore(&#x27;phieu&#x27;, { keyPath:&#x27;k&#x27; }); }catch(e){} }; };
+    var mo = function(ten){ return new Promise(function(ok, hong){ var rq; try{ rq = o0.call(idb, ten, 1); }catch(e){ hong(e); return; } taoKho(rq); rq.onsuccess = function(){ ok(rq.result); }; rq.onerror = function(){ hong(rq.error); }; rq.onblocked = function(){ hong(new Error(&#x27;blocked&#x27;)); }; }); };
+    var docHet = function(db, st){ return new Promise(function(ok, hong){ try{ var tx = db.transaction(st, &#x27;readonly&#x27;), q = tx.objectStore(st).getAll(); q.onsuccess = function(){ ok(q.result || []); }; q.onerror = function(){ hong(q.error); }; }catch(e){ hong(e); } }); };
+    var chep = function(){
+      if(hua) return hua;
+      if(dauCo()) return (hua = Promise.resolve(&#x27;xong&#x27;));
+      var a = null, b = null;
+      hua = Promise.race([
+        (async function(){
+          a = await mo(KHO); b = await mo(KHO_Q);
+          if(!a.objectStoreNames.contains(&#x27;tom&#x27;) || !a.objectStoreNames.contains(&#x27;phieu&#x27;)) return &#x27;trong&#x27;;
+          var tom = await docHet(a, &#x27;tom&#x27;), phieu = await docHet(a, &#x27;phieu&#x27;);
+          await new Promise(function(ok, hong){
+            var tx = b.transaction([&#x27;tom&#x27;, &#x27;phieu&#x27;], &#x27;readwrite&#x27;), T1 = tx.objectStore(&#x27;tom&#x27;), P1 = tx.objectStore(&#x27;phieu&#x27;);
+            var them = function(st, x){ if(!x || typeof x.k !== &#x27;string&#x27;) return; var g = st.get(x.k); g.onsuccess = function(){ if(g.result === undefined) st.put(x); }; };
+            phieu.forEach(function(x){ them(P1, x); }); tom.forEach(function(x){ them(T1, x); });
+            tx.oncomplete = function(){ ok(); }; tx.onerror = function(){ hong(tx.error); }; tx.onabort = function(){ hong(tx.error); };
+          });
+          try{ W.localStorage.setItem(DAU, &#x27;1&#x27;); }catch(e){}
+          return &#x27;chep&#x27;;
+        })(),
+        new Promise(function(ok){ setTimeout(function(){ ok(&#x27;lau&#x27;); }, 6000); })
+      ]).then(function(kq){ return kq; }, function(){ return &#x27;loi&#x27;; }).then(function(kq){
+        try{ if(a) a.close(); }catch(e){} try{ if(b) b.close(); }catch(e){}
+        if(kq !== &#x27;chep&#x27; &amp;&amp; kq !== &#x27;xong&#x27; &amp;&amp; kq !== &#x27;trong&#x27;) hua = null; else if(kq === &#x27;trong&#x27;){ try{ W.localStorage.setItem(DAU, &#x27;1&#x27;); }catch(e){} }
+        return kq;
+      });
+      return hua;
+    };
+    idb.open = function(ten, v){
+      if(ten !== KHO) return o0.apply(idb, arguments);
+      var co = arguments.length &gt; 1;
+      if(dauCo()) return co ? o0.call(idb, KHO_Q, v) : o0.call(idb, KHO_Q);
+      var gia = { result:null, error:null, readyState:&#x27;pending&#x27;, source:null, transaction:null, onsuccess:null, onerror:null, onupgradeneeded:null, onblocked:null,
+        addEventListener:function(){}, removeEventListener:function(){}, dispatchEvent:function(){ return true; } };
+      chep().then(function(){
+        var r; try{ r = co ? o0.call(idb, KHO_Q, v) : o0.call(idb, KHO_Q); }catch(e){ gia.error = e; gia.readyState = &#x27;done&#x27;; if(gia.onerror) gia.onerror.call(gia, { target:gia, type:&#x27;error&#x27; }); return; }
+        r.onupgradeneeded = function(e){ gia.result = r.result; gia.transaction = r.transaction; if(gia.onupgradeneeded) gia.onupgradeneeded.call(gia, e); };
+        r.onsuccess = function(e){ gia.result = r.result; gia.readyState = &#x27;done&#x27;; if(gia.onsuccess) gia.onsuccess.call(gia, e); };
+        r.onerror = function(e){ gia.error = r.error; gia.readyState = &#x27;done&#x27;; if(gia.onerror) gia.onerror.call(gia, e); };
+        r.onblocked = function(e){ if(gia.onblocked) gia.onblocked.call(gia, e); };
+      });
+      return gia;
+    };
+    if(typeof d0 === &#x27;function&#x27;) idb.deleteDatabase = function(ten){ return d0.apply(idb, ten === KHO ? [KHO_Q] : arguments); };
+    idb.__qtcKho = true;
+    T.kho = { ten:KHO_Q, chep:chep };
+    try{ W.setTimeout(function(){ chep(); }, 0); }catch(e){}
+  })();
 
   /* ─── chép dữ liệu máy chủ 1 lần / tài khoản ─── */
   var FS = &#x27;https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js&#x27;;
@@ -1712,6 +1832,66 @@ boot();
       return ER.apply(me, arguments);
     };
   }
+
+  /* ─── [QTC-KHO] KHO PHIẾU CŨ CỦA SỔ CÂN (IndexedDB &quot;canga_kho&quot;) CŨNG TÁCH RIÊNG ───
+     Trước đây QT và QTC dùng chung kho này trên máy ⇒ Cân Gà Pro (QT) đồng bộ sổ thấy phiếu QTC trong kho mà máy chủ QT đánh dấu
+     đã xoá ⇒ xoá luôn phiếu cũ của QTC trên máy; QTC lấy lại; cứ thế sổ cân nhảy qua lại. Nay trang QTC mở &quot;qtc~canga_kho&quot;.
+     Lần đầu: CHÉP y nguyên mọi phiếu đang có trong kho chung sang kho QTC (chỉ thêm phiếu kho QTC chưa có), rồi mới cho app mở.
+     KHÔNG xoá, KHÔNG sửa kho chung ⇒ QT giữ nguyên. Chép lỗi / quá 6 giây ⇒ vẫn mở kho QTC, lần mở sau chép tiếp. */
+  (function(){
+    var idb = null; try{ idb = W.indexedDB; }catch(e){ idb = null; }
+    if(!idb || typeof idb.open !== &#x27;function&#x27; || idb.__qtcKho) return;
+    var KHO = &#x27;canga_kho&#x27;, KHO_Q = &#x27;qtc~canga_kho&#x27;, DAU = &#x27;qtc~~kho1&#x27;, o0 = idb.open, d0 = idb.deleteDatabase, hua = null;
+    var dauCo = function(){ try{ return W.localStorage.getItem(DAU) === &#x27;1&#x27;; }catch(e){ return false; } };
+    var taoKho = function(rq){ rq.onupgradeneeded = function(){ try{ var db = rq.result; if(!db.objectStoreNames.contains(&#x27;tom&#x27;)) db.createObjectStore(&#x27;tom&#x27;, { keyPath:&#x27;k&#x27; }); if(!db.objectStoreNames.contains(&#x27;phieu&#x27;)) db.createObjectStore(&#x27;phieu&#x27;, { keyPath:&#x27;k&#x27; }); }catch(e){} }; };
+    var mo = function(ten){ return new Promise(function(ok, hong){ var rq; try{ rq = o0.call(idb, ten, 1); }catch(e){ hong(e); return; } taoKho(rq); rq.onsuccess = function(){ ok(rq.result); }; rq.onerror = function(){ hong(rq.error); }; rq.onblocked = function(){ hong(new Error(&#x27;blocked&#x27;)); }; }); };
+    var docHet = function(db, st){ return new Promise(function(ok, hong){ try{ var tx = db.transaction(st, &#x27;readonly&#x27;), q = tx.objectStore(st).getAll(); q.onsuccess = function(){ ok(q.result || []); }; q.onerror = function(){ hong(q.error); }; }catch(e){ hong(e); } }); };
+    var chep = function(){
+      if(hua) return hua;
+      if(dauCo()) return (hua = Promise.resolve(&#x27;xong&#x27;));
+      var a = null, b = null;
+      hua = Promise.race([
+        (async function(){
+          a = await mo(KHO); b = await mo(KHO_Q);
+          if(!a.objectStoreNames.contains(&#x27;tom&#x27;) || !a.objectStoreNames.contains(&#x27;phieu&#x27;)) return &#x27;trong&#x27;;
+          var tom = await docHet(a, &#x27;tom&#x27;), phieu = await docHet(a, &#x27;phieu&#x27;);
+          await new Promise(function(ok, hong){
+            var tx = b.transaction([&#x27;tom&#x27;, &#x27;phieu&#x27;], &#x27;readwrite&#x27;), T1 = tx.objectStore(&#x27;tom&#x27;), P1 = tx.objectStore(&#x27;phieu&#x27;);
+            var them = function(st, x){ if(!x || typeof x.k !== &#x27;string&#x27;) return; var g = st.get(x.k); g.onsuccess = function(){ if(g.result === undefined) st.put(x); }; };
+            phieu.forEach(function(x){ them(P1, x); }); tom.forEach(function(x){ them(T1, x); });
+            tx.oncomplete = function(){ ok(); }; tx.onerror = function(){ hong(tx.error); }; tx.onabort = function(){ hong(tx.error); };
+          });
+          try{ W.localStorage.setItem(DAU, &#x27;1&#x27;); }catch(e){}
+          return &#x27;chep&#x27;;
+        })(),
+        new Promise(function(ok){ setTimeout(function(){ ok(&#x27;lau&#x27;); }, 6000); })
+      ]).then(function(kq){ return kq; }, function(){ return &#x27;loi&#x27;; }).then(function(kq){
+        try{ if(a) a.close(); }catch(e){} try{ if(b) b.close(); }catch(e){}
+        if(kq !== &#x27;chep&#x27; &amp;&amp; kq !== &#x27;xong&#x27; &amp;&amp; kq !== &#x27;trong&#x27;) hua = null; else if(kq === &#x27;trong&#x27;){ try{ W.localStorage.setItem(DAU, &#x27;1&#x27;); }catch(e){} }
+        return kq;
+      });
+      return hua;
+    };
+    idb.open = function(ten, v){
+      if(ten !== KHO) return o0.apply(idb, arguments);
+      var co = arguments.length &gt; 1;
+      if(dauCo()) return co ? o0.call(idb, KHO_Q, v) : o0.call(idb, KHO_Q);
+      var gia = { result:null, error:null, readyState:&#x27;pending&#x27;, source:null, transaction:null, onsuccess:null, onerror:null, onupgradeneeded:null, onblocked:null,
+        addEventListener:function(){}, removeEventListener:function(){}, dispatchEvent:function(){ return true; } };
+      chep().then(function(){
+        var r; try{ r = co ? o0.call(idb, KHO_Q, v) : o0.call(idb, KHO_Q); }catch(e){ gia.error = e; gia.readyState = &#x27;done&#x27;; if(gia.onerror) gia.onerror.call(gia, { target:gia, type:&#x27;error&#x27; }); return; }
+        r.onupgradeneeded = function(e){ gia.result = r.result; gia.transaction = r.transaction; if(gia.onupgradeneeded) gia.onupgradeneeded.call(gia, e); };
+        r.onsuccess = function(e){ gia.result = r.result; gia.readyState = &#x27;done&#x27;; if(gia.onsuccess) gia.onsuccess.call(gia, e); };
+        r.onerror = function(e){ gia.error = r.error; gia.readyState = &#x27;done&#x27;; if(gia.onerror) gia.onerror.call(gia, e); };
+        r.onblocked = function(e){ if(gia.onblocked) gia.onblocked.call(gia, e); };
+      });
+      return gia;
+    };
+    if(typeof d0 === &#x27;function&#x27;) idb.deleteDatabase = function(ten){ return d0.apply(idb, ten === KHO ? [KHO_Q] : arguments); };
+    idb.__qtcKho = true;
+    T.kho = { ten:KHO_Q, chep:chep };
+    try{ W.setTimeout(function(){ chep(); }, 0); }catch(e){}
+  })();
 
   /* ─── chép dữ liệu máy chủ 1 lần / tài khoản ─── */
   var FS = &#x27;https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js&#x27;;

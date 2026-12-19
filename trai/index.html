@@ -137,6 +137,66 @@
     };
   }
 
+  /* ─── [QTC-KHO] KHO PHIẾU CŨ CỦA SỔ CÂN (IndexedDB "canga_kho") CŨNG TÁCH RIÊNG ───
+     Trước đây QT và QTC dùng chung kho này trên máy ⇒ Cân Gà Pro (QT) đồng bộ sổ thấy phiếu QTC trong kho mà máy chủ QT đánh dấu
+     đã xoá ⇒ xoá luôn phiếu cũ của QTC trên máy; QTC lấy lại; cứ thế sổ cân nhảy qua lại. Nay trang QTC mở "qtc~canga_kho".
+     Lần đầu: CHÉP y nguyên mọi phiếu đang có trong kho chung sang kho QTC (chỉ thêm phiếu kho QTC chưa có), rồi mới cho app mở.
+     KHÔNG xoá, KHÔNG sửa kho chung ⇒ QT giữ nguyên. Chép lỗi / quá 6 giây ⇒ vẫn mở kho QTC, lần mở sau chép tiếp. */
+  (function(){
+    var idb = null; try{ idb = W.indexedDB; }catch(e){ idb = null; }
+    if(!idb || typeof idb.open !== 'function' || idb.__qtcKho) return;
+    var KHO = 'canga_kho', KHO_Q = 'qtc~canga_kho', DAU = 'qtc~~kho1', o0 = idb.open, d0 = idb.deleteDatabase, hua = null;
+    var dauCo = function(){ try{ return W.localStorage.getItem(DAU) === '1'; }catch(e){ return false; } };
+    var taoKho = function(rq){ rq.onupgradeneeded = function(){ try{ var db = rq.result; if(!db.objectStoreNames.contains('tom')) db.createObjectStore('tom', { keyPath:'k' }); if(!db.objectStoreNames.contains('phieu')) db.createObjectStore('phieu', { keyPath:'k' }); }catch(e){} }; };
+    var mo = function(ten){ return new Promise(function(ok, hong){ var rq; try{ rq = o0.call(idb, ten, 1); }catch(e){ hong(e); return; } taoKho(rq); rq.onsuccess = function(){ ok(rq.result); }; rq.onerror = function(){ hong(rq.error); }; rq.onblocked = function(){ hong(new Error('blocked')); }; }); };
+    var docHet = function(db, st){ return new Promise(function(ok, hong){ try{ var tx = db.transaction(st, 'readonly'), q = tx.objectStore(st).getAll(); q.onsuccess = function(){ ok(q.result || []); }; q.onerror = function(){ hong(q.error); }; }catch(e){ hong(e); } }); };
+    var chep = function(){
+      if(hua) return hua;
+      if(dauCo()) return (hua = Promise.resolve('xong'));
+      var a = null, b = null;
+      hua = Promise.race([
+        (async function(){
+          a = await mo(KHO); b = await mo(KHO_Q);
+          if(!a.objectStoreNames.contains('tom') || !a.objectStoreNames.contains('phieu')) return 'trong';
+          var tom = await docHet(a, 'tom'), phieu = await docHet(a, 'phieu');
+          await new Promise(function(ok, hong){
+            var tx = b.transaction(['tom', 'phieu'], 'readwrite'), T1 = tx.objectStore('tom'), P1 = tx.objectStore('phieu');
+            var them = function(st, x){ if(!x || typeof x.k !== 'string') return; var g = st.get(x.k); g.onsuccess = function(){ if(g.result === undefined) st.put(x); }; };
+            phieu.forEach(function(x){ them(P1, x); }); tom.forEach(function(x){ them(T1, x); });
+            tx.oncomplete = function(){ ok(); }; tx.onerror = function(){ hong(tx.error); }; tx.onabort = function(){ hong(tx.error); };
+          });
+          try{ W.localStorage.setItem(DAU, '1'); }catch(e){}
+          return 'chep';
+        })(),
+        new Promise(function(ok){ setTimeout(function(){ ok('lau'); }, 6000); })
+      ]).then(function(kq){ return kq; }, function(){ return 'loi'; }).then(function(kq){
+        try{ if(a) a.close(); }catch(e){} try{ if(b) b.close(); }catch(e){}
+        if(kq !== 'chep' && kq !== 'xong' && kq !== 'trong') hua = null; else if(kq === 'trong'){ try{ W.localStorage.setItem(DAU, '1'); }catch(e){} }
+        return kq;
+      });
+      return hua;
+    };
+    idb.open = function(ten, v){
+      if(ten !== KHO) return o0.apply(idb, arguments);
+      var co = arguments.length > 1;
+      if(dauCo()) return co ? o0.call(idb, KHO_Q, v) : o0.call(idb, KHO_Q);
+      var gia = { result:null, error:null, readyState:'pending', source:null, transaction:null, onsuccess:null, onerror:null, onupgradeneeded:null, onblocked:null,
+        addEventListener:function(){}, removeEventListener:function(){}, dispatchEvent:function(){ return true; } };
+      chep().then(function(){
+        var r; try{ r = co ? o0.call(idb, KHO_Q, v) : o0.call(idb, KHO_Q); }catch(e){ gia.error = e; gia.readyState = 'done'; if(gia.onerror) gia.onerror.call(gia, { target:gia, type:'error' }); return; }
+        r.onupgradeneeded = function(e){ gia.result = r.result; gia.transaction = r.transaction; if(gia.onupgradeneeded) gia.onupgradeneeded.call(gia, e); };
+        r.onsuccess = function(e){ gia.result = r.result; gia.readyState = 'done'; if(gia.onsuccess) gia.onsuccess.call(gia, e); };
+        r.onerror = function(e){ gia.error = r.error; gia.readyState = 'done'; if(gia.onerror) gia.onerror.call(gia, e); };
+        r.onblocked = function(e){ if(gia.onblocked) gia.onblocked.call(gia, e); };
+      });
+      return gia;
+    };
+    if(typeof d0 === 'function') idb.deleteDatabase = function(ten){ return d0.apply(idb, ten === KHO ? [KHO_Q] : arguments); };
+    idb.__qtcKho = true;
+    T.kho = { ten:KHO_Q, chep:chep };
+    try{ W.setTimeout(function(){ chep(); }, 0); }catch(e){}
+  })();
+
   /* ─── chép dữ liệu máy chủ 1 lần / tài khoản ─── */
   var FS = 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
   var PHAN = [
@@ -4416,7 +4476,7 @@ var BAI = [
   { id:'iconqtc', ten:'Phân biệt biểu tượng Trại của QT và QTC', tu:'logo bieu tuong icon qt qtc phan biet giong nhau', nd:
     'Hai Trại có biểu tượng và tên khác nhau ở màn hình chính:\n• Trại mở từ Gà Nòi QT: nền xanh lá, chữ TRẠI GÀ, tên "Trại Gà Pro".\n• Trại mở từ Gà Nòi QTC: nền xanh dương, chữ QTC, tên "Trại Gà QTC".\n• Đã cài từ trước thì Chrome tự đổi biểu tượng và tên sau khi bạn mở Trại QTC lúc có mạng. Máy hiện hộp hỏi cập nhật thì bấm Cập nhật. Có máy phải chờ đến 1 ngày.\n• Chờ mà vẫn chưa đổi: mở Trại lúc có mạng cho đồng bộ xong, rồi nhấn giữ biểu tượng → Gỡ cài đặt, sau đó vào Gà Nòi QTC → Trại → Thêm → 📲 Cài app. Dữ liệu đã đồng bộ theo tài khoản nên cài lại vẫn đủ.\n• Dữ liệu 2 bên lưu riêng: Trại QTC chỉ có dữ liệu của QTC.' },
   { id:'tachqtc', ten:'Gà Nòi QT và Gà Nòi QTC lưu dữ liệu riêng', tu:'', nd:
-    'Gà Nòi QT và Gà Nòi QTC giờ lưu dữ liệu RIÊNG, kể cả khi đăng nhập cùng một tài khoản: đàn gà, phiếu cân, sổ cân, cài đặt Cân Gà, và Trại (lứa, nhật ký, kho, chi phí) mở từ app nào thì là của app đó.\n• Lần đầu mở Gà Nòi QTC sau khi cập nhật (cần mạng): app chép y nguyên dữ liệu đang có sang kho riêng của QTC rồi mới đồng bộ. Không xoá gì: Gà Nòi QT vẫn giữ nguyên dữ liệu như trước.\n• Từ đó sửa ở QTC không đổi QT, sửa ở QT không đổi QTC. Nhiều máy cùng tài khoản, cùng app vẫn khớp nhau từng con số như cũ.\n• App Cân Gà Pro riêng (bán cho thương lái) vẫn dùng chung với Gà Nòi QT như trước, không dùng chung với QTC.\n• Trại Gà QTC: nút ⚖️ Cân (giữa) luôn mở cân trong Gà Nòi QTC, đúng sổ cân riêng của QTC. Nút “Mở riêng Cân Gà Pro” mở app Cân Gà Pro, là sổ của QT: thấy trống hay khác QTC là đúng, phiếu QTC không mất. Xem sổ QTC: ⚖️ Cân → Sổ → Tất cả (hoặc Thêm → Thuốc, tính liều → ⚖️ CÂN BÁN GÀ · TÍNH TIỀN · BLUETOOTH → Sổ).\n• Máy nào đang mở QTC từ trước khi cập nhật: tắt hẳn app rồi mở lại để máy đó ghi đúng kho riêng.' },
+    'Gà Nòi QT và Gà Nòi QTC giờ lưu dữ liệu RIÊNG, kể cả khi đăng nhập cùng một tài khoản: đàn gà, phiếu cân, sổ cân, cài đặt Cân Gà, và Trại (lứa, nhật ký, kho, chi phí) mở từ app nào thì là của app đó.\n• Lần đầu mở Gà Nòi QTC sau khi cập nhật (cần mạng): app chép y nguyên dữ liệu đang có sang kho riêng của QTC rồi mới đồng bộ. Không xoá gì: Gà Nòi QT vẫn giữ nguyên dữ liệu như trước.\n• Kho phiếu cũ của sổ cân trên máy cũng tách riêng (từ bản Quản Trị 5.6.38): trước đây kho này dùng chung nên khi mở cùng lúc Trại QT và Trại QTC, sổ cân có thể nhảy qua lại giữa trống và đủ phiếu. Nay QTC có kho riêng, lần đầu tự chép y nguyên kho cũ sang. Sổ của Cân Gà Pro / Gà Nòi QT còn thấy phiếu cũ của QTC thì xoá ở bên QT được, bên QTC không mất.\n• Từ đó sửa ở QTC không đổi QT, sửa ở QT không đổi QTC. Nhiều máy cùng tài khoản, cùng app vẫn khớp nhau từng con số như cũ.\n• App Cân Gà Pro riêng (bán cho thương lái) vẫn dùng chung với Gà Nòi QT như trước, không dùng chung với QTC.\n• Trại Gà QTC: nút ⚖️ Cân (giữa) luôn mở cân trong Gà Nòi QTC, đúng sổ cân riêng của QTC. Nút “Mở riêng Cân Gà Pro” mở app Cân Gà Pro, là sổ của QT: thấy trống hay khác QTC là đúng, phiếu QTC không mất. Xem sổ QTC: ⚖️ Cân → Sổ → Tất cả (hoặc Thêm → Thuốc, tính liều → ⚖️ CÂN BÁN GÀ · TÍNH TIỀN · BLUETOOTH → Sổ).\n• Máy nào đang mở QTC từ trước khi cập nhật: tắt hẳn app rồi mở lại để máy đó ghi đúng kho riêng.' },
   { id:'goi', ten:'Mua gói, gia hạn: đi kèm Gà Nòi / Cân Gà Pro', tu:'mua goi gia han het han dung thu tra tien bao nhieu gia ban chung di kem bo 3 ga noi can ga pro khoa mo app', nd:
     'Trại Gà Pro đi kèm Gà Nòi và Cân Gà Pro, cùng 1 tài khoản (cùng email):\n• Còn hạn Gà Nòi hoặc Cân Gà Pro ⇒ Trại tự mở theo hạn xa nhất, không trả thêm. Thẻ tài khoản ở Thêm → ⚙️ Cài đặt ghi "đi kèm Gà Nòi" hoặc "đi kèm Cân Gà Pro".\n• Hết hạn ⇒ gia hạn Gà Nòi hoặc Cân Gà Pro bằng đúng email này; duyệt xong Trại tự mở sau vài giây (hoặc bấm 🔄 Kiểm tra lại).\n• Chưa dùng app gà nào ⇒ Trại cho dùng thử như thường.\n• Hết hạn chỉ khoá màn hình, dữ liệu trại vẫn còn nguyên.\nCân gà và Gà Nòi mở ngay trong Trại (xem bài "Trại là app chính"). Mở riêng từng app: Thêm → 🔗 Một tài khoản, đủ 3 app.', chi:'bo3' },
   { id:'appchinh', ten:'Trại là app chính: Cân gà, Gà Nòi ở đâu', tu:'app chinh can ga pro rieng thuong lai ga noi o dau mo can tinh lieu thuoc thanh duoi nut vang the tien them cong cu cai dat tro ly vao thang trai mo app vao trai mo rieng qtc qt hay qtc lich qtc dung app nao', nd:
@@ -4513,6 +4573,7 @@ function traLoi(cau){
   }
   /* [QTC-TACH] hỏi QT và QTC lưu riêng / dùng chung dữ liệu ⇒ bài 'tachqtc'. [CANQTC] sổ cân trống / mất phiếu cân cũng vào đây */
   if((coTu(kn, [' mat du lieu ', ' mat het ', ' mat phieu ', ' mat so ', ' so trong ', ' trong tron ', ' khong con phieu ', ' bien mat ', ' khong thay phieu ', ' sao mat ']) && coTu(kn, [' can ', ' phieu ', ' so can ', ' so '])) ||
+     (coTu(kn, [' nhay qua nhay lai ', ' nhay qua lai ', ' nhay lien tuc ', ' luc co luc khong ', ' luc trong luc ', ' chop chop ']) && coTu(kn, [' can ', ' phieu ', ' so ', ' lich ', ' quy trinh '])) ||
      coTu(kn, [' tach rieng ', ' du lieu rieng ', ' luu rieng ', ' ghi rieng ', ' kho rieng ', ' qtc rieng ', ' qt rieng ']) ||
      (coTu(kn, [' qt ', ' qtc ']) && coTu(kn, [' dong bo ', ' dung chung ', ' chung du lieu ', ' rieng biet ', ' chep du lieu ', ' giong nhau ', ' lech ']))){
     var bq = BAI.filter(function(x){ return x.id === 'tachqtc'; })[0];
