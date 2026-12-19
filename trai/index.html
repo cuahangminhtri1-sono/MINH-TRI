@@ -2391,6 +2391,8 @@ window.TGP_VER = '2026-12-18-TGP11';
 'use strict';
 var Wn = window, D = document;
 var APP_BAN = 'TGP11';
+var URL_DAT_THUOC = 'https://cuahangminhtri1-sono.github.io/SO---NO/shop.html?c=minhtri';   /* [DATTHUOC] link cửa hàng đặt thuốc online của chủ app — mọi đàn (cũ + mới) đều có nút này */
+function nutDatThuoc(nho){ return '<a class="btn' + (nho ? ' nho' : '') + '" href="' + URL_DAT_THUOC + '" target="_blank" rel="noopener">🛒 Đặt thuốc online</a>'; }
 var K = { dan:'MT_FLOCKS_V1', lua:'tgp_lua_v1', kho:'tgp_kho_v1', cai:'tgp_cai_v1', ve:'tgp_ve_v1', tho:'tgp_tho_v1', ui:'tgp_ui_v1',
           hist:'canga_v1_hist', mt:'tgp_mt_v1' };
 /* [VAOTRAI] lịch + danh mục thuốc theo ĐÚNG app Gà Nòi khách dùng (Gà Nòi QT hay QTC, xem gnNguon). Liều/kg 2 app như nhau;
@@ -2986,7 +2988,7 @@ function theDanNay(f, ngay){
     + '<button class="btn" data-a="chet1" data-id="' + esc(f.id) + '">💀 +1 chết</button>'
     + '<button class="btn" data-a="canMau" data-id="' + esc(f.id) + '">⚖️ Cân mẫu</button>'
     + '<button class="btn" data-a="doCam" data-id="' + esc(f.id) + '">🌾 Nhập cám</button>'
-    + '<button class="btn" data-a="dungThuoc" data-id="' + esc(f.id) + '">💊 Dùng thuốc</button></div>';
+    + '<button class="btn" data-a="dungThuoc" data-id="' + esc(f.id) + '">💊 Dùng thuốc</button>' + nutDatThuoc() + '</div>';
   h += '</div>';
   return h;
 }
@@ -4064,7 +4066,7 @@ function veLua(id){
   var L = A.lua[id]; if(!L || L.xoa){ A.xem = ''; return veDsDan(); }   /* [XOALUA] lứa đã xoá ⇒ về danh sách */
   var f = fCua(L), ngay = L.ketThuc && L.ketThuc < homNay() ? L.ketThuc : homNay(), n = TG.tuoi(f.hatch, ngay);
   var sl = soLieu(f, L, ngay), tho = laTho(), h = '';
-  h += '<div class="row" style="margin:0 0 8px"><button class="btn nho" data-a="veDs">‹ Đàn</button><span class="sp"></span>'
+  h += '<div class="row" style="margin:0 0 8px"><button class="btn nho" data-a="veDs">‹ Đàn</button><span class="sp"></span>' + nutDatThuoc(true)
     + (tho ? '' : '<button class="btn nho" data-a="suaLua" data-id="' + esc(id) + '">✏️ Sửa</button>') + '</div>';
   h += '<div class="card dan"><div class="dan-hd"><span class="dan-ten">' + esc(f.name) + '</span>' + (isFinite(n) ? '<span class="tagN">N' + n + '</span>' : '') + '</div>'
     + '<div class="nho muted">Vào ' + TG.dmy(f.hatch) + ' · đầu lứa ' + soVN(L.dau, 0) + ' con' + (L.giong ? ' · ' + esc(L.giong) : '') + (L.chuong ? ' · ' + esc(L.chuong) : '') + (L.ketThuc ? ' · đã kết thúc ' + TG.dmy(L.ketThuc) : '') + '</div>';
@@ -4896,6 +4898,9 @@ var BAI = [
     'Hai Trại có biểu tượng và tên khác nhau ở màn hình chính:\n• Trại mở từ Gà Nòi QT: nền xanh lá, chữ TRẠI GÀ, tên "Trại Gà Pro".\n• Trại mở từ Gà Nòi QTC: nền xanh dương, chữ QTC, tên "Trại Gà QTC".\n• Đã cài từ trước thì Chrome tự đổi biểu tượng và tên sau khi bạn mở Trại QTC lúc có mạng. Máy hiện hộp hỏi cập nhật thì bấm Cập nhật. Có máy phải chờ đến 1 ngày.\n• Chờ mà vẫn chưa đổi: mở Trại lúc có mạng cho đồng bộ xong, rồi nhấn giữ biểu tượng → Gỡ cài đặt, sau đó vào Gà Nòi QTC → Trại → Thêm → 📲 Cài app. Dữ liệu đã đồng bộ theo tài khoản nên cài lại vẫn đủ.\n• Dữ liệu 2 bên lưu riêng: Trại QTC chỉ có dữ liệu của QTC.' },
   { id:'tachqtc', ten:'Gà Nòi QT và Gà Nòi QTC lưu dữ liệu riêng', tu:'', nd:
     'Gà Nòi QT và Gà Nòi QTC giờ lưu dữ liệu RIÊNG, kể cả khi đăng nhập cùng một tài khoản: đàn gà, phiếu cân, sổ cân, cài đặt Cân Gà, và Trại (lứa, nhật ký, kho, chi phí) mở từ app nào thì là của app đó.\n• Lần đầu mở Gà Nòi QTC sau khi cập nhật (cần mạng): app chép y nguyên dữ liệu đang có sang kho riêng của QTC rồi mới đồng bộ. Không xoá gì: Gà Nòi QT vẫn giữ nguyên dữ liệu như trước.\n• Kho phiếu cũ của sổ cân trên máy cũng tách riêng (từ bản Quản Trị 5.6.38): trước đây kho này dùng chung nên khi mở cùng lúc Trại QT và Trại QTC, sổ cân có thể nhảy qua lại giữa trống và đủ phiếu. Nay QTC có kho riêng, lần đầu tự chép y nguyên kho cũ sang. Sổ của Cân Gà Pro / Gà Nòi QT còn thấy phiếu cũ của QTC thì xoá ở bên QT được, bên QTC không mất.\n• Từ đó sửa ở QTC không đổi QT, sửa ở QT không đổi QTC. Nhiều máy cùng tài khoản, cùng app vẫn khớp nhau từng con số như cũ.\n• App Cân Gà Pro riêng (bán cho thương lái) vẫn dùng chung với Gà Nòi QT như trước, không dùng chung với QTC.\n• Trại Gà QTC: nút ⚖️ Cân (giữa) luôn mở cân trong Gà Nòi QTC, đúng sổ cân riêng của QTC. Nút “Mở riêng Cân Gà Pro” mở app Cân Gà Pro, là sổ của QT: thấy trống hay khác QTC là đúng, phiếu QTC không mất. Xem sổ QTC: ⚖️ Cân → Sổ → Tất cả (hoặc Thêm → Thuốc, tính liều → ⚖️ CÂN BÁN GÀ · TÍNH TIỀN · BLUETOOTH → Sổ).\n• Máy nào đang mở QTC từ trước khi cập nhật: tắt hẳn app rồi mở lại để máy đó ghi đúng kho riêng.\n• Trại QT: sổ cân nhảy qua lại và Gà Nòi QT đồng bộ xong lại đồng bộ tiếp không dừng (sửa từ bản Quản Trị 5.6.39): phiếu đã xoá ở Cân Gà Pro mà Gà Nòi QT chưa biết, khi Trại mở cả Cân Gà Pro và Gà Nòi QT cùng lúc thì Cân Gà Pro xoá, Gà Nòi lấy lại, cứ thế lặp. Nay Cân Gà Pro xoá từng phiếu một nên Gà Nòi hiểu là xoá thật và báo luôn cho máy chủ của Gà Nòi; mở lại Trại QT một lần lúc có mạng là hết.'},
+  /* [DATTHUOC] nút đặt thuốc online ở mọi đàn */
+  { id:'datthuoc', ten:'Đặt thuốc online cho đàn', tu:'thuoc online mua thuoc cua hang link shop', nd:
+    'Mọi đàn (cả đàn mới nhập) đều có sẵn nút 🛒 Đặt thuốc online, mở cửa hàng đặt thuốc của Minh Trí:\n• Ở trang Hôm nay: thẻ từng đàn, hàng nút dưới cùng (cạnh 📝 Ghi nhật ký, 💊 Dùng thuốc).\n• Trong trang chi tiết đàn (tab Đàn → bấm vào đàn): nút ở trên cùng, cạnh ✏️ Sửa.\nBấm nút là mở trang đặt hàng trong trình duyệt; đặt xong quay lại app như bình thường. Thuốc về thì nhập vào 📦 Kho, dùng cho đàn nào thì ghi ở 💊 Dùng thuốc của đàn đó để tính đúng lời lỗ.' },
   /* [TGP15] bộ nhớ giống: đưa lứa chuẩn vào, xuất / nạp file, xoá */
   { id:'bonho', ten:'Bộ nhớ giống: lứa chuẩn làm dữ liệu cho liều + lịch 120 ngày', tu:'bo nho giong dua vao bo nho nap file xuat file so lieu lua chuan xoa bo nho du lieu giong', nd:
     'Bộ nhớ giống chứa số liệu thật (cân mẫu, cám ăn từng ngày) của những lứa bạn chọn là chuẩn nhất. Đàn đang nuôi ghi ĐÚNG tên giống có trong bộ nhớ thì liều lịch MT, lịch 120 ngày, cám gợi ý và đường tăng trọng tự tính theo bộ nhớ của giống đó (không phân biệt dấu, hoa thường; ô giống ở ✏️ Sửa lứa có gợi ý tên).\n• Đưa lứa vào: Đàn → chọn lứa (cả lứa đã nuôi xong) → thẻ 📈 Từng ngày → 📚 Đưa vào bộ nhớ giống. Lứa cần ít nhất 2 lần cân mẫu hoặc 7 ngày có cám. Chưa ghi giống thì app hỏi tên giống.\n• Xuất file cuối lứa: cùng chỗ → 📤 Xuất file số liệu (file .json, gửi qua Zalo, lưu Drive…).\n• Nạp file: Thêm → 🧬 Bộ số giống → 📥 Nạp file (chọn 1 hoặc nhiều file). Nạp lại cùng lứa thì thay, không nhân đôi.\n• Xoá: Thêm → 🧬 Bộ số giống → chọn giống → 🗑 cạnh lứa. Chỉ xoá khỏi bộ nhớ, lứa trong app và file vẫn còn.\n• Bộ nhớ riêng đồng bộ theo tài khoản (mọi máy cùng tài khoản cùng thấy), tối đa 30 lứa. Khách dùng tài khoản khác KHÔNG thấy bộ nhớ riêng của bạn.\n• 🌐 Bộ nhớ chung (cho khách): tài khoản quản trị bấm 🌐 Đăng chung ở lứa trong bộ nhớ riêng ⇒ mọi khách dùng app (QT, QTC) tự nhận, chỉ xem; quản trị bấm 🗑 trong mục 🌐 Bộ nhớ chung để gỡ. Cần dán luật Firestore mới (Z21) trước.\n• Thứ tự dùng: giống có bộ nhớ riêng ⇒ dùng riêng; chưa có ⇒ dùng bộ nhớ chung; chưa có nữa ⇒ app tự gom từ các lứa cùng giống.\n• Đàn đang nuôi có cân mẫu trong 21 ngày gần nhất thì liều theo cân mẫu của chính đàn đó trước, chưa cân mới theo bộ nhớ.\n• Đàn CHƯA GHI GIỐNG: liều + lịch 120 ngày luôn theo lịch Gà Nòi chuẩn bản gốc.' },
@@ -4998,6 +5003,11 @@ function traLoi(cau){
      (coTu(kn, [' giong noi ', ' mic ', ' micro ', ' ghi am ']) && coTu(kn, [' can ga ', ' ma can ', ' so kg ', ' lien tuc ', ' cong ma ', ' moi ma ', ' tung ma ', ' tum lum ', ' lung tung ', ' giu nut ', ' giu phim ', ' buong ', ' rung ', ' mat chu ', ' noi di ']))){
     var bg = BAI.filter(function(x){ return x.id === 'cangiong'; })[0];
     if(bg) return '📘 ' + bg.ten + '\n' + bg.nd;
+  }
+  /* [DATTHUOC] đặt thuốc online ⇒ bài 'datthuoc' */
+  if(coTu(kn, [' dat thuoc ', ' mua thuoc ', ' dat hang ', ' link dat ', ' cua hang ', ' shop ']) && !coTu(kn, [' kho '])){
+    var bdt = BAI.filter(function(x){ return x.id === 'datthuoc'; })[0];
+    if(bdt) return '📘 ' + bdt.ten + '\n' + bdt.nd;
   }
   /* [TGP15] bộ nhớ giống / nạp, xuất file số liệu lứa ⇒ bài 'bonho' */
   if(coTu(kn, [' bo nho ', ' nap file ', ' xuat file ', ' file so lieu ', ' dua vao bo nho ', ' lua chuan ', ' dan chuan nhat ', ' dang chung ', ' khach nhan ', ' khach khac tai khoan ']) || (coTu(kn, [' khach ']) && coTu(kn, [' du lieu ', ' so lieu ']) && coTu(kn, [' nhan ', ' thay ', ' tai khoan ']))){
