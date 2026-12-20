@@ -2122,17 +2122,24 @@ function goiYBan(f, L, ngay, opt){
   var chetNgay = so(opt.chetNgay), muc = so(opt.mucTieu || (L && L.mucTieu));
   var tot = { N:n0, ngay:ngay, them:0 }, luy = 0, s = song;
   var w = function(n){ return canTheoDuong(n, opt.duong) * hs; };
-  for(var d = 1; d <= 60; d++){
+  /* [NGAYBAN] dò tới hết số cân có thật (gà: hết bảng 120 ngày hoặc hết đường riêng của trại; loài khác: hết bộ nhớ), không dừng ở 60 ngày.
+     Sau đó app không có số cân thật nên không đoán tiếp. Tới cuối mà nuôi thêm vẫn lời ⇒ conLoi (không đưa ra 1 ngày bán). */
+  var nMax = bangB ? so((opt.duong.ks || [])[(opt.duong.ks || []).length - 1]) : Math.max(120, (opt.duong && so(opt.duong.den)) || 0);
+  if(!(n0 < nMax)) return { N:n0, ngay:ngay, them:0, kgNay:cu.kg, song:song, quaBang:true, nMax:nMax, nguonKg:cu.nguon };
+  var dung = false;
+  for(var d = 1; d <= nMax - n0; d++){
     var n = n0 + d, wTruoc = w(n - 1), wSau = w(n);
     var camNgay = bangB ? s * noiSuy(opt.duong.cam, opt.duong.camKs, n - 1) / 1000 : s * wTruoc * pctCam(wTruoc, opt.cai);
     var sMoi = Math.max(0, s - chetNgay);
     var thuThem = (sMoi * wSau - s * wTruoc) * giaBan;
     var chiThem = camNgay * giaCam + coDinh;
     luy += thuThem - chiThem; s = sMoi;
-    if(thuThem <= chiThem) break;
+    if(thuThem <= chiThem){ dung = true; break; }
     if(luy > tot.them){ tot = { N:n, ngay:congNgay(ngay, d), them:luy, kgCon:wSau }; }
-    if(muc > 0 && wSau >= muc){ tot = { N:n, ngay:congNgay(ngay, d), them:luy, kgCon:wSau, mucTieu:true }; break; }
+    if(muc > 0 && wSau >= muc){ tot = { N:n, ngay:congNgay(ngay, d), them:luy, kgCon:wSau, mucTieu:true }; dung = true; break; }
   }
+  if(!dung){ tot.conLoi = true; tot.nMax = nMax; }
+  tot.nguonKg = cu.nguon;
   var ng = opt.hanNgung;
   if(ng && ng.den && tot.ngay < ng.den){ tot.ngay = ng.den; tot.N = tuoi(f.hatch, ng.den); tot.doiVi = 'ngưng thuốc (' + ng.ly + ')'; }
   tot.kgNay = cu.kg; tot.song = song;
@@ -3083,6 +3090,19 @@ function nkNgay(L, ngay, tao){ if(!TG.laObj(L.nk)) L.nk = {}; if(!L.nk[ngay] && 
 function danDangNuoi(){ return A.dan.filter(function(f){ var L = A.lua[f.id]; return !(L && L.ketThuc); }); }
 function luaCu(){ var o = []; for(var k in A.lua) if(TG.own(A.lua, k)){ var L = A.lua[k]; if(L && !L.xoa && (L.ketThuc || !danTheoId(k))) o.push(L); } o.sort(function(a, b){ return String(b.hatch).localeCompare(String(a.hatch)); }); return o; }
 function chetTB(L, ngay){ var s = 0, c = 0; for(var i = 1; i <= 7; i++){ var r = L.nk && L.nk[TG.congNgay(ngay, -i)]; if(r && r.chet != null){ s += +r.chet || 0; c++; } } return c ? s / c : 0; }
+/* [NGAYBAN] câu gợi ý ngày bán bằng lời thường (html = in đậm ngày) */
+function chuGoiYBan(b, html, tho){
+  if(!b) return '';
+  var B = function(x){ return html ? '<b>' + x + '</b>' : x; };
+  var t;
+  if(b.quaBang) t = 'Đàn đã qua ngày tuổi ' + b.nMax + '. Sau ngày này app không có số cân thật để biết đàn còn lớn thêm bao nhiêu, nên không gợi ý ngày bán. Cân mẫu 2 lần cách nhau vài ngày để biết đàn còn lớn không.';
+  else if(b.conLoi && !b.mucTieu && !b.doiVi) t = 'Nuôi tới ' + B(TG.dmy(b.ngay)) + ' (ngày tuổi ' + b.N + ', hết số cân của lịch) vẫn còn lời' + (b.them > 0 && !tho ? ' thêm khoảng ' + tien(b.them) : '') + ', nên app chưa chỉ ra ngày bán. Muốn bán khi mỗi con nặng bao nhiêu kg thì ghi ở ✏️ Sửa thông tin đàn.';
+  else t = 'Nên bán quanh ' + B(TG.dmy(b.ngay)) + ' (ngày tuổi ' + b.N + ', khoảng ' + soVN(b.kgCon || b.kgNay, 2) + ' kg/con)'
+    + (tho ? '.' : (b.them > 0 ? ': nuôi thêm tới đó lời thêm khoảng ' + tien(b.them) + '.' : ': nuôi thêm không lời hơn.'))
+    + (b.mucTieu ? ' Đạt cân mục tiêu.' : '') + (b.doiVi ? ' Lùi ngày vì ' + (html ? esc(b.doiVi) : b.doiVi) + '.' : '');
+  if(!b.quaBang && b.nguonKg && b.nguonKg !== 'mau') t += ' Đang đoán theo ' + (b.nguonKg === 'chuan' ? 'bảng cân chuẩn' : b.nguonKg === 'rieng' ? 'các đàn cũ của trại' : 'bộ nhớ giống') + ' vì chưa cân mẫu gần đây.';
+  return t;
+}
 function goiY(f, L, ngay){
   var hn = TG.hanNgung(L, f, A.mt ? GN.S : null, ngay);
   return { ban:TG.goiYBan(f, L, ngay, { giaBan:L.giaBan || A.cai.giaBan, giaCam:A.cai.giaCam, chiNgay:A.cai.chiNgay, chetNgay:chetTB(L, ngay), duong:duong(L), mucTieu:L.mucTieu, cai:A.cai, hanNgung:hn }), ngung:hn };
@@ -4419,9 +4439,7 @@ function veLua(id){
     var gy = goiY(f, L, ngay);
     if(!L.ketThuc){
       h += '<h3>📅 Gợi ý ngày bán</h3>';
-      if(gy.ban) h += '<div class="cb xanh"><span class="ic">💡</span><span class="t">Nên bán quanh <b>' + TG.dmy(gy.ban.ngay) + '</b> (ngày tuổi ' + gy.ban.N + ', khoảng ' + soVN(gy.ban.kgCon || gy.ban.kgNay, 2) + ' kg/con)'
-        + (gy.ban.them > 0 ? ': nuôi thêm tới đó lời thêm khoảng ' + tien(gy.ban.them) + '.' : ': nuôi thêm không lời hơn.')
-        + (gy.ban.mucTieu ? ' Đạt cân mục tiêu.' : '') + (gy.ban.doiVi ? ' Lùi ngày vì ' + esc(gy.ban.doiVi) + '.' : '') + '</span></div>';
+      if(gy.ban) h += '<div class="cb xanh"><span class="ic">💡</span><span class="t">' + chuGoiYBan(gy.ban, true) + '</span></div>';   /* [NGAYBAN] */
       else h += '<div class="nho muted">Nhập <b>giá cám</b> (⚙️ Cài đặt) và <b>giá bán dự kiến</b> (✏️ Sửa) để app tính ngày bán có lời nhất.' + (laGa(L) ? '' : ' ' + esc(tenLoai(L)) + ' cần thêm bộ nhớ có cân mẫu và cám của loài này.') + '</div>';
     }
   }
@@ -5259,7 +5277,7 @@ Wn.TGP.docDanRaw = docDanRaw; Wn.TGP.luuDanRaw = luuDanRaw; Wn.TGP.apTheme = apT
 Wn.TGP.thuocChuaNhap = thuocChuaNhap; Wn.TGP.soTongKet = soTongKet; Wn.TGP.moTongKet = moTongKet; Wn.TGP.chuTongKet = chuTongKet; Wn.TGP.anhTongKet = anhTongKet; Wn.TGP.chiaSeAnh = chiaSeAnh; Wn.TGP.chiSoLua = chiSoLua; Wn.TGP.soCungTuoi = soCungTuoi; Wn.TGP.KHOA_MO = KHOA_MO;   /* [TGP8] */
 Wn.TGP.tinhTienTrai = tinhTienTrai; Wn.TGP.veThem = veThem; Wn.TGP.canNguon = canNguon; Wn.TGP.KH = KH;
 Wn.TGP.xuatThuocMT = xuatThuocMT; Wn.TGP.moDungThuoc = moDungThuoc; Wn.TGP.xoaDungThuoc = xoaDungThuoc; Wn.TGP.mhChoMT = mhChoMT; Wn.TGP.dsMaMT = dsMaMT; Wn.TGP.daTruMT = daTruMT;   /* [TGP4] */
-Wn.TGP.htmlMTDan = htmlMTDan; Wn.TGP.lichThuocDT = lichThuocDT; Wn.TGP.apCoChu = apCoChu; Wn.TGP.datCoChu = datCoChu; Wn.TGP.coChuHienTai = coChuHienTai; Wn.TGP.mhHienPhan = mhHienPhan;   /* [DEDUNG] */
+Wn.TGP.chuGoiYBan = chuGoiYBan; Wn.TGP.htmlMTDan = htmlMTDan; Wn.TGP.lichThuocDT = lichThuocDT; Wn.TGP.apCoChu = apCoChu; Wn.TGP.datCoChu = datCoChu; Wn.TGP.coChuHienTai = coChuHienTai; Wn.TGP.mhHienPhan = mhHienPhan;   /* [DEDUNG] */
 Wn.TGP.tinhLieuSo = tinhLieuSo; Wn.TGP.lieuQdMh = lieuQdMh; Wn.TGP.soTinhLieu = soTinhLieu; Wn.TGP.moTinhLieu = moTinhLieu; Wn.TGP.CACH_LIEU = CACH_LIEU;   /* [TINHLIEU] */
 Wn.TGP.laGa = laGa; Wn.TGP.tenLoai = tenLoai; Wn.TGP.khoaGiongTu = khoaGiongTu; Wn.TGP.duongLoai = duongLoai; Wn.TGP.damLoaiDan = damLoaiDan; Wn.TGP.sachSoLieu = sachSoLieu; Wn.TGP.cuaBoNho = cuaBoNho; Wn.TGP.goiSoLieuLua = goiSoLieuLua; Wn.TGP.nhanGoiBoNho = nhanGoiBoNho;   /* [LOAI] */
 Wn.TGP.moNhapThuocMT = moNhapThuocMT; Wn.TGP.quyDoiMh = quyDoiMh; Wn.TGP.maCuaMh = maCuaMh;   /* [TGP5] */
@@ -5334,8 +5352,8 @@ var BAI = [
     'Khoản trả cho cả trại (tiền điện tháng, lương thợ, khấu hao chuồng / máy, lãi vay…): 📦 Kho → 🏠 Chi chung trại → ➕ Thêm, nhập số tiền và khoảng ngày.\nApp tự chia mỗi ngày cho các lứa đang nuôi theo SỐ CON × SỐ NGÀY: lứa đông con, nuôi lâu gánh nhiều. Con chết, bán đi thì từ hôm sau gánh ít lại.\nKhấu hao: tiền chuồng ÷ số năm dùng, ghi khoảng ngày cả năm; app chỉ tính phần ngày đã qua.\nNgày trại trống thì vào “chưa chia” và vẫn trừ vào lời cả trại.', chi:'kho' },
   { id:'hoavon', ten:'Giá hoà vốn và độ chính xác lời lỗ', tu:'hoa von gia hoa von do chinh xac sai thieu khoan loi cao hon that', nd:
     'Giá hoà vốn = phần chi chưa thu lại ÷ số kg đàn còn lại. Bán đàn còn lại trên giá này là lứa có lời; app so luôn với giá bán dự kiến.\nĐộ chính xác (0–100): app soát các chỗ thiếu làm lời sai, như chưa có tiền con giống, cám ghi nhật ký mà chưa có tiền, xuất kho chưa có giá, cho thuốc mà chưa có tiền thuốc, chưa ghi điện công, bỏ ngày nhật ký, lâu chưa cân mẫu, bán chưa có kg. Mỗi dòng có nút sửa ngay. Đỏ là làm lời hiện cao hơn thật.' },
-  { id:'goiyban', ten:'Gợi ý ngày bán có lời nhất', tu:'goi y ngay ban khi nao ban xuat chuong', nd:
-    'App so tiền cám + chi phí mỗi ngày với tiền thịt tăng thêm (trừ hao hụt chết). Ngày lời nhất, hoặc ngày đạt cân mục tiêu, là ngày gợi ý. Có thuốc chưa hết thời gian ngưng thì lùi tới ngày hết.' },
+  { id:'goiyban', ten:'Gợi ý ngày bán có lời nhất', tu:'goi y ngay ban khi nao ban xuat chuong cung ngay giong nhau dan nao cung con loi', nd:
+    'App so tiền cám + chi phí mỗi ngày với tiền thịt tăng thêm (trừ hao hụt chết). Ngày lời nhất, hoặc ngày đạt cân mục tiêu, là ngày gợi ý. Có thuốc chưa hết thời gian ngưng thì lùi tới ngày hết.\nApp dò tới hết số cân của lịch (gà: ngày tuổi 120; loài khác: hết bộ nhớ giống), không đoán xa hơn. Nếu nuôi tới đó vẫn còn lời thì app ghi "vẫn còn lời" chứ không đưa ra một ngày. Lúc đó ghi "Muốn bán khi mỗi con nặng bao nhiêu kg" ở ✏️ Sửa thông tin đàn để app báo đúng ngày. Đàn đã qua ngày tuổi 120 thì app không gợi ý ngày bán, cân mẫu 2 lần để biết đàn còn lớn không. Chưa cân mẫu gần đây thì ngày gợi ý đang đoán theo bảng cân chuẩn, cân mẫu là đúng hơn.' },
   { id:'canhbao', ten:'Cảnh báo thông minh', tu:'canh bao bat thuong chet nhieu an giam cham lon', nd:
     'App tự để ý: chết bất thường so với 7 ngày trước, hao hụt cao, ăn giảm, lớn chậm so với chuẩn, đàn không đều, lâu chưa cân, quên ghi nhật ký, vaccine hôm nay / ngày mai, đang ngưng thuốc, cám sắp hết.' },
   { id:'tho', ten:'Chế độ thợ (người làm)', tu:'tho nguoi lam cong nhan an tien pin', nd:
@@ -5609,7 +5627,7 @@ function traLoi(cau){
   }
   else if(coTu(k, ['ngay ban', 'khi nao ban', 'nen ban', 'xuat chuong', 'ban luc nao', 'bao gio ban'])){
     moi(function(f, L){ var g = P().goiY(f, L, ngay);
-      if(g.ban) return tieu(f) + 'nên bán quanh ' + TG.dmy(g.ban.ngay) + ' (N' + g.ban.N + ', ~' + soVN(g.ban.kgCon || g.ban.kgNay, 2) + ' kg/con)' + (g.ban.them > 0 && !tho ? ', lời thêm ~' + tien(g.ban.them) : '') + (g.ban.doiVi ? ', lùi vì ' + g.ban.doiVi : '') + '.';
+      if(g.ban) return tieu(f) + P().chuGoiYBan(g.ban, false, tho);   /* [NGAYBAN] */
       return tieu(f) + 'cần nhập giá cám + giá bán (Cài đặt) để app tính ngày bán.' + (g.ngung ? ' Đang ngưng thuốc tới ' + TG.dmy(g.ngung.den) + '.' : ''); });
   }
   else if(coTu(k, ['chinh xac', 'thieu khoan', 'sai so', 'cao hon that'])){
