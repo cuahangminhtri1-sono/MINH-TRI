@@ -5058,26 +5058,57 @@ function veCai(){
 function gắnThe(){ try{ var el = $('#tg-the'); if(el && typeof Wn.CGP_THE === 'function'){ var t = D.createElement('div'); t.innerHTML = Wn.CGP_THE() || ''; if(t.firstChild){ el.innerHTML = ''; el.appendChild(t.firstChild); } } }catch(e){ baoLoi(e, 'the tai khoan'); } }
 Wn.renderCai = function(){ if(A.tab === 'cai') ve(); };
 Object.defineProperty(Wn, 'curTab', { get:function(){ return A.tab; }, configurable:true });
+/* [LICHGO] đọc 1 dòng lịch tự soạn, gõ kiểu thường: "1 bổ" · "2 - 4 mt1" (cả ngày 2, 3, 4) · "5 vaccine" · "20 kháng sinh ngưng 7".
+   Kiểu cũ "ngày | việc | vac | ngưng N" vẫn đọc được. Trả { tu, den, viec, vac, ngung } hoặc null nếu không hiểu. */
+function laChuVac(t){ return /(^|[^a-z0-9])(vac|vacxin|vacxine|vaccin|vaccine|vacin|lasota|gumboro|newcastle|marek)([^a-z0-9]|$)/.test(TG.boDau(String(t || '')).toLowerCase()); }
+function docDongLich(d){
+  var s = String(d == null ? '' : d).replace(/\s+/g, ' ').trim(), vac = false, ngung = 0, m, tu, den, viec;
+  if(!s) return null;
+  if(s.indexOf('|') >= 0){
+    var p = s.split('|').map(function(x){ return x.trim(); });
+    m = /^(?:ng[aà]y\s*)?(\d{1,3})(?:\s*(?:-|–|—|~|đến|den|tới|toi)\s*(\d{1,3}))?$/i.exec(p[0]);
+    if(!m || !p[1]) return null;
+    tu = +m[1]; den = m[2] != null ? +m[2] : tu; viec = p[1];
+    p.slice(2).forEach(function(q){ var g = /^ng[uư]ng\s*(\d+)/i.exec(TG.boDau(q)); if(/^vac/i.test(TG.boDau(q))) vac = true; else if(g) ngung = +g[1]; });
+  }else{
+    m = /^(?:ng[aà]y\s*)?(\d{1,3})(?:\s*(?:-|–|—|~|đến|den|tới|toi)\s*(\d{1,3}))?\s*[:.,)\-–]?\s*(.+)$/i.exec(s);
+    if(!m) return null;
+    tu = +m[1]; den = m[2] != null ? +m[2] : tu; viec = m[3].trim();
+    var g = /^(.*?)[\s,]*ng(?:ư|u|ừ|Ư|U)ng\s*(\d{1,3})\s*(?:ng[aà]y)?$/i.exec(viec);
+    if(g && g[1].trim()){ viec = g[1].trim(); ngung = +g[2]; }
+    var v = /^(.*?)(?:\s*[(\[]\s*(?:vac|vaccine|vắc xin|vắc-xin|vacxin)\s*[)\]]|\s+vac)$/i.exec(viec);
+    if(v && v[1].trim()){ viec = v[1].trim(); vac = true; }
+  }
+  viec = String(viec || '').trim().slice(0, 120);
+  if(!viec || /^\d+([.,]\d+)?$/.test(viec)) return null;
+  if(!(tu >= 0 && tu <= 400 && den >= tu && den <= 400 && den - tu <= 120)) return null;
+  if(laChuVac(viec)) vac = true;
+  return { tu:tu, den:den, viec:viec, vac:vac, ngung:ngung };
+}
 function moLichRieng(k){
   var lr = A.cai.lichRieng, x = k ? lr[k] : null;
-  var dong = x ? (x.buoc || []).slice().sort(function(a, b){ return a.d - b.d; }).map(function(b){ return b.d + ' | ' + b.viec + (b.loai === 'vac' ? ' | vac' : '') + (b.ngung ? ' | ngưng ' + b.ngung : ''); }).join('\n') : '';
+  var dong = x ? (x.buoc || []).slice().sort(function(a, b){ return a.d - b.d; }).map(function(b){ return b.d + ' ' + b.viec + (b.loai === 'vac' && !laChuVac(b.viec) ? ' (vaccine)' : '') + (b.ngung ? ' ngưng ' + b.ngung : ''); }).join('\n') : '';   /* [LICHGO] hiện lại theo cách gõ thường */
   var h = oChu('ten', 'Tên lịch', x ? x.ten : '', 'vd Lịch gà ta của trại')
-    + '<div class="f"><label>Mỗi dòng 1 việc: ngày tuổi | việc | vac (nếu là vaccine) | ngưng N (ngày ngưng thịt)</label>'
-    + '<textarea name="buoc" style="min-height:200px" placeholder="1 | Điện giải + vitamin\n5 | Nhỏ mắt Lasota | vac\n10 | Gumboro lần 1 | vac\n20 | Kháng sinh đường ruột | ngưng 7">' + esc(dong) + '</textarea></div>'
+    + '<div class="f"><label>Mỗi dòng một việc: số ngày tuổi rồi tới tên việc</label>'
+    + '<p class="nho muted" style="margin:0 0 6px">Ví dụ: <b>1 bổ</b> · <b>2-4 mt1</b> (cho cả ngày 2, 3, 4) · <b>5 vaccine</b> · <b>20 kháng sinh ngưng 7</b> (ngưng 7 ngày trước khi bán)</p>'
+    + '<textarea name="buoc" style="min-height:200px" placeholder="1 bổ\n2-4 mt1\n5 nhỏ mắt Lasota\n10 Gumboro lần 1\n20 kháng sinh đường ruột ngưng 7">' + esc(dong) + '</textarea>'
+    + '<div class="nho" data-lichloi style="color:var(--bad);font-weight:700;margin-top:6px"></div></div>'
     + (x ? '<button class="btn do full" type="button" data-a="xoaLich" data-c="' + esc(k) + '" style="margin-bottom:8px">🗑 Xoá lịch</button>' : '');
   moSheet(x ? '✏️ ' + x.ten : '🗓 Lịch mới', h, function(fm){
-    var ten = giaTri(fm, 'ten').trim().slice(0, 60) || 'Lịch riêng', buoc = [], loi = 0;
-    String(giaTri(fm, 'buoc')).split('\n').forEach(function(d){
+    var ten = giaTri(fm, 'ten').trim().slice(0, 60) || 'Lịch riêng', buoc = [], sai = [], oLoi = fm.querySelector('[data-lichloi]');
+    String(giaTri(fm, 'buoc')).split('\n').forEach(function(d, i){
       if(!d.trim()) return;
-      var p = d.split('|').map(function(s){ return s.trim(); }), n = Math.round(soNhap(p[0]));
-      if(!(n >= 0 && n <= 400) || !p[1]){ loi++; return; }
-      var b = { id:TG.idMoi('s'), d:n, viec:p[1].slice(0, 120) };
-      p.slice(2).forEach(function(q){ var m = /^ng[uư]ng\s*(\d+)/i.exec(TG.boDau(q)); if(/^vac/i.test(q)) b.loai = 'vac'; else if(m) b.ngung = +m[1]; });
-      buoc.push(b);
+      var r = docDongLich(d);
+      if(!r){ sai.push('Dòng ' + (i + 1) + ': “' + d.trim().slice(0, 40) + '”'); return; }
+      for(var n = r.tu; n <= r.den; n++){ var b = { id:TG.idMoi('s'), d:n, viec:r.viec }; if(r.vac) b.loai = 'vac'; if(r.ngung) b.ngung = r.ngung; buoc.push(b); }
     });
-    if(!buoc.length){ toast('Chưa có dòng nào đúng dạng “ngày | việc”'); return false; }
+    if(sai.length){   /* [LICHGO] có dòng app chưa hiểu ⇒ chưa lưu, chỉ ra đúng dòng đó */
+      var cau = 'App chưa hiểu ' + (sai.length === 1 ? 'dòng này' : sai.length + ' dòng này') + ': ' + sai.slice(0, 5).join(' · ') + (sai.length > 5 ? ' …' : '') + '. Mỗi dòng gõ số ngày tuổi rồi tới tên việc, ví dụ: 5 vaccine.';
+      if(oLoi) oLoi.textContent = cau; toast(sai.length === 1 ? sai[0] + ' chưa đúng' : 'Có ' + sai.length + ' dòng chưa đúng'); return false;
+    }
+    if(!buoc.length){ if(oLoi) oLoi.textContent = 'Chưa có dòng nào. Mỗi dòng gõ số ngày tuổi rồi tới tên việc, ví dụ: 1 bổ'; toast('Chưa có dòng nào'); return false; }
     var id = k || TG.idMoi('l'); lr[id] = { ten:ten, buoc:buoc }; luuCai(); ve();
-    toast('Đã lưu ' + buoc.length + ' bước' + (loi ? ' · bỏ ' + loi + ' dòng sai dạng' : ''));
+    toast('Đã lưu ' + buoc.length + ' việc');
   });
 }
 
@@ -5277,7 +5308,7 @@ Wn.TGP.docDanRaw = docDanRaw; Wn.TGP.luuDanRaw = luuDanRaw; Wn.TGP.apTheme = apT
 Wn.TGP.thuocChuaNhap = thuocChuaNhap; Wn.TGP.soTongKet = soTongKet; Wn.TGP.moTongKet = moTongKet; Wn.TGP.chuTongKet = chuTongKet; Wn.TGP.anhTongKet = anhTongKet; Wn.TGP.chiaSeAnh = chiaSeAnh; Wn.TGP.chiSoLua = chiSoLua; Wn.TGP.soCungTuoi = soCungTuoi; Wn.TGP.KHOA_MO = KHOA_MO;   /* [TGP8] */
 Wn.TGP.tinhTienTrai = tinhTienTrai; Wn.TGP.veThem = veThem; Wn.TGP.canNguon = canNguon; Wn.TGP.KH = KH;
 Wn.TGP.xuatThuocMT = xuatThuocMT; Wn.TGP.moDungThuoc = moDungThuoc; Wn.TGP.xoaDungThuoc = xoaDungThuoc; Wn.TGP.mhChoMT = mhChoMT; Wn.TGP.dsMaMT = dsMaMT; Wn.TGP.daTruMT = daTruMT;   /* [TGP4] */
-Wn.TGP.chuGoiYBan = chuGoiYBan; Wn.TGP.htmlMTDan = htmlMTDan; Wn.TGP.lichThuocDT = lichThuocDT; Wn.TGP.apCoChu = apCoChu; Wn.TGP.datCoChu = datCoChu; Wn.TGP.coChuHienTai = coChuHienTai; Wn.TGP.mhHienPhan = mhHienPhan;   /* [DEDUNG] */
+Wn.TGP.chuGoiYBan = chuGoiYBan; Wn.TGP.docDongLich = docDongLich; Wn.TGP.htmlMTDan = htmlMTDan; Wn.TGP.lichThuocDT = lichThuocDT; Wn.TGP.apCoChu = apCoChu; Wn.TGP.datCoChu = datCoChu; Wn.TGP.coChuHienTai = coChuHienTai; Wn.TGP.mhHienPhan = mhHienPhan;   /* [DEDUNG] */
 Wn.TGP.tinhLieuSo = tinhLieuSo; Wn.TGP.lieuQdMh = lieuQdMh; Wn.TGP.soTinhLieu = soTinhLieu; Wn.TGP.moTinhLieu = moTinhLieu; Wn.TGP.CACH_LIEU = CACH_LIEU;   /* [TINHLIEU] */
 Wn.TGP.laGa = laGa; Wn.TGP.tenLoai = tenLoai; Wn.TGP.khoaGiongTu = khoaGiongTu; Wn.TGP.duongLoai = duongLoai; Wn.TGP.damLoaiDan = damLoaiDan; Wn.TGP.sachSoLieu = sachSoLieu; Wn.TGP.cuaBoNho = cuaBoNho; Wn.TGP.goiSoLieuLua = goiSoLieuLua; Wn.TGP.nhanGoiBoNho = nhanGoiBoNho;   /* [LOAI] */
 Wn.TGP.moNhapThuocMT = moNhapThuocMT; Wn.TGP.quyDoiMh = quyDoiMh; Wn.TGP.maCuaMh = maCuaMh;   /* [TGP5] */
@@ -5330,8 +5361,8 @@ var BAI = [
     'Bấm 📝 Ghi nhật ký. Chết + loại tự trừ số con (bên Gà Nòi + Cân Gà thấy số mới). Cám KHÔNG ghi mỗi ngày: mỗi lần nhập một đợt cám cho đàn (vd vài chục bao) ghi 1 lần ở nút 🌾 Nhập cám, hết thì nhập đợt tiếp. Nhật ký không còn ô cám, để cám không bị tính 2 lần (vừa đợt cám vừa ghi ngày). Trong phiếu nhật ký có nút 🌾 Nhập cám (ghi theo đợt): app lưu nhật ký trước rồi mở Nhập cám. Ngày cũ đã lỡ ghi cám riêng trong nhật ký: mở nhật ký ngày đó, ô "Cám cũ đã ghi riêng ngày này" chọn Xoá (nếu đợt cám đã gồm số đó) thì app xoá số cám và trả lại kho; chọn Giữ nguyên thì số đó vẫn cộng vào cám của đàn.\nGhi lại ngày cũ: vào Đàn → Chi tiết → Nhật ký → bấm dòng ngày đó (hoặc trong phiếu đổi ô Ngày / Đàn: app mở lại số đã ghi của ngày / đàn đó, ô bạn vừa gõ thì giữ, không ghi đè ngày khác). Nút 💀 +1 chết để ghi nhanh từng con.\nThuốc ngoài lịch: trong Nhật ký bấm nút 💊 Ghi thuốc ngoài lịch (app lưu nhật ký trước rồi mở 💊 Dùng thuốc, có liều gợi ý và trừ kho).', chi:'nhatky' },
   { id:'canmau', ten:'Cân mẫu và độ đồng đều', tu:'can mau dong deu trong luong nang can nang', nd:
     'Mỗi tuần cân 10–20 con: nhập số con + tổng kg, hoặc gõ cân từng con để app tính độ đồng đều (% con trong khoảng ±10% bình quân).\nApp dùng cân mẫu để ước cân cả đàn, tính lại lượng cám, liều thuốc theo cân thật và dựng đường tăng trọng riêng của trại.', chi:'canmau' },
-  { id:'lich', ten:'Lịch thuốc MT và lịch riêng', tu:'lich thuoc vaccine mt rieng lieu', nd:
-    'Lịch MT 120 ngày mở cho tài khoản có Gà Nòi: liều tính theo số con còn thật, cân chuẩn ngày đầu đợt, đúng như tin nhắc lịch Gà Nòi. Khi cân mẫu lệch chuẩn quá 10%, app thêm dòng 🎯 liều theo cân thật để tham khảo.\nTự soạn lịch: Thêm → Tự soạn lịch thuốc (hoặc Thêm → ⚙️ Cài đặt → Lịch riêng), mỗi dòng "ngày tuổi | việc | vac | ngưng N". Chọn lịch cho đàn ở Đàn → ✏️ Sửa.', chi:'lich' },
+  { id:'lich', ten:'Lịch thuốc MT và tự soạn lịch thuốc', tu:'lich thuoc vaccine mt rieng lieu tu soan lich moi khong luu duoc lich chua luu dung dang dau gach go lich', nd:
+    'Lịch MT 120 ngày mở cho tài khoản có Gà Nòi: liều tính theo số con còn thật, cân chuẩn ngày đầu đợt, đúng như tin nhắc lịch Gà Nòi. Khi cân mẫu lệch chuẩn quá 10%, app thêm dòng 🎯 liều theo cân thật để tham khảo.\nTự soạn lịch: Thêm → Tự soạn lịch thuốc (hoặc Thêm → ⚙️ Cài đặt → Tự soạn lịch thuốc). Mỗi dòng một việc: gõ số ngày tuổi rồi tới tên việc, không cần dấu gạch đứng. Ví dụ: 1 bổ · 2-4 mt1 (cho cả ngày 2, 3, 4; gõ 2 - 4 hay 2 đến 4 cũng được) · 5 vaccine · 20 kháng sinh ngưng 7 (ngưng 7 ngày trước khi bán). Tên có chữ vaccine, vắc xin, Lasota, Gumboro, Newcastle, Marek thì app tự hiểu là vaccine; việc khác muốn đánh dấu vaccine thì thêm (vaccine) ở cuối, ví dụ 8 Nhỏ mắt (vaccine). Dòng nào app chưa hiểu thì app không lưu và ghi đỏ đúng dòng đó để sửa. Kiểu cũ "ngày | việc | vac | ngưng N" vẫn dùng được. Chọn lịch cho đàn ở Đàn → ✏️ Sửa thông tin đàn.', chi:'lich' },
   { id:'ngung', ten:'Ngưng thuốc trước khi bán', tu:'ngung thuoc ban thit thoi gian ngung', nd:
     'Thuốc có ghi "ngưng thịt N ngày" (trong lịch MT, trong kho, hoặc ghi ở nhật ký) ⇒ app báo đỏ "chưa được bán thịt tới hết ngày …" và tự lùi ngày gợi ý bán.' },
   { id:'ban', ten:'Bán gà: tự trừ từ Cân Gà Pro', tu:'ban ga phieu can tru so con doanh thu khach', nd:
@@ -5474,6 +5505,11 @@ function traLoi(cau){
   if(coTu(k, ['kho am', 'am kho', 'so am', 'duoc am', 'nhap kho truoc', 'nhap truoc', 'nhap kho sau', 'chua nhap kho'])){
     var b8 = BAI.filter(function(x){ return x.id === 'kho'; })[0];
     if(b8) return '📘 ' + b8.ten + '\n' + b8.nd;
+  }
+  /* [LICHGO] hỏi cách soạn / lưu lịch thuốc tự soạn ⇒ bài 'lich' (trước nhánh kho: "khong" có chữ "kho") */
+  if(coTu(k, ['lich']) && coTu(k, ['luu', 'soan', 'lich moi', 'dung dang', 'gach dung', 'go lich', 'cach go', 'cach ghi'])){
+    var bl = BAI.filter(function(x){ return x.id === 'lich'; })[0];
+    if(bl) return '📘 ' + bl.ten + '\n' + bl.nd;
   }
   /* [PHAMVI] app không có trong Cài đặt → Ứng dụng / không thấy trong danh sách thông báo / lối tắt ⇒ bài 'thongbao' (trước bài cài app) */
   var kt = ' ' + k.replace(/[^a-z0-9]+/g, ' ') + ' ';
