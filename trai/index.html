@@ -5460,6 +5460,9 @@ var BAI = [
   /* [TGP13] số thật từng ngày (cân mẫu + đợt cám) · bộ số giống 120 ngày */
   { id:'giong', ten:'Tăng trọng và cám ăn từng ngày · Bộ nhớ giống 120 ngày', tu:'tang trong toc do tang trong bo so giong tung ngay cam an moi ngay g con ngay giong ga so that', nd:
     'App tự tính từ số bạn ghi thật, không lấy bảng chuẩn:\n• Tăng trọng (g/con/ngày) từ ⚖️ Cân mẫu: giữa 2 lần cân, app chia đều phần tăng cho các ngày. Cân lúc nhận giống (ô kg giống ở ✏️ Sửa thông tin đàn) cũng được tính là lần cân ngày 0.\n• Cám ăn (g/con/ngày) từ 🌾 Nhập cám: đợt nào đã ăn hết (đã nhập đợt kế, hoặc lứa đã kết thúc) thì chia kg của đợt cho số ngày ăn và số con từng ngày. Phiếu app tự ghi cám theo mẫu không tính, để không lấy số ước làm số thật.\n• Xem từng đàn: Đàn → chọn đàn → thẻ 📈 Từng ngày: bảng ngày tuổi, kg/con (⚖ là ngày có cân), tăng g/ngày, cám g/con, cám/tăng.\n• Bộ nhớ giống: Thêm → 🧬 Bộ nhớ giống (hoặc nút 🧬 trong thẻ Từng ngày): gom mọi lứa cùng giống (tên giống ghi ở ✏️ Sửa thông tin đàn, vd gà nòi, gà ta; không phân biệt dấu, hoa thường) thành bảng N0–N120: kg/con, tăng g/ngày, cám g/con, số lứa có số. Ngày chưa lứa nào có số thì app ước (có dấu ~) theo hình dạng bảng chuẩn; cân và nhập cám thêm thì số ước tự thay bằng số thật. Lứa chưa ghi giống gộp chung một nhóm.\n• App dùng bộ số giống ở: liều lịch MT của đàn cùng giống chưa cân mẫu tính theo kg/con thật của giống (xem bài Liều lịch thuốc tự theo cân thật); đàn chọn liều theo cân chuẩn thì thẻ Hôm nay có thêm dòng 🧬 liều tham khảo theo giống; kg cám/ngày gợi ý khi đàn chưa có đợt cám ăn hết; ước kg/con theo đường tăng trọng của giống khi đàn lâu chưa cân.\n• Muốn lứa sau tự ghi cám theo giống: trong 🧬 Bộ nhớ giống bấm 💾 Lưu cám của giống này làm mẫu cám (cần ít nhất 7 ngày có cám thật), rồi ở tab 🌾 Cám của đàn bấm 🤖 Tự ghi cám theo mẫu.\n• Càng nhiều lứa cân mẫu đều mỗi tuần (10–20 con) và ghi đủ các đợt cám thì bộ số càng sát giống gà của trại.' },
+  /* [MG1] mã giảm giá khi gia hạn */
+  { id:'magiam', ten:'🎟 Mã giảm giá khi mua gói, gia hạn', tu:'ma giam gia giam gia voucher coupon ma khuyen mai nhap ma go ma dung ma bo ma link nguoi ban link gioi thieu', nd:
+    'Ở màn mua gói / gia hạn có ô 🎟 Có mã giảm giá?\n• Gõ mã (chữ thường hay chữ hoa đều được) rồi bấm Dùng mã. Mã đúng thì số tiền và mã QR tự trừ sẵn, chuyển khoản đúng số mới.\n• Mở app từ link người bán gửi thì không cần gõ: tới màn gia hạn app tự dùng mã trong link (nhớ 60 ngày).\n• Muốn trả đủ giá thì bấm Bỏ mã.\n• Mã có thể chỉ dùng cho một số app, chỉ gói từ mấy tháng, có hạn dùng, giới hạn lượt, mỗi người 1 lần. Mã không dùng được thì app ghi rõ lý do.\n• Chuyển khoản xong bấm Tôi đã chuyển khoản như thường lệ.' },
   { id:'goi', ten:'Mua gói, gia hạn: đi kèm Gà Nòi / Cân Gà Pro', tu:'mua goi gia han het han dung thu tra tien bao nhieu gia ban chung di kem bo 3 ga noi can ga pro khoa mo app', nd:
     'Trại Gà Pro đi kèm Gà Nòi và Cân Gà Pro, cùng 1 tài khoản (cùng email):\n• Còn hạn Gà Nòi hoặc Cân Gà Pro ⇒ Trại tự mở theo hạn xa nhất, không trả thêm. Thẻ tài khoản ở Thêm → ⚙️ Cài đặt ghi "đi kèm Gà Nòi" hoặc "đi kèm Cân Gà Pro".\n• Hết hạn ⇒ gia hạn Gà Nòi hoặc Cân Gà Pro bằng đúng email này; duyệt xong Trại tự mở sau vài giây (hoặc bấm 🔄 Kiểm tra lại).\n• Chưa dùng app gà nào ⇒ Trại cho dùng thử như thường.\n• Hết hạn chỉ khoá màn hình, dữ liệu trại vẫn còn nguyên.\nCân gà và Gà Nòi mở ngay trong Trại (xem bài "Trại là app chính"). Mở riêng app Gà Nòi QTC: Thêm → ⚙️ Cài đặt → 🔗 Bộ 3 app gà (từ bản Quản Trị 5.6.49 Trại QTC bỏ khung "Một tài khoản, đủ 3 app" ở Thêm vì trùng ô App Gà Nòi). Trại Gà QTC không có nút mở app Cân Gà Pro vì app đó là sổ cân của QT; cân cho QTC dùng nút ⚖️ Cân ở giữa.', chi:'bo3' },
   { id:'appchinh', ten:'Trại là app chính: Cân gà, Gà Nòi ở đâu', tu:'app chinh can ga pro rieng thuong lai ga noi o dau mo can tinh lieu thuoc thanh duoi nut vang the tien them cong cu cai dat tro ly vao thang trai mo app vao trai mo rieng qtc qt hay qtc lich qtc dung app nao', nd:
@@ -5560,6 +5563,11 @@ function traLoi(cau){
      (coTu(kn, [' giong noi ', ' mic ', ' micro ', ' ghi am ']) && coTu(kn, [' can ga ', ' ma can ', ' so kg ', ' lien tuc ', ' cong ma ', ' moi ma ', ' tung ma ', ' tum lum ', ' lung tung ', ' giu nut ', ' giu phim ', ' buong ', ' rung ', ' mat chu ', ' noi di ']))){
     var bg = BAI.filter(function(x){ return x.id === 'cangiong'; })[0];
     if(bg) return '📘 ' + bg.ten + '\n' + bg.nd;
+  }
+  /* [MG1] mã giảm giá ⇒ bài 'magiam' */
+  if(coTu(kn, [' ma giam ', ' giam gia ', ' voucher ', ' coupon ', ' ma khuyen mai ', ' nhap ma ', ' go ma ', ' dung ma ', ' bo ma ', ' link nguoi ban ', ' link gioi thieu '])){
+    var bmg = BAI.filter(function(x){ return x.id === 'magiam'; })[0];
+    if(bmg) return '📘 ' + bmg.ten + '\n' + bmg.nd;
   }
   /* [DEDUNG] chữ to, dễ dùng ⇒ bài 'dedung' */
   if(coTu(kn, [' chu to ', ' co chu ', ' chu nho ', ' kho nhin ', ' kho doc ', ' nguoi lon tuoi ', ' nguoi gia ', ' phong to ', ' nut to ', ' aa ', ' kho hieu ', ' doi ten ', ' ten moi '])){
@@ -6954,7 +6962,7 @@ function km(){
 }
 const thangTang = m => km()[Number(m)] || 0;
 const thangTinhTien = m => { m = Number(m) || 1; return Math.max(1, m - thangTang(m)); };
-const giaGiaHan = (u, m) => Math.round((Number(u) || 0) * thangTinhTien(m));
+const giaGiaHan = (u, m) => { let g = Math.round((Number(u) || 0) * thangTinhTien(m)); try{ if(window.MG) g = window.MG.ap(APP, g, m); }catch(e){} return g; };   /* [MG1] mã giảm giá */
 /* Giá của khách: giá riêng (Quản Trị đặt cho từng khách) → bảng giá chung. Ô trống = CHƯA BÁN (không có mã QR). */
 function donGia(){
   const g = G.acc && G.acc.giaRieng;
@@ -7235,7 +7243,7 @@ function veGiaHan(){
   if(!(unit > 0)) {}
   else if(!b) h += '<div class="cgp-bao v">Chủ phần mềm chưa khai số tài khoản nhận tiền. Nhắn tin hoặc gọi <b>' + hotTxt() + "</b>.</div></div>";
   else{
-    h += '<div class="cgp-tong">Tổng: <b>' + tien(tong) + "</b> <small>(" + tien(unit) + "/tháng)</small></div>" + kmHtml(unit, m)
+    h += '<div class="cgp-tong">Tổng: <b>' + tien(tong) + "</b> <small>(" + tien(unit) + "/tháng)</small></div>" + kmHtml(unit, m) + (window.MG ? window.MG.hop(APP, veGiaHan) : "")
       + '<div class="cgp-qr"><img alt="Mã QR chuyển khoản" src="' + esc(qrUrl(b, tong, noi)) + '" onerror="this.style.display=\'none\'"><div class="cgp-hint">Mở app ngân hàng → Quét mã QR — số tiền và nội dung đã điền sẵn</div></div>'
       + kv("🏦 Ngân hàng", b.nh || b.bin) + kv("🔢 Số TK", b.acc, b.acc) + kv("👤 Chủ TK", b.ten) + kv("💰 Số tiền", tien(tong), String(tong)) + kv("📝 Nội dung", noi, noi)
       + '<div class="cgp-bao v" style="margin-bottom:0">⚠️ Giữ <b>nguyên nội dung</b> khi chuyển khoản để chủ phần mềm mở đúng tài khoản. Chuyển xong bấm nút xanh.</div>'
@@ -8971,5 +8979,154 @@ onAuthStateChanged(auth, u => {
   };
 })();
 </script>
+<script>window.MG_CAI={ver:'10.12.5'};</script>
+<!-- ═══ [MG1] 🎟 MÃ GIẢM GIÁ khi gia hạn — khối dùng chung mọi app (Quản Trị tạo mã · kho ma_giam) ═══ -->
+<script>
+/* Khách gõ mã ở màn gia hạn ⇒ app đọc ĐÚNG 1 mã (ma_giam/{MÃ}, khách không liệt kê được kho mã) ⇒ hợp lệ thì ghi
+   ma_giam_dung/{uid}__{app} = mã đang dùng (chỉ tên mã — điều kiện giảm Quản Trị đọc lại từ kho ma_giam, không tin số khách gửi).
+   giaGiaHan() của app gọi MG.ap(app, tiền, số tháng) ⇒ số tiền, mã QR, đơn gia hạn đều theo giá sau mã.
+   Lỗi gì (mất mạng, máy chủ chưa mở) ⇒ giá giữ nguyên như cũ, app chạy bình thường. Khối thêm riêng, không sửa dòng cũ. */
+(function(){
+  if(window.MG) return;
+  var CAI = window.MG_CAI || {}, VER = CAI.ver || '10.12.0';
+  var BASE = 'https://www.gstatic.com/firebasejs/' + VER + '/';
+  var S = { m:null, mP:null, st:{}, loi:{}, ve:{}, napDang:{}, daNap:{}, uid:'', dang:{}, thuLink:{} };
+  var RE_MA = /^[A-Z0-9_-]{3,24}$/;
+  /* LINK CỦA NGƯỜI BÁN: ...?mg=MÃ ⇒ nhớ mã 60 ngày (chung mọi app cùng trang chủ), tới màn gia hạn thì tự dùng 1 lần */
+  var KHOA_LINK = 'mg1_link', HAN_LINK = 60 * 864e5;
+  try{
+    var q = new URLSearchParams(location.search), ml = String(q.get('mg') || '').toUpperCase().replace(/\s+/g, '');
+    if(RE_MA.test(ml)){
+      localStorage.setItem(KHOA_LINK, JSON.stringify({ ma:ml, at:Date.now() }));
+      q.delete('mg'); var qs = q.toString();
+      try{ history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + location.hash); }catch(e){}
+    }
+  }catch(e){}
+  function maLink(){ try{ var x = JSON.parse(localStorage.getItem(KHOA_LINK) || 'null'); if(x && RE_MA.test(x.ma) && (Date.now() - Number(x.at || 0)) < HAN_LINK) return x.ma; }catch(e){} return ''; }
+  function nap(){
+    if(S.m) return Promise.resolve(S.m);
+    if(!S.mP) S.mP = Promise.all([import(BASE + 'firebase-app.js'), import(BASE + 'firebase-auth.js'), import(BASE + 'firebase-firestore.js')])
+      .then(function(a){ S.m = { A:a[0], U:a[1], F:a[2] }; return S.m; }, function(e){ S.mP = null; throw e; });
+    return S.mP;
+  }
+  function ctx(){
+    return nap().then(function(m){
+      var app = m.A.getApp(), u = m.U.getAuth(app).currentUser;
+      if(!u) throw new Error('chua-dang-nhap');
+      if(S.uid && S.uid !== u.uid){ S.st = {}; S.loi = {}; S.daNap = {}; S.thuLink = {}; }
+      S.uid = u.uid;
+      return { F:m.F, db:m.F.getFirestore(app), u:u };
+    });
+  }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+  function tienVN(n){ try{ return Math.round(Number(n) || 0).toLocaleString('vi-VN') + 'đ'; }catch(e){ return String(n) + 'đ'; } }
+  function ms(v){ if(!v) return 0; if(typeof v.toMillis === 'function') return v.toMillis(); if(v instanceof Date) return v.getTime(); var n = Number(v); return isFinite(n) ? n : 0; }
+  function ngayVN(t){ var d = new Date(t); return d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear(); }
+  function bam(uid){ /* dấu ẩn của tài khoản (kho mã công khai không lộ mã tài khoản) */
+    try{ return crypto.subtle.digest('SHA-256', new TextEncoder().encode('mg|' + uid)).then(function(b){ return Array.prototype.map.call(new Uint8Array(b), function(x){ return ('0' + x.toString(16)).slice(-2); }).join('').slice(0, 20); }); }
+    catch(e){ return Promise.resolve(''); }
+  }
+  /* điều kiện của mã ⇒ "" = dùng được, còn lại = câu báo cho khách */
+  function xet(c, app, h){
+    if(!c) return 'Không có mã này. Bạn xem lại chữ và số trong mã.';
+    if(c.bat === false) return 'Mã này đã ngừng dùng.';
+    var han = ms(c.han); if(han && han < Date.now()) return 'Mã này đã hết hạn ngày ' + ngayVN(han) + '.';
+    var apps = Array.isArray(c.apps) ? c.apps : [];
+    if(apps.length && apps.indexOf(app) < 0) return 'Mã này không dùng cho app này.';
+    var toiDa = Math.floor(Number(c.toiDa) || 0); if(toiDa > 0 && Math.floor(Number(c.daDung) || 0) >= toiDa) return 'Mã này đã hết lượt dùng.';
+    if(c.moiKhach1 !== false && h && c.boi && c.boi[h]) return 'Bạn đã dùng mã này một lần rồi.';
+    var gt = Number(c.gt);
+    if(c.kieu === 'pt' ? !(gt >= 1 && gt <= 90) : c.kieu === 'tien' ? !(gt >= 1000) : true) return 'Mã này đang bị lỗi, bạn báo chủ phần mềm giúp.';
+    return '';
+  }
+  function dieuKien(c){ return { ma:c.ma, kieu:c.kieu, gt:Number(c.gt), thangMin:Math.max(1, Math.floor(Number(c.thangMin) || 1)) }; }
+  function chuGiam(st){ return st.kieu === 'pt' ? ('giảm ' + st.gt + '%') : ('giảm ' + tienVN(st.gt)); }
+  function veLai(app){ try{ if(typeof S.ve[app] === 'function') S.ve[app](); }catch(e){} }
+  function loiMay(e){ var c = e && (e.code || e.message) || ''; return /permission/.test(c) ? 'Máy chủ chưa mở mã giảm giá. Bạn báo chủ phần mềm giúp.' : /chua-dang-nhap/.test(c) ? 'Bạn đăng nhập trước rồi nhập mã.' : 'Chưa kiểm được mã (mạng yếu?). Bạn bấm lại.'; }
+  /* đọc mã đang dùng của tài khoản (1 lần mỗi lần mở app) */
+  function napDang(app){
+    if(S.daNap[app] || S.napDang[app]) return;
+    S.napDang[app] = true;
+    ctx().then(function(c){
+      return c.F.getDoc(c.F.doc(c.db, 'ma_giam_dung', c.u.uid + '__' + app)).then(function(s){
+        if(!s.exists()) return null;
+        var ma = String((s.data() || {}).ma || '');
+        if(!RE_MA.test(ma)) return null;
+        return Promise.all([c.F.getDoc(c.F.doc(c.db, 'ma_giam', ma)), bam(c.u.uid)]).then(function(r){
+          var cc = r[0].exists() ? (r[0].data() || {}) : null; if(cc) cc.ma = ma;
+          var l = xet(cc, app, r[1]);
+          if(l){ S.st[app] = null; S.loi[app] = 'Mã ' + ma + ' không còn dùng được: ' + l; return null; }
+          S.st[app] = dieuKien(cc); S.loi[app] = ''; return true;
+        });
+      });
+    }).then(function(){ S.daNap[app] = true; S.napDang[app] = false; veLai(app); },
+            function(e){ S.napDang[app] = false; S.daNap[app] = true; try{ console.warn('[MG1] đọc mã:', e && (e.code || e.message)); }catch(_){} });
+  }
+  var MG = {
+    /* tiền sau mã — app gọi trong giaGiaHan(). Chưa có mã / không hợp ⇒ trả đúng số cũ */
+    ap: function(app, g, m){
+      try{
+        var st = S.st[app], n = Math.round(Number(g) || 0);
+        if(!st || !(n > 0)) return g;
+        if((Math.floor(Number(m)) || 1) < st.thangMin) return g;
+        if(st.kieu === 'pt') return Math.max(1000, Math.round(n * (100 - st.gt) / 100));
+        if(st.kieu === 'tien'){ var r = n - st.gt; return r >= 1000 ? r : g; }
+        return g;
+      }catch(e){ return g; }
+    },
+    dang: function(app){ return S.st[app] || null; },
+    /* hộp nhập mã — app chèn vào màn gia hạn; veLai = hàm vẽ lại màn đó */
+    hop: function(app, ve){
+      try{
+        if(typeof ve === 'function') S.ve[app] = ve;
+        napDang(app);
+        if(S.daNap[app] && !S.st[app] && !S.dang[app] && !S.thuLink[app]){ var ml2 = maLink(); if(ml2){ S.thuLink[app] = true; setTimeout(function(){ MG.dungMa(app, ml2); }, 0); } }
+        var st = S.st[app], loi = S.loi[app] || '';
+        var khung = 'margin:10px 0;padding:10px 12px;border-radius:12px;border:1px dashed rgba(212,160,23,.75);background:rgba(212,160,23,.10);color:inherit;font-size:14px;line-height:1.5;text-align:left';
+        if(st){
+          return '<div class="mg1-hop" style="' + khung + '">🎟 Đang dùng mã <b>' + esc(st.ma) + '</b>: ' + esc(chuGiam(st))
+            + (st.thangMin > 1 ? ' (cho gói từ ' + st.thangMin + ' tháng)' : '') + '. Số tiền ở dưới đã trừ rồi.'
+            + ' <button type="button" onclick="window.MG&&MG.bo(\'' + esc(app) + '\')" style="margin-left:6px;padding:4px 10px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;font-size:13px">Bỏ mã</button></div>';
+        }
+        return '<div class="mg1-hop" style="' + khung + '"><div style="font-weight:600;margin-bottom:6px">🎟 Có mã giảm giá?</div>'
+          + '<div style="display:flex;gap:6px"><input id="mg1-o-' + esc(app) + '" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Gõ mã ở đây"'
+          + ' style="flex:1;min-width:0;padding:9px 10px;border-radius:9px;border:1px solid #bbb;background:#fff;color:#111;font-size:16px;text-transform:uppercase"'
+          + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();window.MG&&MG.nhap(\'' + esc(app) + '\')}">'
+          + '<button type="button" id="mg1-b-' + esc(app) + '" onclick="window.MG&&MG.nhap(\'' + esc(app) + '\')" style="padding:9px 14px;border-radius:9px;border:0;background:#d4a017;color:#111;font-weight:700;font-size:15px">Dùng mã</button></div>'
+          + (loi ? '<div style="margin-top:6px;color:#e0533d;font-weight:600">' + esc(loi) + '</div>' : '') + '</div>';
+      }catch(e){ return ''; }
+    },
+    nhap: function(app){
+      var o = document.getElementById('mg1-o-' + app);
+      return MG.dungMa(app, o && o.value);
+    },
+    dungMa: function(app, ma){
+      var b = document.getElementById('mg1-b-' + app);
+      ma = String(ma || '').toUpperCase().replace(/\s+/g, '');
+      if(!RE_MA.test(ma)){ S.loi[app] = 'Mã gồm 3 đến 24 chữ hoặc số, không dấu.'; veLai(app); return Promise.resolve(false); }
+      if(S.dang[app]) return Promise.resolve(false);
+      S.dang[app] = true; if(b){ b.disabled = true; b.textContent = 'Đang kiểm…'; }
+      return ctx().then(function(c){
+        return Promise.all([c.F.getDoc(c.F.doc(c.db, 'ma_giam', ma)), bam(c.u.uid)]).then(function(r){
+          var cc = r[0].exists() ? (r[0].data() || {}) : null; if(cc) cc.ma = ma;
+          var l = xet(cc, app, r[1]);
+          if(l){ S.loi[app] = (ma === maLink() ? 'Mã ' + ma + ' trong link: ' : '') + l; return false; }
+          return c.F.setDoc(c.F.doc(c.db, 'ma_giam_dung', c.u.uid + '__' + app), { uid:c.u.uid, app:app, ma:ma, at:c.F.serverTimestamp() })
+            .then(function(){ S.st[app] = dieuKien(cc); S.loi[app] = ''; return true; });
+        });
+      }).then(function(ok){ S.dang[app] = false; veLai(app); return ok; },
+              function(e){ S.dang[app] = false; S.loi[app] = loiMay(e); veLai(app); return false; });
+    },
+    bo: function(app){
+      var cu = S.st[app]; S.st[app] = null; S.loi[app] = ''; veLai(app);
+      return ctx().then(function(c){ return c.F.deleteDoc(c.F.doc(c.db, 'ma_giam_dung', c.u.uid + '__' + app)); })
+        .then(function(){ return true; }, function(e){ S.st[app] = cu; S.loi[app] = 'Chưa bỏ được mã (mạng yếu?). Bạn bấm lại.'; veLai(app); return false; });
+    },
+    _S: S, _xet: xet
+  };
+  window.MG = MG;
+})();
+</script>
+<!-- ═══ HẾT [MG1] ═══ -->
 </body>
 </html>
