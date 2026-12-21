@@ -2616,7 +2616,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-21-TGP18';
+window.TGP_VER = '2026-12-21-TGP19';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -5040,7 +5040,7 @@ function theBo3(){
     + '<div class="bar"><a class="btn" href="' + URL_APP[gnNguon()] + '">🐓 Mở ' + (gnNguon() === 'qtc' ? 'Gà Nòi QTC' : 'Gà Nòi') + '</a></div></div>';   /* [BONUT] Trại QTC: bỏ nút mở Cân Gà Pro (sổ cân của QT) */
 }
 function veCai(){
-  var tho = laTho(), h = '<div id="tg-the"></div>' + theBo3();
+  var tho = laTho(), h = '<div id="tg-the"></div>';   /* [BOBO3] bỏ khung "Bộ 3 app gà" trong Cài đặt — trùng ô App Gà Nòi ở Thêm (Trại QTC) */
   if(tho){
     h += '<div class="card"><h2>👷 Chế độ thợ</h2><p>Đang dùng chế độ thợ (<b>' + esc(tenNguoi()) + '</b>): ẩn tiền, giá, chi phí, lời lỗ và cài đặt.</p>'
       + '<button class="btn full" data-a="roiTho">🔓 Thoát chế độ thợ (cần mã PIN của chủ)</button></div>';
@@ -5435,7 +5435,7 @@ var BAI = [
   { id:'xoalua', ten:'Xoá lứa cũ trong Lứa đã nuôi', tu:'xoa lua cu bo lua don lua da nuoi an lua', nd:
     'Đàn → 📚 Lứa đã nuôi → bấm vào lứa cần xoá → cuối trang bấm 🗑 Xoá lứa → app hỏi lại, bấm OK là xoá.\n• Chỉ xoá được lứa đã 🏁 kết thúc hoặc lứa có đàn đã xoá bên Gà Nòi. Đàn đang nuôi thì kết thúc lứa trước rồi mới xoá.\n• Xoá rồi lứa mất khỏi Lứa đã nuôi, So sánh các lứa, tiền cả trại và Sổ trại trong Quản Trị, trên mọi máy cùng tài khoản. App không có nút lấy lại, nên xem kỹ tên và ngày vào trước khi bấm.\n• Kho cám thuốc và phiếu cân không đổi: cám, thuốc đã xuất cho lứa đó vẫn tính trong kho.\n• Nếu có chi chung trại (điện, lương…) đã chia cho lứa đó, app báo số tiền trước khi xoá; số đó chia lại cho các lứa nuôi cùng thời gian.\n• Gà Nòi QT và Gà Nòi QTC lưu riêng: xoá lứa trong Trại của app này không mất lứa của app kia.\n• Máy thợ không có nút xoá lứa.' },
   { id:'thongbao', ten:'App không có trong Cài đặt → Ứng dụng · bật thông báo', tu:'thong bao loi tat chuong khong thay app', nd:
-    'Mỗi kho chỉ cần cài 1 app Trại. App này gồm cả Gà Nòi và phần nhắc lịch, nên thông báo nhắc lịch hiện dưới tên Trại.\n• Cài: mở Chrome, vào địa chỉ kho (cuahangminhtri1-sono.github.io/MINH-TRI/ cho QTC, …/GA-NOI/ cho QT) → ⋮ → Cài đặt ứng dụng. Chrome hỏi “Cài đặt” hay “Tạo lối tắt” thì chọn Cài đặt. Xong app có trong Cài đặt → Ứng dụng (tên Trại Gà Pro, bên QTC là Trại Gà QTC).\n• Biểu tượng chỉ là lối tắt (tìm trong Cài đặt → Ứng dụng không thấy): nhấn giữ biểu tượng → Xoá, rồi cài lại như trên. Dữ liệu đã đồng bộ theo tài khoản nên không mất.\n• Chrome chỉ cho Tạo lối tắt, hoặc ghi “Mở trong ứng dụng”: máy còn app Gà Nòi cũ cùng kho. Gỡ app Gà Nòi đó trước rồi cài lại Trại.\n• Bật thông báo: trong app → Thêm → ⚙️ Cài đặt → 🔗 Bộ 3 app gà → 🐓 Mở Gà Nòi QTC → khung 🔔 NGÀY MAI LÀM GÌ → 🔔 BẬT THÔNG BÁO → Cho phép. Sau đó đặt chuông ở Cài đặt → Thông báo → Trại Gà QTC (hoặc Trại Gà Pro).' },
+    'Mỗi kho chỉ cần cài 1 app Trại. App này gồm cả Gà Nòi và phần nhắc lịch, nên thông báo nhắc lịch hiện dưới tên Trại.\n• Cài: mở Chrome, vào địa chỉ kho (cuahangminhtri1-sono.github.io/MINH-TRI/ cho QTC, …/GA-NOI/ cho QT) → ⋮ → Cài đặt ứng dụng. Chrome hỏi “Cài đặt” hay “Tạo lối tắt” thì chọn Cài đặt. Xong app có trong Cài đặt → Ứng dụng (tên Trại Gà Pro, bên QTC là Trại Gà QTC).\n• Biểu tượng chỉ là lối tắt (tìm trong Cài đặt → Ứng dụng không thấy): nhấn giữ biểu tượng → Xoá, rồi cài lại như trên. Dữ liệu đã đồng bộ theo tài khoản nên không mất.\n• Chrome chỉ cho Tạo lối tắt, hoặc ghi “Mở trong ứng dụng”: máy còn app Gà Nòi cũ cùng kho. Gỡ app Gà Nòi đó trước rồi cài lại Trại.\n• Bật thông báo: trong app → Thêm → App Gà Nòi → bấm Mở riêng ↗ ở trên cùng → khung 🔔 NGÀY MAI LÀM GÌ → 🔔 BẬT THÔNG BÁO → Cho phép. Sau đó đặt chuông ở Cài đặt → Thông báo → Trại Gà QTC (hoặc Trại Gà Pro).' },
   { id:'iconqtc', ten:'Phân biệt biểu tượng Trại của QT và QTC', tu:'logo bieu tuong icon qt qtc phan biet giong nhau', nd:
     'Hai Trại có biểu tượng và tên khác nhau ở màn hình chính:\n• Trại mở từ Gà Nòi QT: nền xanh lá, chữ TRẠI GÀ, tên "Trại Gà Pro".\n• Trại mở từ Gà Nòi QTC: nền xanh dương, chữ QTC, tên "Trại Gà QTC".\n• Đã cài từ trước thì Chrome tự đổi biểu tượng và tên sau khi bạn mở Trại QTC lúc có mạng. Máy hiện hộp hỏi cập nhật thì bấm Cập nhật. Có máy phải chờ đến 1 ngày.\n• Chờ mà vẫn chưa đổi: mở Trại lúc có mạng cho đồng bộ xong, rồi nhấn giữ biểu tượng → Gỡ cài đặt, sau đó vào Gà Nòi QTC → Trại → Thêm → 📲 Cài app. Dữ liệu đã đồng bộ theo tài khoản nên cài lại vẫn đủ.\n• Dữ liệu 2 bên lưu riêng: Trại QTC chỉ có dữ liệu của QTC.' },
   { id:'tachqtc', ten:'Gà Nòi QT và Gà Nòi QTC lưu dữ liệu riêng', tu:'', nd:
@@ -5464,7 +5464,7 @@ var BAI = [
   { id:'magiam', ten:'🎟 Mã giảm giá khi mua gói, gia hạn', tu:'ma giam gia giam gia voucher coupon ma khuyen mai nhap ma go ma dung ma bo ma link nguoi ban link gioi thieu', nd:
     'Ở màn mua gói / gia hạn có ô 🎟 Có mã giảm giá?\n• Gõ mã (chữ thường hay chữ hoa đều được) rồi bấm Dùng mã. Mã đúng thì số tiền và mã QR tự trừ sẵn, chuyển khoản đúng số mới.\n• Mở app từ link người bán gửi thì không cần gõ: tới màn gia hạn app tự dùng mã trong link (nhớ 60 ngày).\n• Muốn trả đủ giá thì bấm Bỏ mã.\n• Mã có thể chỉ dùng cho một số app, chỉ gói từ mấy tháng, có hạn dùng, giới hạn lượt, mỗi người 1 lần. Mã không dùng được thì app ghi rõ lý do.\n• Chuyển khoản xong bấm Tôi đã chuyển khoản như thường lệ.' },
   { id:'goi', ten:'Mua gói, gia hạn: đi kèm Gà Nòi / Cân Gà Pro', tu:'mua goi gia han het han dung thu tra tien bao nhieu gia ban chung di kem bo 3 ga noi can ga pro khoa mo app', nd:
-    'Trại Gà Pro đi kèm Gà Nòi và Cân Gà Pro, cùng 1 tài khoản (cùng email):\n• Còn hạn Gà Nòi hoặc Cân Gà Pro ⇒ Trại tự mở theo hạn xa nhất, không trả thêm. Thẻ tài khoản ở Thêm → ⚙️ Cài đặt ghi "đi kèm Gà Nòi" hoặc "đi kèm Cân Gà Pro".\n• Hết hạn ⇒ gia hạn Gà Nòi hoặc Cân Gà Pro bằng đúng email này; duyệt xong Trại tự mở sau vài giây (hoặc bấm 🔄 Kiểm tra lại).\n• Chưa dùng app gà nào ⇒ Trại cho dùng thử như thường.\n• Hết hạn chỉ khoá màn hình, dữ liệu trại vẫn còn nguyên.\nCân gà và Gà Nòi mở ngay trong Trại (xem bài "Trại là app chính"). Mở riêng app Gà Nòi QTC: Thêm → ⚙️ Cài đặt → 🔗 Bộ 3 app gà (từ bản Quản Trị 5.6.49 Trại QTC bỏ khung "Một tài khoản, đủ 3 app" ở Thêm vì trùng ô App Gà Nòi). Trại Gà QTC không có nút mở app Cân Gà Pro vì app đó là sổ cân của QT; cân cho QTC dùng nút ⚖️ Cân ở giữa.', chi:'bo3' },
+    'Trại Gà Pro đi kèm Gà Nòi và Cân Gà Pro, cùng 1 tài khoản (cùng email):\n• Còn hạn Gà Nòi hoặc Cân Gà Pro ⇒ Trại tự mở theo hạn xa nhất, không trả thêm. Thẻ tài khoản ở Thêm → ⚙️ Cài đặt ghi "đi kèm Gà Nòi" hoặc "đi kèm Cân Gà Pro".\n• Hết hạn ⇒ gia hạn Gà Nòi hoặc Cân Gà Pro bằng đúng email này; duyệt xong Trại tự mở sau vài giây (hoặc bấm 🔄 Kiểm tra lại).\n• Chưa dùng app gà nào ⇒ Trại cho dùng thử như thường.\n• Hết hạn chỉ khoá màn hình, dữ liệu trại vẫn còn nguyên.\nCân gà và Gà Nòi mở ngay trong Trại (xem bài "Trại là app chính"). Mở riêng app Gà Nòi QTC: Thêm → App Gà Nòi → nút Mở riêng ↗ (khung "Một tài khoản, đủ 3 app" ở Thêm và khung "Bộ 3 app gà" trong Cài đặt đã bỏ vì trùng ô App Gà Nòi). Trại Gà QTC không có nút mở app Cân Gà Pro vì app đó là sổ cân của QT; cân cho QTC dùng nút ⚖️ Cân ở giữa.', chi:'bo3' },
   { id:'appchinh', ten:'Trại là app chính: Cân gà, Gà Nòi ở đâu', tu:'app chinh can ga pro rieng thuong lai ga noi o dau mo can tinh lieu thuoc thanh duoi nut vang the tien them cong cu cai dat tro ly vao thang trai mo app vao trai mo rieng qtc qt hay qtc lich qtc dung app nao', nd:
     'Mở Gà Nòi QT hay Gà Nòi QTC là vào thẳng Trại (từ lần thứ hai, sau khi máy đã mở Trại một lần). Muốn dùng app cũ như trước: Thêm → bấm “Mở riêng” — app đó ở lại cho tới khi tắt hẳn app. Trại hết hạn hoặc bị khoá thì các app đó mở như cũ.\n• Cân Gà Pro (app cân bán cho thương lái) là app riêng: mở Cân Gà Pro là vào thẳng app cân, không vào Trại, trong Cân Gà Pro không có Trại.\n• Trại theo ĐÚNG app Gà Nòi anh mở: vào từ Gà Nòi QTC ⇒ lịch thuốc, tên thuốc, liều, nút Thuốc tính liều đều là của QTC; vào từ Gà Nòi QT ⇒ của QT. Tên app ghi ở ô Thêm → App Gà Nòi.\nThanh dưới cùng: 🏠 Hôm nay · 🐔 Đàn · ⚖️ Cân (nút vàng ở giữa) · 📦 Kho · ▦ Thêm.\n• ⚖️ Cân: mở cân gà ngay trong Trại. Trại Gà QTC ⇒ luôn mở cân trong Gà Nòi QTC (sổ cân riêng của QTC). Trại Gà Pro (QT): tài khoản có Cân Gà Pro ⇒ mở Cân Gà Pro; chỉ có Gà Nòi ⇒ mở cân có sẵn trong Gà Nòi. Có cả hai ⇒ chọn ở đầu màn cân, máy nhớ lựa chọn.\n• Gà Nòi (lịch thuốc, tính liều): Thêm → App Gà Nòi.\n• Đây là ĐÚNG app Cân Gà Pro / Gà Nòi chạy bên trong, cùng tài khoản: sổ cân, phiếu, khách, lịch thuốc vẫn là của chính app đó, không đổi con số nào. Bán xong, Trại tự trừ số con như cũ.\n• Bấm lần đầu mới tải (vài giây), sau đó chuyển qua lại tức thì. Nút ↻ tải lại, “Mở riêng ↗” mở app đó riêng.\n• Thẻ xanh đầu trang Hôm nay (chỉ chủ thấy): tiền cả trại tới hôm nay, nếu bán hết đàn đang nuôi, số con đang nuôi. Cùng 1 phép tính với 💰 Lời lỗ cả trại ở Đàn.\n• Trợ lý, Cài đặt, 📲 Cài app (lên màn hình chính), Lời lỗ cả trại, Chi chung, Tự soạn lịch thuốc, Gửi báo cáo, Máy của thợ: ở mục Thêm.\n• Máy thợ: không có nút Cân, không mở Gà Nòi.', chi:'appchinh' },
   { id:'haimay', ten:'2 máy cùng ghi số chết, nhập xuất kho (bản 5.6.47)', tu:'hai may 2 may cung ghi chet loai mat mang dong bo cong so may tho may chu nhap xuat kho ngay tuong lai mai ngay sau sua khong an tra ve so cu may moi dang nhap lai luu khong duoc', nd:
@@ -5480,7 +5480,7 @@ var CHI = {
   canmau:[{ tab:'nay', sel:'[data-a="canMau"]', chu:'Bấm ⚖️ Cân mẫu, nhập số con + tổng kg.' }],
   lich:[{ tab:'cai', sel:'[data-a="lichRieng"]', chu:'Soạn lịch riêng ở đây.' }],
   ban:[{ tab:'dan', sel:'[data-a="moLua"]', chu:'Bấm vào đàn để xem chi tiết.' }, { tab:'dan', sel:'[data-a="phan"][data-p="ban"]', chu:'Mục Bán: phiếu Cân Gà tự hiện ở đây.' }],
-  bo3:[{ tab:'cai', sel:'.tg-bo3', chu:'Trong Cài đặt có lối sang Gà Nòi QTC.' }],
+  bo3:[{ tab:'them', sel:'.tg-luoi [data-tab="gn"]', chu:'Vào Gà Nòi QTC bằng ô App Gà Nòi ở Thêm; muốn mở riêng thì bấm Mở riêng ↗ ở trên cùng.' }],
   appchinh:[{ tab:'nay', sel:'#tg-nav [data-tab="can"]', chu:'Nút vàng ở giữa: mở cân gà ngay trong Trại.' }, { tab:'them', sel:'.tg-luoi [data-tab="gn"]', chu:'App Gà Nòi (lịch thuốc MT, tính liều gà nòi) ở mục Thêm, nhóm Lịch thuốc và giống.' }, { tab:'them', sel:'.tg-luoi [data-tab="ai"]', chu:'Trợ lý và Cài đặt cũng ở mục Thêm.' }],
   kho:[{ tab:'kho', sel:'[data-a="themMh"]', chu:'Bấm ➕ Mặt hàng để thêm cám, thuốc, vaccine.' }],
   dungthuoc:[{ tab:'nay', sel:'[data-a="dungThuoc"]', chu:'Bấm 💊 Dùng thuốc để ghi thuốc ngoài lịch hoặc sửa số thật đã pha.' }],
@@ -6771,7 +6771,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-21-TGP18";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-21-TGP19";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -7652,7 +7652,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-const APP_ID = "trai", APP_VERSION = "2026-12-21-TGP18";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+const APP_ID = "trai", APP_VERSION = "2026-12-21-TGP19";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
