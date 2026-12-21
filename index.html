@@ -34,7 +34,7 @@
       if(s === null){
         if(mStr !== null) return mSet;                       /* không ghi được danh sách (đầy bộ nhớ) ⇒ giữ bản trong máy */
         var a = [], n = nl(), i, k;
-        for(i = 0; i < n; i++){ k = kI.call(LS, i); if(k != null && k.indexOf(P) !== 0 && !chung(k)) a.push(k); }
+        /* [RL2] 21/12/2026: không chép khoá của Gà Nòi QT sang QTC nữa — máy mới mở QTC lần đầu bắt đầu trống, lấy số từ máy chủ của QTC */
         s = JSON.stringify({ v:1, t:Date.now(), k:a });
         try{ sI.call(LS, MK, s); }catch(e){}
       }
@@ -153,6 +153,7 @@
     var chep = function(){
       if(hua) return hua;
       if(dauCo()) return (hua = Promise.resolve('xong'));
+      try{ W.localStorage.setItem(DAU, '1'); }catch(e){} return (hua = Promise.resolve('trong'));   /* [RL2] không chép kho phiếu của QT sang QTC nữa */
       var a = null, b = null;
       hua = Promise.race([
         (async function(){
@@ -231,6 +232,7 @@
       var ref = F.doc(db, 'qtc_tach', uid);
       var sn = await F.getDoc(ref);
       if(sn.exists() && (sn.data() || {}).xong === true) return 'xong';
+      await F.setDoc(ref, { v:1, xong:true, may:maMay, at:F.serverTimestamp(), n:0, loi:0 }); return 'xong';   /* [RL2] không chép dữ liệu máy chủ của QT sang QTC nữa, chỉ đánh dấu xong */
       var giu = false, lan;
       for(lan = 0; lan < 60 && !giu; lan++){
         var kq = await F.runTransaction(db, async function(tx){
@@ -728,7 +730,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;}
       if(s === null){
         if(mStr !== null) return mSet;                       /* không ghi được danh sách (đầy bộ nhớ) ⇒ giữ bản trong máy */
         var a = [], n = nl(), i, k;
-        for(i = 0; i &lt; n; i++){ k = kI.call(LS, i); if(k != null &amp;&amp; k.indexOf(P) !== 0 &amp;&amp; !chung(k)) a.push(k); }
+        /* [RL2] 21/12/2026: không chép khoá của Gà Nòi QT sang QTC nữa — máy mới mở QTC lần đầu bắt đầu trống, lấy số từ máy chủ của QTC */
         s = JSON.stringify({ v:1, t:Date.now(), k:a });
         try{ sI.call(LS, MK, s); }catch(e){}
       }
@@ -847,6 +849,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;}
     var chep = function(){
       if(hua) return hua;
       if(dauCo()) return (hua = Promise.resolve(&#x27;xong&#x27;));
+      try{ W.localStorage.setItem(DAU, &#x27;1&#x27;); }catch(e){} return (hua = Promise.resolve(&#x27;trong&#x27;));   /* [RL2] không chép kho phiếu của QT sang QTC nữa */
       var a = null, b = null;
       hua = Promise.race([
         (async function(){
@@ -925,6 +928,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;}
       var ref = F.doc(db, &#x27;qtc_tach&#x27;, uid);
       var sn = await F.getDoc(ref);
       if(sn.exists() &amp;&amp; (sn.data() || {}).xong === true) return &#x27;xong&#x27;;
+      await F.setDoc(ref, { v:1, xong:true, may:maMay, at:F.serverTimestamp(), n:0, loi:0 }); return &#x27;xong&#x27;;   /* [RL2] không chép dữ liệu máy chủ của QT sang QTC nữa, chỉ đánh dấu xong */
       var giu = false, lan;
       for(lan = 0; lan &lt; 60 &amp;&amp; !giu; lan++){
         var kq = await F.runTransaction(db, async function(tx){
@@ -1730,7 +1734,7 @@ boot();
       if(s === null){
         if(mStr !== null) return mSet;                       /* không ghi được danh sách (đầy bộ nhớ) ⇒ giữ bản trong máy */
         var a = [], n = nl(), i, k;
-        for(i = 0; i &lt; n; i++){ k = kI.call(LS, i); if(k != null &amp;&amp; k.indexOf(P) !== 0 &amp;&amp; !chung(k)) a.push(k); }
+        /* [RL2] 21/12/2026: không chép khoá của Gà Nòi QT sang QTC nữa — máy mới mở QTC lần đầu bắt đầu trống, lấy số từ máy chủ của QTC */
         s = JSON.stringify({ v:1, t:Date.now(), k:a });
         try{ sI.call(LS, MK, s); }catch(e){}
       }
@@ -1849,6 +1853,7 @@ boot();
     var chep = function(){
       if(hua) return hua;
       if(dauCo()) return (hua = Promise.resolve(&#x27;xong&#x27;));
+      try{ W.localStorage.setItem(DAU, &#x27;1&#x27;); }catch(e){} return (hua = Promise.resolve(&#x27;trong&#x27;));   /* [RL2] không chép kho phiếu của QT sang QTC nữa */
       var a = null, b = null;
       hua = Promise.race([
         (async function(){
@@ -1927,6 +1932,7 @@ boot();
       var ref = F.doc(db, &#x27;qtc_tach&#x27;, uid);
       var sn = await F.getDoc(ref);
       if(sn.exists() &amp;&amp; (sn.data() || {}).xong === true) return &#x27;xong&#x27;;
+      await F.setDoc(ref, { v:1, xong:true, may:maMay, at:F.serverTimestamp(), n:0, loi:0 }); return &#x27;xong&#x27;;   /* [RL2] không chép dữ liệu máy chủ của QT sang QTC nữa, chỉ đánh dấu xong */
       var giu = false, lan;
       for(lan = 0; lan &lt; 60 &amp;&amp; !giu; lan++){
         var kq = await F.runTransaction(db, async function(tx){
@@ -7184,7 +7190,7 @@ if(D.readyState === 'loading') D.addEventListener('DOMContentLoaded', khoiDong);
 <!-- ═════ [QTC21] GÀ NÒI QTC — tài khoản TÍNH PHÍ như Gà Nòi QT bản bán · mua gói · gia hạn · khoá · tin từ xa · hộp thư hỗ trợ · báo về (chỉ thêm, không sửa dòng nào của app) ═════ -->
 <script type="module">
 /* ══════════════════════════════════════════════════════════════════════════════════════════
-   GÀ NÒI QTC — CỔNG TÀI KHOẢN TÍNH PHÍ (bản 2026-12-17-QTC34) — chép khuôn cổng Gà Nòi QT bản bán (GNP13), đổi sang app qtc.
+   GÀ NÒI QTC — CỔNG TÀI KHOẢN TÍNH PHÍ (bản 2026-12-21-QTC35) — chép khuôn cổng Gà Nòi QT bản bán (GNP13), đổi sang app qtc.
    Từ QTC21, Gà Nòi QTC tính phí như mọi app khác (bỏ kiểu tự mở miễn phí của QTC19 · QTC20). Ghép với app Quản Trị — chung Firebase so-no-cc57a:
      • Giấy phép   accounts/{uid}/lic/qtc          (Quản Trị gia hạn / khoá / vĩnh viễn · dùng thử CHỈ khi chủ bật billing/config.thuQtc —
                                                     mặc định TẮT · giấy phép miễn phí đời cũ { mienPhi, vinhVien } ⇒ đã ngưng, phải mua gói)
@@ -7209,7 +7215,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__gnpChay = true;
-const APP = "qtc", TEN = "Gà Nòi QTC", APP_VER = "2026-12-17-QTC34";
+const APP = "qtc", TEN = "Gà Nòi QTC", APP_VER = "2026-12-21-QTC35";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -7441,7 +7447,7 @@ function huongDan(mo){
     + "<p><b>🆓 Trước đây dùng miễn phí:</b> từ bản QTC21, " + TEN + " tính phí như các app khác — tài khoản từng được mở miễn phí cần mua gói để dùng tiếp. Dữ liệu đàn gà, phiếu cân vẫn còn nguyên.</p>"
     + "<p><b>📴 Mất mạng:</b> đã kiểm tra hạn dùng thì mất mạng vẫn tra lịch, tính liều, cân gà bình thường. Cứ 7 ngày cần nối mạng 1 lần để app kiểm tra lại. Đừng chỉnh lùi ngày giờ điện thoại — app sẽ khoá lại.</p>"
     + "<p><b>🔔 Thông báo nhắc lịch:</b> chỉ báo trong thời gian tài khoản còn hạn. Gia hạn xong mở app (có mạng) một lần là lịch được gửi lại cho máy chủ. Đàn ghi loài khác gà ở Trại Gà Pro (vịt, heo, bò…) thì không nhắc lịch MT của gà.</p>"
-    + "<p><b>💾 Dữ liệu · ☁️ đồng bộ nhiều máy:</b> đàn gà (cả thứ tự), giá thuốc ở Máy tính liều, giờ báo nhắc lịch, cài đặt Cân Gà và phiếu cân đã bấm <b>Lưu phiếu vào sổ</b> được lưu theo <b>tài khoản</b>: đăng nhập cùng email + mật khẩu trên điện thoại khác là thấy y như nhau; sửa ở máy nào, máy kia đang mở app tự cập nhật sau vài giây (cần mạng — mất mạng vẫn dùng bình thường, có mạng lại tự gửi). 2 máy sửa cùng lúc thì app gộp lại, không mất của máy nào. Xoá phiếu trong Sổ ở máy nào thì máy khác xoá theo; khôi phục phiếu từ tệp sao lưu thì phiếu đang có trên tài khoản vẫn giữ, không bị xoá. Phiếu đang cân dở (chưa Lưu vào Sổ) và bật / tắt thông báo thì mỗi máy riêng. Dòng <b>☁️</b> dưới tiêu đề ĐÀN GÀ ĐÃ LƯU cho biết đã đồng bộ chưa — bấm vào để xem hoặc đồng bộ ngay. Hết hạn hay đăng xuất <b>không mất</b> dữ liệu — gia hạn / đăng nhập lại là thấy y như cũ. <b>Gà Nòi QTC lưu riêng với Gà Nòi QT</b> (kể cả cùng tài khoản): lần đầu mở bản mới, app chép y nguyên dữ liệu cũ sang chỗ riêng của QTC (không xoá gì), từ đó sửa bên này không đổi bên kia; Trại mở từ QTC cũng riêng.</p>"
+    + "<p><b>💾 Dữ liệu · ☁️ đồng bộ nhiều máy:</b> đàn gà (cả thứ tự), giá thuốc ở Máy tính liều, giờ báo nhắc lịch, cài đặt Cân Gà và phiếu cân đã bấm <b>Lưu phiếu vào sổ</b> được lưu theo <b>tài khoản</b>: đăng nhập cùng email + mật khẩu trên điện thoại khác là thấy y như nhau; sửa ở máy nào, máy kia đang mở app tự cập nhật sau vài giây (cần mạng — mất mạng vẫn dùng bình thường, có mạng lại tự gửi). 2 máy sửa cùng lúc thì app gộp lại, không mất của máy nào. Xoá phiếu trong Sổ ở máy nào thì máy khác xoá theo; khôi phục phiếu từ tệp sao lưu thì phiếu đang có trên tài khoản vẫn giữ, không bị xoá. Phiếu đang cân dở (chưa Lưu vào Sổ) và bật / tắt thông báo thì mỗi máy riêng. Dòng <b>☁️</b> dưới tiêu đề ĐÀN GÀ ĐÃ LƯU cho biết đã đồng bộ chưa — bấm vào để xem hoặc đồng bộ ngay. Hết hạn hay đăng xuất <b>không mất</b> dữ liệu — gia hạn / đăng nhập lại là thấy y như cũ. <b>Gà Nòi QTC lưu riêng với Gà Nòi QT</b> (kể cả cùng tài khoản): máy mới mở QTC lần đầu không chép gì từ Gà Nòi QT sang, chỉ lấy dữ liệu của QTC (không xoá gì của QT); sửa bên này không đổi bên kia; Trại mở từ QTC cũng riêng.</p>"
     + "<p><b>📡 Đồng bộ trực tiếp khi cân:</b> đăng nhập <b>cùng tài khoản</b> trên điện thoại công nhân và điện thoại chủ (có mạng) là các máy dùng <b>chung 1 phiếu đang cân</b>: công nhân bấm số kg, máy chủ thấy ngay từng mã cân, số đang bấm, số cân Bluetooth đang nhảy, tiền hàng. Chủ sửa được từ xa: giá, cách trừ bì, tên khách, phí, cọc, khách trả, sửa / xoá mã sai, đổi loại gà đang cân — máy công nhân đổi theo ngay. Máy nào bắt đầu cân (cộng mã / bấm số) thì các máy khác đang mở Cân Gà chuyển ngay sang phiếu đó. Mất mạng vẫn cân, có mạng lại tự gửi. Nút <b>📡</b> trên đầu khung Cân Gà cho biết đang đồng bộ / mất mạng, máy nào đang mở, đặt tên máy.</p>"
     + "<p><b>↕ Xếp lại thứ tự đàn:</b> ở mục ĐÀN GÀ ĐÃ LƯU bấm <b>↕ XẾP</b> → giữ nút <b>☰</b> rồi kéo lên / xuống, hoặc bấm <b>▲ ▼</b> → xong bấm <b>✓ XONG</b>. Khung NGÀY MAI LÀM GÌ, phần chọn đàn ở Cân Gà và các máy khác cùng tài khoản đi theo thứ tự mới.</p>"
     + "<p><b>🧮 Siêu Máy Tính:</b> mở <b>Cân Gà</b> → <b>Cài đặt</b> → <b>🧮 Mở Siêu Máy Tính</b>: 200 máy tính lương, thuế, bảo hiểm, vay, tiết kiệm, học tập, kế toán, nông nghiệp, xây dựng, y tế… có căn cứ pháp lý. Không biết dùng máy nào thì gõ việc cần tính vào ô <b>🔎 Cần tính gì?</b> (VD <b>lương 20 triệu</b>, <b>phân bón</b>), trợ lý gợi ý máy và điền sẵn số; trong mỗi máy có <b>👆 Chỉ tận tay</b>. Máy <b>Cơ bản</b> miễn phí; các máy khác cần <b>gói Siêu Máy Tính</b> — tính riêng với gói Gà Nòi QTC, có dùng thử, mua bằng mã QR ngay trong thẻ Máy tính. Một gói dùng chung tài khoản, dùng được ở Cân Gà Pro, app Siêu Máy Tính, Gà Nòi QT và Gà Nòi QTC.</p>"
@@ -8188,7 +8194,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-const APP_ID = "qtc", APP_VERSION = "2026-12-17-QTC34";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+const APP_ID = "qtc", APP_VERSION = "2026-12-21-QTC35";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -9441,7 +9447,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, doc, setDoc, writeBatch, onSnapshot, serverTimestamp, increment, Bytes } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 (function(){
 "use strict";
-const GT = { app:"qtc", fbTen:"[DEFAULT]", buildMac:"2026-12-17-QTC34", ver:"GTT3" };
+const GT = { app:"qtc", fbTen:"[DEFAULT]", buildMac:"2026-12-21-QTC35", ver:"GTT3" };
 if (window.__GTT__) return;
 const API = window.__GTT__ = { ver: GT.ver, app: GT.app };
 const PROJ = "so-no-cc57a";
@@ -10020,7 +10026,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 (function(){
 "use strict";
-const KX = { app:"qtc", fbTen:"[DEFAULT]", ten:"Gà Nòi QTC", buildMac:"2026-12-17-QTC34", ver:"KX1" };
+const KX = { app:"qtc", fbTen:"[DEFAULT]", ten:"Gà Nòi QTC", buildMac:"2026-12-21-QTC35", ver:"KX1" };
 if (window.__KX1__) return;
 const API = window.__KX1__ = { ver: KX.ver, app: KX.app };
 const PROJ = "so-no-cc57a", CHU = "cuahangminhtri1@gmail.com", HOT = "0977823979", K_CN = "kx1_cn_" + KX.app;
@@ -11486,7 +11492,7 @@ import { getFirestore, doc, setDoc, deleteDoc, getDocs, collection, query, where
 if (window.__CGT2_NET__) return;
 const PROJ = "so-no-cc57a";
 const CG = window.QTC_TACH ? "canga_truc_qtc" : "canga_truc";   /* [QTC-TACH] QTC ghi kho riêng */
-const NET = window.__CGT2_NET__ = { ver: "CGT2", app: "qtc", ban: "2026-12-17-QTC34", uid: "", email: "", loi: "", san: false };
+const NET = window.__CGT2_NET__ = { ver: "CGT2", app: "qtc", ban: "2026-12-21-QTC35", uid: "", email: "", loi: "", san: false };
 try { const q = new URLSearchParams(location.search); if (q.get("view") || q.get("ct") || q.get("vt")) { NET.loi = "trang khách"; return; } } catch (e) {}
 const ngheTK = [];
 function baoTK(){ ngheTK.slice().forEach(f => { try { f(NET.uid); } catch (e) {} }); }

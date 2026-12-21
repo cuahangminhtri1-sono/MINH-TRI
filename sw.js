@@ -11,7 +11,8 @@ self.addEventListener("install", function(){ self.skipWaiting(); });
 self.addEventListener("activate", function(e){
   e.waitUntil(
     caches.keys().then(function(ks){
-      return Promise.all(ks.map(function(k){ return k === CACHE ? null : caches.delete(k); }));
+      /* [RL3] chỉ xoá bộ đệm CŨ của chính app này ("ganoi-qtc-…") — trước đây xoá hết bộ đệm của mọi app cùng tên miền (Sổ Nợ, Trại, Quản Trị…) ⇒ các app đó mất chạy không mạng */
+      return Promise.all(ks.map(function(k){ return (k.indexOf("ganoi-qtc-") === 0 && k !== CACHE) ? caches.delete(k) : null; }));
     }).then(function(){ return self.clients.claim(); })
   );
 });

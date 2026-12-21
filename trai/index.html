@@ -34,7 +34,7 @@
       if(s === null){
         if(mStr !== null) return mSet;                       /* không ghi được danh sách (đầy bộ nhớ) ⇒ giữ bản trong máy */
         var a = [], n = nl(), i, k;
-        for(i = 0; i < n; i++){ k = kI.call(LS, i); if(k != null && k.indexOf(P) !== 0 && !chung(k)) a.push(k); }
+        /* [RL2] 21/12/2026: không chép khoá của Gà Nòi QT sang QTC nữa — máy mới mở QTC lần đầu bắt đầu trống, lấy số từ máy chủ của QTC */
         s = JSON.stringify({ v:1, t:Date.now(), k:a });
         try{ sI.call(LS, MK, s); }catch(e){}
       }
@@ -153,6 +153,7 @@
     var chep = function(){
       if(hua) return hua;
       if(dauCo()) return (hua = Promise.resolve('xong'));
+      try{ W.localStorage.setItem(DAU, '1'); }catch(e){} return (hua = Promise.resolve('trong'));   /* [RL2] không chép kho phiếu của QT sang QTC nữa */
       var a = null, b = null;
       hua = Promise.race([
         (async function(){
@@ -231,6 +232,7 @@
       var ref = F.doc(db, 'qtc_tach', uid);
       var sn = await F.getDoc(ref);
       if(sn.exists() && (sn.data() || {}).xong === true) return 'xong';
+      await F.setDoc(ref, { v:1, xong:true, may:maMay, at:F.serverTimestamp(), n:0, loi:0 }); return 'xong';   /* [RL2] không chép dữ liệu máy chủ của QT sang QTC nữa, chỉ đánh dấu xong */
       var giu = false, lan;
       for(lan = 0; lan < 60 && !giu; lan++){
         var kq = await F.runTransaction(db, async function(tx){
@@ -1643,6 +1645,25 @@ function gop(B, L, R){
   }
   return sao(L);     /* 2 bên cùng đổi 1 ô đơn ⇒ lấy máy này */
 }
+/* [RL1] gộp 1 LỨA: 2 máy cùng sửa số CHẾT / LOẠI của cùng 1 ngày (vd 2 thợ ghi lúc mất mạng) ⇒ CỘNG phần mỗi máy thêm / bớt
+   (bản chung + phần máy này đổi + phần máy kia đổi), không lấy 1 bên bỏ 1 bên. Chưa có bản chung (B chưa biết) ⇒ gộp như cũ. */
+function gopLua(B, L, R){
+  if(B !== undefined && laObj(L) && laObj(R) && laObj(L.nk) && laObj(R.nk)){
+    var bn = (laObj(B) && laObj(B.nk)) ? B.nk : {}, L2 = null, R2 = null, d;
+    for(d in L.nk) if(own(L.nk, d) && own(R.nk, d) && laObj(L.nk[d]) && laObj(R.nk[d])){
+      var b = laObj(bn[d]) ? bn[d] : {};
+      ['chet', 'loai'].forEach(function(t){
+        var lv = L.nk[d][t], rv = R.nk[d][t], bv = b[t];
+        if(giong(lv, rv) || giong(lv, bv) || giong(rv, bv)) return;     /* chỉ 1 bên đổi (hoặc như nhau) ⇒ gộp thường lo */
+        var tong = Math.max(0, Math.round(so(lv) + so(rv) - so(bv)));
+        if(!L2){ L2 = sao(L); R2 = sao(R); }
+        L2.nk[d][t] = tong; R2.nk[d][t] = tong;
+      });
+    }
+    if(L2) return gop(B, L2, R2);
+  }
+  return gop(B, L, R);
+}
 
 /* ─────────── ĐƯỜNG TĂNG TRỌNG ─────────── */
 var WX = null;      /* bảng trọng lượng chuẩn (kg/con theo ngày tuổi) — gắn từ dữ liệu Gà Nòi */
@@ -2521,7 +2542,7 @@ function hieuCau(cau, dans){
 }
 
 return { so:so, ymd:ymd, ngayRaDate:ngayRaDate, congNgay:congNgay, cachNgay:cachNgay, tuoi:tuoi, dmy:dmy, dm:dm, fmt:fmt, kgFmt:kgFmt, tien:tien, soVN:soVN,
-  idMoi:idMoi, onDinh:onDinh, giong:giong, gop:gop, sao:sao, laObj:laObj, own:own,
+  idMoi:idMoi, onDinh:onDinh, giong:giong, gop:gop, gopLua:gopLua, sao:sao, laObj:laObj, own:own,
   laGaLoai:laGaLoai, noiSuy:noiSuy,
   datBangChuan:datBangChuan, canChuan:canChuan, duongRieng:duongRieng, canTheoDuong:canTheoDuong, mauGanNhat:mauGanNhat, canUoc:canUoc,
   tongNK:tongNK, conSong:conSong, tyLeChet:tyLeChet, conBanTuPhieu:conBanTuPhieu,
@@ -2595,7 +2616,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-18-TGP11';
+window.TGP_VER = '2026-12-21-TGP16';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -2608,7 +2629,7 @@ window.TGP_VER = '2026-12-18-TGP11';
 (function(){
 'use strict';
 var Wn = window, D = document;
-var APP_BAN = 'TGP11';
+var APP_BAN = '5.6.47';
 var URL_DAT_THUOC = 'https://cuahangminhtri1-sono.github.io/SO---NO/shop.html?c=minhtri';   /* [DATTHUOC] link cửa hàng đặt thuốc online của chủ app — mọi đàn (cũ + mới) đều có nút này */
 function nutDatThuoc(nho){ return '<a class="btn' + (nho ? ' nho' : '') + '" href="' + URL_DAT_THUOC + '" target="_blank" rel="noopener">🛒 Đặt thuốc online</a>'; }
 var K = { dan:'MT_FLOCKS_V1', lua:'tgp_lua_v1', kho:'tgp_kho_v1', cai:'tgp_cai_v1', ve:'tgp_ve_v1', tho:'tgp_tho_v1', ui:'tgp_ui_v1',
@@ -3242,7 +3263,7 @@ function htmlMTDan(f, L, k){
   }else if(!laGa(L) && (!L.lich || L.lich === 'mt')){   /* [LOAI] */
     h += '<div class="mt"><div class="l nho">' + esc(tenLoai(L)) + ': không dùng lịch thuốc 120 ngày của gà. Dùng thuốc thì bấm 💊 Dùng thuốc, chọn thuốc là có 🧮 tính liều theo cân thật của đàn. Muốn có lịch riêng: Thêm → Tự soạn lịch thuốc rồi chọn ở ✏️ Sửa thông tin đàn.</div></div>';
   }else if(!A.mt && (!L.lich || L.lich === 'mt')){
-    h += '<div class="mt"><div class="l nho">Lịch thuốc MT 120 ngày mở cho tài khoản có Gà Nòi. Hoặc tự soạn lịch riêng ở ⚙️ Cài đặt → Lịch riêng.</div></div>';
+    h += '<div class="mt"><div class="l nho">Lịch thuốc MT 120 ngày mở cho tài khoản có Gà Nòi. Hoặc tự soạn lịch ở Thêm → 🗓 Tự soạn lịch thuốc.</div></div>';
   }
   return h;
 }
@@ -4096,7 +4117,7 @@ function ketThucLua(id){
     if(fm.elements.xoaDan && fm.elements.xoaDan.checked){ var raw = docDanRaw().filter(function(x){ return !(x && x.id === id); }); luuDanRaw(raw); }
     A.xem = ''; ve(); toast('Đã kết thúc lứa ' + L.ten);
     if(!laTho()){ dongSheet(); sauKhiDong(function(){ moTongKet(id); }); return false; }
-  }, 'Kết thúc lứa · chốt sổ');
+  }, 'Bán xong, kết thúc lứa');
 }
 
 /* [TGP8] ─────────── CHỐT SỔ LỨA · KIỂM LỖI · TỔNG KẾT · SO SÁNH LỨA ───────────
@@ -4167,9 +4188,9 @@ function moTongKet(id){
     return '<tr><td>' + esc(x[0]) + '</td><td style="white-space:normal' + (x[2] === 'ok' ? ';color:var(--ok)' : x[2] === 'bad' ? ';color:var(--bad)' : '') + '">' + (x[2] ? '<b>' + esc(x[1]) + '</b>' : esc(x[1])) + '</td></tr>';
   }).join('') + '</table></div>';
   if(L.chot && Math.abs((+L.chot.loi || 0) - Math.round(sl.loiChac)) >= 1)
-    h += '<div class="cb vang"><span class="ic">🟠</span><span class="t">Lúc chốt sổ (' + TG.dmy(L.chot.ngay) + ') lời / lỗ là ' + tien(L.chot.loi) + '. Số đã đổi vì có sửa số liệu, giá kho hoặc chi chung sau khi chốt.</span></div>';
+    h += '<div class="cb vang"><span class="ic">🟠</span><span class="t">Lúc kết thúc lứa (' + TG.dmy(L.chot.ngay) + ') lời / lỗ là ' + tien(L.chot.loi) + '. Số đã đổi vì có sửa số liệu, giá kho hoặc chi chung sau khi chốt.</span></div>';
   if(t.kq.ds.length) h += '<div class="nho" style="margin-top:6px">🎯 Còn ' + t.kq.ds.length + ' chỗ thiếu số liệu: ' + esc(t.kq.ds.map(function(x){ return x.t.split(':')[0]; }).join(' · ')) + '.</div>';
-  if(sl.song > 0 && !L.ketThuc) h += '<div class="nho muted" style="margin-top:6px">Đàn còn ' + soVN(sl.song, 0) + ' con. Bán hết rồi bấm 🏁 Chốt sổ lứa để khoá số.</div>';
+  if(sl.song > 0 && !L.ketThuc) h += '<div class="nho muted" style="margin-top:6px">Đàn còn ' + soVN(sl.song, 0) + ' con. Bán hết rồi bấm 🏁 Bán xong, kết thúc lứa để khoá số.</div>';
   h += '<div class="bar" style="margin-top:10px"><button class="btn pri" type="button" data-a="tkAnh" data-id="' + esc(id) + '">🖼 Chia sẻ ảnh</button><button class="btn" type="button" data-a="tkChu" data-id="' + esc(id) + '">📤 Gửi chữ</button></div>';
   moSheet('📋 Tổng kết · ' + (L.ten || t.f.name), h);
 }
@@ -4253,7 +4274,7 @@ var KHOA_MO = {};
 function quaKhoa(a, id){
   var L = id && TG.own(A.lua, id) ? A.lua[id] : null;
   if(!KHOA_A[a] || !L || !L.ketThuc || KHOA_MO[id]) return true;
-  if(!confirm('Lứa "' + (L.ten || '') + '" đã chốt sổ ngày ' + TG.dmy(L.ketThuc) + '. Sửa số liệu sẽ làm đổi bảng tổng kết. Vẫn sửa?')) return false;
+  if(!confirm('Lứa "' + (L.ten || '') + '" đã kết thúc ngày ' + TG.dmy(L.ketThuc) + '. Sửa số liệu sẽ làm đổi bảng tổng kết. Vẫn sửa?')) return false;
   KHOA_MO[id] = 1; return true;
 }
 /* VIỆC HÔM NAY CỦA THỢ (chủ xem): xong bao nhiêu, còn sót việc gì, ai làm */
@@ -4285,7 +4306,7 @@ function veSoSanh(cu){
     + ds.map(function(x){
       return '<tr class="bam" data-a="moLua" data-id="' + esc(x.L.id) + '"><td>' + (b && b.L.id === x.L.id ? '⭐ ' : '') + esc(x.L.ten || x.f.name) + '</td><td>' + (isFinite(x.ngay) ? x.ngay : '') + '</td><td>' + soVN(x.hao * 100, 1) + '%</td><td>' + (x.fcr ? soVN(x.fcr, 2) : '—') + '</td><td>' + (x.camCon ? soVN(x.camCon, 2) : '—') + '</td><td>' + (x.thuocCon ? soVN(x.thuocCon, 0) : '—') + '</td><td style="color:' + (x.loiCon >= 0 ? 'var(--ok)' : 'var(--bad)') + '">' + soVN(x.loiCon, 0) + (x.xong ? '' : '*') + '</td></tr>';
     }).join('') + '</table></div><div class="nho muted">Cám tính bằng kg cho mỗi con lúc mới thả, thuốc và tiền lời tính bằng đồng cho mỗi con lúc mới thả.' + (ds.some(function(x){ return !x.xong; }) ? ' * lứa chưa chốt sổ: lời là số ước.' : '') + '</div>';
-  if(!b) h += '<div class="nho" style="margin-top:6px">Chốt sổ lứa đã bán (🏁) để app chọn lứa tốt nhất làm mẫu cho lứa sau.</div>';
+  if(!b) h += '<div class="nho" style="margin-top:6px">Lứa nào bán xong thì bấm 🏁 Bán xong, kết thúc lứa để app chọn lứa tốt nhất làm mẫu cho lứa sau.</div>';
   else{
     var khac = ds.filter(function(x){ return x !== b && x.xong && x.dau > 0; }), tb = function(k){ var s = 0, n = 0; khac.forEach(function(x){ if(x[k] > 0){ s += x[k]; n++; } }); return n ? s / n : 0; }, ly = [];
     var fcrK = tb('fcr'), haoK = tb('hao'), thK = tb('thuocCon');
@@ -4845,6 +4866,7 @@ function moNhapXuat(id, dau){
     + oChu('ghi', 'Ghi chú', '', nhap ? 'nhà cung cấp, số hoá đơn…' : '');
   moSheet((nhap ? '⬇️ Nhập ' : '⬆️ Xuất ') + m.ten, h, function(fm){
     var sl = soNhap(giaTri(fm, 'sl')); if(!(sl > 0)){ toast('Nhập số lượng'); return false; }
+    if((giaTri(fm, 'ngay') || homNay()) > homNay()){ toast('Không ghi được ngày tương lai'); return false; }   /* [RL6] như Nhật ký, Dùng thuốc */
     var gia = nhap && !tho ? Math.max(0, Math.round(soNhap(giaTri(fm, 'gia')) || 0)) : (+m.gia || 0);
     if(nhap && gia > 0 && gia !== m.gia){ m.gia = gia; }
     var p = { id:TG.idMoi('p'), mh:id, ngay:giaTri(fm, 'ngay') || homNay(), sl:nhap ? sl : -sl, tien:Math.round(sl * gia), ghi:giaTri(fm, 'ghi').trim().slice(0, 120), ai:tenNguoi() };
@@ -5358,7 +5380,7 @@ var BAI = [
   { id:'homnay', ten:'Thẻ Hôm nay: việc trong ngày', tu:'hom nay viec lam gi danh dau xong tick', nd:
     'Mỗi đàn có 1 thẻ: số con còn, cân ước, cám mỗi ngày (theo các đợt cám, theo mẫu, hoặc số tham khảo), đợt cám gần nhất, lịch thuốc MT (liều y như tin nhắc Gà Nòi), danh sách việc.\nBấm vào việc để đánh dấu đã làm (ghi giờ + tên người làm). Bấm lại để bỏ đánh dấu.\nLiều trên thẻ và số cám chỉ để THAM KHẢO. Bấm ✓ Thuốc sáng / Thuốc chiều thì app mở ô nhập số đã pha thật cho từng thuốc; app trừ kho và tính tiền theo số anh nhập (kho chưa có thuốc đó thì ngay dưới ô nhập chọn "Thêm vào kho"). Bỏ trống thì không trừ. Bỏ ✓ là trả lại kho.', chi:'homnay' },
   { id:'nhatky', ten:'Ghi nhật ký: chết, loại, nước, ghi chú (cám ghi theo đợt ở 🌾 Nhập cám)', tu:'nhat ky ghi chet loai cam nuoc trieu chung o cam nhat ky mau thuan tinh 2 lan', nd:
-    'Bấm 📝 Ghi nhật ký. Chết + loại tự trừ số con (bên Gà Nòi + Cân Gà thấy số mới). Cám KHÔNG ghi mỗi ngày: mỗi lần nhập một đợt cám cho đàn (vd vài chục bao) ghi 1 lần ở nút 🌾 Nhập cám, hết thì nhập đợt tiếp. Nhật ký không còn ô cám, để cám không bị tính 2 lần (vừa đợt cám vừa ghi ngày). Trong phiếu nhật ký có nút 🌾 Nhập cám (ghi theo đợt): app lưu nhật ký trước rồi mở Nhập cám. Ngày cũ đã lỡ ghi cám riêng trong nhật ký: mở nhật ký ngày đó, ô "Cám cũ đã ghi riêng ngày này" chọn Xoá (nếu đợt cám đã gồm số đó) thì app xoá số cám và trả lại kho; chọn Giữ nguyên thì số đó vẫn cộng vào cám của đàn.\nGhi lại ngày cũ: vào Đàn → Chi tiết → Nhật ký → bấm dòng ngày đó (hoặc trong phiếu đổi ô Ngày / Đàn: app mở lại số đã ghi của ngày / đàn đó, ô bạn vừa gõ thì giữ, không ghi đè ngày khác). Nút 💀 +1 chết để ghi nhanh từng con.\nThuốc ngoài lịch: trong Nhật ký bấm nút 💊 Ghi thuốc ngoài lịch (app lưu nhật ký trước rồi mở 💊 Dùng thuốc, có liều gợi ý và trừ kho).', chi:'nhatky' },
+    'Bấm 📝 Ghi nhật ký. Chết + loại tự trừ số con (bên Gà Nòi + Cân Gà thấy số mới). 2 máy (vd máy chủ và máy thợ) cùng ghi số chết / loại của cùng 1 đàn trong cùng 1 ngày, kể cả lúc mất mạng: có mạng lại app CỘNG phần mỗi máy ghi thêm, không bỏ số của máy nào. Cám KHÔNG ghi mỗi ngày: mỗi lần nhập một đợt cám cho đàn (vd vài chục bao) ghi 1 lần ở nút 🌾 Nhập cám, hết thì nhập đợt tiếp. Nhật ký không còn ô cám, để cám không bị tính 2 lần (vừa đợt cám vừa ghi ngày). Trong phiếu nhật ký có nút 🌾 Nhập cám (ghi theo đợt): app lưu nhật ký trước rồi mở Nhập cám. Ngày cũ đã lỡ ghi cám riêng trong nhật ký: mở nhật ký ngày đó, ô "Cám cũ đã ghi riêng ngày này" chọn Xoá (nếu đợt cám đã gồm số đó) thì app xoá số cám và trả lại kho; chọn Giữ nguyên thì số đó vẫn cộng vào cám của đàn.\nGhi lại ngày cũ: vào Đàn → Chi tiết → Nhật ký → bấm dòng ngày đó (hoặc trong phiếu đổi ô Ngày / Đàn: app mở lại số đã ghi của ngày / đàn đó, ô bạn vừa gõ thì giữ, không ghi đè ngày khác). Nút 💀 +1 chết để ghi nhanh từng con.\nThuốc ngoài lịch: trong Nhật ký bấm nút 💊 Ghi thuốc ngoài lịch (app lưu nhật ký trước rồi mở 💊 Dùng thuốc, có liều gợi ý và trừ kho).', chi:'nhatky' },
   { id:'canmau', ten:'Cân mẫu và độ đồng đều', tu:'can mau dong deu trong luong nang can nang', nd:
     'Mỗi tuần cân 10–20 con: nhập số con + tổng kg, hoặc gõ cân từng con để app tính độ đồng đều (% con trong khoảng ±10% bình quân).\nApp dùng cân mẫu để ước cân cả đàn, tính lại lượng cám, liều thuốc theo cân thật và dựng đường tăng trọng riêng của trại.', chi:'canmau' },
   { id:'lich', ten:'Lịch thuốc MT và tự soạn lịch thuốc', tu:'lich thuoc vaccine mt rieng lieu tu soan lich moi khong luu duoc lich chua luu dung dang dau gach go lich', nd:
@@ -5370,7 +5392,7 @@ var BAI = [
   { id:'demlai', ten:'Đếm lại số con thực tế', tu:'dem lai sai so con lech dieu chinh', nd:
     'Đếm thực tế khác sổ: Đàn → ✏️ Sửa → ô "Đếm lại thực tế", nhập số con đang có. Sửa số con bên Gà Nòi cũng được: Trại hiểu là đếm lại, tự điều chỉnh, không trừ 2 lần.' },
   { id:'kho', ten:'Kho cám, thuốc, vaccine', tu:'kho nhap xuat cam thuoc vaccine ton het han', nd:
-    'Thẻ 📦 Kho → ➕ Mặt hàng: tên, loại, đơn vị, kg/bao, giá, ngày ngưng thịt, hạn dùng, mức báo sắp hết.\nBấm mặt hàng → ⬇️ Nhập thêm / ⬆️ Xuất (xuất cho đàn nào thì tính vào chi phí đàn đó). App báo cám còn đủ mấy ngày, thuốc sắp hết, sắp hết hạn.\nKHÔNG CẦN NHẬP TRƯỚC: kho được ghi số âm. Nhập cám cho đàn, dùng thuốc cứ ghi, kho trừ xuống dưới 0 (hiện "đã dùng trước, chưa nhập", không báo hết). Hết đợt nhìn số âm là biết tổng đã dùng. Nhớ ghi giá mỗi bao/chai ở mặt hàng để tính tiền vào đàn; sau này nhập kho thì số âm được bù lại.\nTiền xuất kho tính theo GIÁ VỐN BÌNH QUÂN: mua cám nhiều đợt giá khác nhau thì mỗi bao xuất ra lấy giá trung bình của số đang có trong kho, nên lứa nào ăn đợt nào tính đúng đợt đó. Kho hiện giá vốn mỗi món và tổng tiền hàng đang nằm trong kho.\nThuốc: chọn "Gắn mã lịch MT" + 1 đơn vị kho chứa bao nhiêu g/ml/viên ⇒ bấm ✓ thuốc trên thẻ đàn rồi nhập số đã pha thật là kho tự trừ theo số đó.', chi:'kho' },
+    'Thẻ 📦 Kho → ➕ Mặt hàng: tên, loại, đơn vị, kg/bao, giá, ngày ngưng thịt, hạn dùng, mức báo sắp hết.\nBấm mặt hàng → ⬇️ Nhập thêm / ⬆️ Xuất (xuất cho đàn nào thì tính vào chi phí đàn đó). App báo cám còn đủ mấy ngày, thuốc sắp hết, sắp hết hạn.\nKHÔNG CẦN NHẬP TRƯỚC: kho được ghi số âm. Nhập cám cho đàn, dùng thuốc cứ ghi, kho trừ xuống dưới 0 (hiện "đã dùng trước, chưa nhập", không báo hết). Hết đợt nhìn số âm là biết tổng đã dùng. Nhớ ghi giá mỗi bao/chai ở mặt hàng để tính tiền vào đàn; sau này nhập kho thì số âm được bù lại.\nTiền xuất kho tính theo GIÁ VỐN BÌNH QUÂN: mua cám nhiều đợt giá khác nhau thì mỗi bao xuất ra lấy giá trung bình của số đang có trong kho, nên lứa nào ăn đợt nào tính đúng đợt đó. Kho hiện giá vốn mỗi món và tổng tiền hàng đang nằm trong kho.\nThuốc: chọn ô "Thuốc này là thuốc nào trong lịch 120 ngày" + 1 đơn vị kho chứa bao nhiêu g/ml/viên ⇒ bấm ✓ thuốc trên thẻ đàn rồi nhập số đã pha thật là kho tự trừ theo số đó.', chi:'kho' },
   { id:'trukho', ten:'Bấm ✓ thuốc rồi nhập số đã pha thật: trừ kho, tính tiền vào đàn', tu:'chua nhap so thuoc cho nao nhap khong co o nhap kho chua co thuoc them vao kho tru kho thuoc tu dong bam tick thuoc sang chieu tien thuoc vao dan gan ma lich mt quy doi chai ml goi gram v vien don vi viet tat khong luu duoc gan ma khong tru kho chua tru kho tra lai kho', nd:
     'Làm 1 lần cho mỗi thuốc: 📦 Kho → bấm thuốc (hoặc ➕ Mặt hàng) → ô "Thuốc này là thuốc nào trong lịch 120 ngày" chọn mã (vd MT12, MT19 thành phần 1) → ô "Mỗi 1 đơn vị kho chứa bao nhiêu" ghi số (chai 100 ml ⇒ 100; kho tính bằng g/ml ⇒ 1) → nhớ nhập kho có giá. Đơn vị kho viết tắt vẫn nhận: V = viên, G / gr = g, mL = ml; kho tính kg mà liều tính g thì app tự hiểu 1 kg = 1000 g, lít → ml cũng vậy, nên bỏ trống ô quy đổi được. Vd thuốc MT7 đơn vị V, gắn MT7 ⇒ 1 V = 1 viên. Lưu xong app báo quy đổi vừa gắn để anh xem lại.\nLiều trên lịch chỉ để THAM KHẢO, app KHÔNG tự trừ theo số lịch. Mỗi buổi bấm ✓ Thuốc sáng / Thuốc chiều trên thẻ đàn: app mở ô nhập cho từng thuốc, ô để trống, số lịch hiện mờ bên trong. Ghi đúng số đã pha thật (g, ml, viên) rồi Lưu: app trừ kho, ghi 1 phiếu xuất cho đàn đó và tính tiền theo số đó. Bỏ trống thì không trừ.\nThẻ hiện "📦 đã nhập số · sửa" (bấm để sửa) hoặc "⚠ chưa nhập số thuốc" (bấm để nhập). Bỏ ✓ là xoá phiếu, trả lại kho. 2 máy cùng nhập cũng chỉ trừ 1 lần.\nTiền thuốc vào chi phí đàn theo giá vốn bình quân của kho. Kho chưa có thuốc gắn mã đó vẫn có ô nhập số: thuốc trong kho tên trùng mã (vd MT7 đơn vị V) thì app tự nhận và tự gắn mã khi lưu; không có thì chọn "➕ Thêm MT7 vào kho" (app tạo thuốc đó trong kho, kho được âm, nhập kho có giá sau vẫn tính đúng tiền) hoặc chọn 1 thuốc có sẵn (khác đơn vị thì ghi 1 đơn vị kho chứa bao nhiêu). Lần sau khỏi chọn lại. Vaccine buổi sáng chưa tự trừ: xuất tay trong Kho.\nThuốc ngoài lịch (bệnh bùng phát, giai đoạn sau không theo lịch): bấm 💊 Dùng thuốc trên thẻ đàn.', chi:'kho' },
   { id:'dungthuoc', ten:'💊 Dùng thuốc: ngoài lịch, bệnh bùng phát, sửa số thật đã pha, sửa / xoá lần ghi nhầm', tu:'ghi nham sua xoa lan ghi sai lieu dung thuoc ngoai lich benh bung phat khong theo lich tu pha giai doan sau so le lieu le khong can duoc pha that pha khac nhap thuoc ghi thuoc them thuoc xoa thuoc', nd:
@@ -5388,10 +5410,10 @@ var BAI = [
   { id:'canhbao', ten:'Cảnh báo thông minh', tu:'canh bao bat thuong chet nhieu an giam cham lon', nd:
     'App tự để ý: chết bất thường so với 7 ngày trước, hao hụt cao, ăn giảm, lớn chậm so với chuẩn, đàn không đều, lâu chưa cân, quên ghi nhật ký, vaccine hôm nay / ngày mai, đang ngưng thuốc, cám sắp hết.' },
   { id:'tho', ten:'Chế độ thợ (người làm)', tu:'tho nguoi lam cong nhan an tien pin', nd:
-    'Máy của thợ: Thêm → 👷 Người làm (hoặc ⚙️ Cài đặt) → 👷 Bật chế độ thợ, chọn tên, đặt PIN của chủ. Thợ chỉ thấy việc, ghi nhật ký, cân mẫu, xuất kho; không thấy tiền, giá, lời lỗ, cài đặt, không mở Cân Gà Pro và Gà Nòi. Thoát phải nhập PIN.\nChủ xem thợ đã làm đủ việc chưa: Hôm nay → 📋 Việc hôm nay (chỉ máy chủ thấy).' },
+    'Máy của thợ: Thêm → 👷 Máy của thợ (hoặc ⚙️ Cài đặt) → 👷 Bật chế độ thợ, chọn tên, đặt PIN của chủ. Thợ chỉ thấy việc, ghi nhật ký, cân mẫu, xuất kho; không thấy tiền, giá, lời lỗ, cài đặt, không mở Cân Gà Pro và Gà Nòi. Thoát phải nhập PIN.\nChủ xem thợ đã làm đủ việc chưa: Hôm nay → 📋 Việc hôm nay (chỉ máy chủ thấy).' },
   { id:'baocao', ten:'Gửi báo cáo qua Zalo, sao lưu', tu:'bao cao zalo gui sao luu khoi phuc tep', nd:
     'Đàn → Chi tiết → 📤 Gửi báo cáo, hoặc Thêm → 📤 Gửi báo cáo (cả trại): chọn Zalo để gửi. Sao lưu ra tệp và khôi phục ở Thêm → ⚙️ Cài đặt.\nTổng kết 1 lứa gửi bằng ảnh: mở lứa → 📋 Tổng kết → 🖼 Chia sẻ ảnh.' },
-  { id:'chotso', ten:'Chốt sổ lứa khi bán: tổng kết, ảnh, khoá số', tu:'chot so tong ket khoa so ket thuc lua ban het anh chia se loi lo that moi con', nd:
+  { id:'chotso', ten:'Bán xong, kết thúc lứa: tổng kết, ảnh, khoá số', tu:'chot so tong ket khoa so ket thuc lua ban het anh chia se loi lo that moi con', nd:
     'Bán hết đàn: Đàn → mở lứa → 🏁 Bán xong, kết thúc lứa. Trước khi chốt, app kiểm số liệu và liệt kê chỗ còn thiếu (tiền giống, cám, buổi ✓ thuốc chưa nhập số…), có nút nhập ngay. Chốt xong app lưu số lúc chốt và mở 📋 Tổng kết: ngày nuôi, số con đầu / chết / loại / bán / còn, kg bán, giá bán trung bình, cám và FCR, từng khoản chi, tổng chi, tổng thu, lời lỗ thật và lời mỗi con, giá vốn mỗi kg, độ chính xác.\n• 🖼 Chia sẻ ảnh: gửi bảng tổng kết thành ảnh qua Zalo, Messenger; máy không chia sẻ được ảnh thì tự lưu ảnh vào máy. 📤 Gửi chữ: gửi bản chữ.\n• Xem lại lúc nào cũng được: mở lứa → 📋 Tổng kết (lứa đang nuôi thì xem số tới hôm nay).\n• Khoá số: lứa đã chốt mà sửa nhật ký, chi phí, bán… app hỏi lại trước khi cho sửa. Sửa sau khi chốt thì Tổng kết ghi rõ lời lỗ lúc chốt là bao nhiêu để anh biết số đã đổi.\n• Muốn nuôi tiếp: ↩️ Nuôi tiếp lứa này.\n• Chỉ chủ xem được tổng kết tiền, máy thợ không thấy.' },
   { id:'sosanh', ten:'So sánh các lứa, học từ lứa cũ', tu:'so sanh lua cu lua nao loi nhat tot nhat hoc cung tuoi lua sau', nd:
     'Đàn → 📊 So sánh các lứa (hiện khi đã có lứa nuôi xong): mỗi lứa một dòng gồm số ngày nuôi, hao hụt, FCR, cám kg/con, thuốc đồng/con, lời mỗi con đầu lứa. Lứa lời nhất có ⭐, app nói lứa đó hơn các lứa khác ở đâu (FCR, hao, thuốc) và gợi ý lứa sau: nuôi theo cách lứa đó, bán quanh số ngày đó, lưu mẫu cám của lứa đó để lứa mới tự ghi cám theo.\n• Trang đàn đang nuôi có 📊 So với lứa tốt nhất cùng tuổi: hao hụt, cám đã đổ mỗi con, cân mỗi con ở cùng ngày tuổi. Đàn kém hơn thì app nhắc xem lại chuồng, nước, cám, thuốc.\n• Chỉ lứa đã 🏁 chốt sổ và có bán mới được chọn làm lứa tốt nhất. Cân mẫu đều thì so cân mới đúng.' },
@@ -5420,7 +5442,7 @@ var BAI = [
   { id:'iconqtc', ten:'Phân biệt biểu tượng Trại của QT và QTC', tu:'logo bieu tuong icon qt qtc phan biet giong nhau', nd:
     'Hai Trại có biểu tượng và tên khác nhau ở màn hình chính:\n• Trại mở từ Gà Nòi QT: nền xanh lá, chữ TRẠI GÀ, tên "Trại Gà Pro".\n• Trại mở từ Gà Nòi QTC: nền xanh dương, chữ QTC, tên "Trại Gà QTC".\n• Đã cài từ trước thì Chrome tự đổi biểu tượng và tên sau khi bạn mở Trại QTC lúc có mạng. Máy hiện hộp hỏi cập nhật thì bấm Cập nhật. Có máy phải chờ đến 1 ngày.\n• Chờ mà vẫn chưa đổi: mở Trại lúc có mạng cho đồng bộ xong, rồi nhấn giữ biểu tượng → Gỡ cài đặt, sau đó vào Gà Nòi QTC → Trại → Thêm → 📲 Cài app. Dữ liệu đã đồng bộ theo tài khoản nên cài lại vẫn đủ.\n• Dữ liệu 2 bên lưu riêng: Trại QTC chỉ có dữ liệu của QTC.' },
   { id:'tachqtc', ten:'Gà Nòi QT và Gà Nòi QTC lưu dữ liệu riêng', tu:'', nd:
-    'Gà Nòi QT và Gà Nòi QTC giờ lưu dữ liệu RIÊNG, kể cả khi đăng nhập cùng một tài khoản: đàn gà, phiếu cân, sổ cân, cài đặt Cân Gà, và Trại (lứa, nhật ký, kho, chi phí) mở từ app nào thì là của app đó.\n• Lần đầu mở Gà Nòi QTC sau khi cập nhật (cần mạng): app chép y nguyên dữ liệu đang có sang kho riêng của QTC rồi mới đồng bộ. Không xoá gì: Gà Nòi QT vẫn giữ nguyên dữ liệu như trước.\n• Kho phiếu cũ của sổ cân trên máy cũng tách riêng (từ bản Quản Trị 5.6.38): trước đây kho này dùng chung nên khi mở cùng lúc Trại QT và Trại QTC, sổ cân có thể nhảy qua lại giữa trống và đủ phiếu. Nay QTC có kho riêng, lần đầu tự chép y nguyên kho cũ sang. Sổ của Cân Gà Pro / Gà Nòi QT còn thấy phiếu cũ của QTC thì xoá ở bên QT được, bên QTC không mất.\n• Từ đó sửa ở QTC không đổi QT, sửa ở QT không đổi QTC. Nhiều máy cùng tài khoản, cùng app vẫn khớp nhau từng con số như cũ.\n• App Cân Gà Pro riêng (bán cho thương lái) vẫn dùng chung với Gà Nòi QT như trước, không dùng chung với QTC.\n• Trại Gà QTC: nút ⚖️ Cân (giữa) luôn mở cân trong Gà Nòi QTC, đúng sổ cân riêng của QTC. Nút “Mở riêng Cân Gà Pro” mở app Cân Gà Pro, là sổ của QT: thấy trống hay khác QTC là đúng, phiếu QTC không mất. Xem sổ QTC: ⚖️ Cân → Sổ → Tất cả (hoặc Thêm → App Gà Nòi → ⚖️ CÂN BÁN GÀ · TÍNH TIỀN · BLUETOOTH → Sổ).\n• Máy nào đang mở QTC từ trước khi cập nhật: tắt hẳn app rồi mở lại để máy đó ghi đúng kho riêng.\n• Trại QT: sổ cân nhảy qua lại và Gà Nòi QT đồng bộ xong lại đồng bộ tiếp không dừng (sửa từ bản Quản Trị 5.6.39): phiếu đã xoá ở Cân Gà Pro mà Gà Nòi QT chưa biết, khi Trại mở cả Cân Gà Pro và Gà Nòi QT cùng lúc thì Cân Gà Pro xoá, Gà Nòi lấy lại, cứ thế lặp. Nay Cân Gà Pro xoá từng phiếu một nên Gà Nòi hiểu là xoá thật và báo luôn cho máy chủ của Gà Nòi; mở lại Trại QT một lần lúc có mạng là hết.'},
+    'Gà Nòi QT và Gà Nòi QTC giờ lưu dữ liệu RIÊNG, kể cả khi đăng nhập cùng một tài khoản: đàn gà, phiếu cân, sổ cân, cài đặt Cân Gà, và Trại (lứa, nhật ký, kho, chi phí) mở từ app nào thì là của app đó.\n• Lần đầu mở Gà Nòi QTC sau khi cập nhật (cần mạng): app chép y nguyên dữ liệu đang có sang kho riêng của QTC rồi mới đồng bộ. Không xoá gì: Gà Nòi QT vẫn giữ nguyên dữ liệu như trước.\n• Từ bản Quản Trị 5.6.47: máy mới (hoặc máy chưa từng mở QTC) mở Gà Nòi QTC lần đầu thì app KHÔNG chép gì từ Gà Nòi QT sang nữa, kể cả trên máy chủ. QTC chỉ lấy đàn, lứa, kho, phiếu cân của chính QTC, nên máy đã dùng QT cũng không bị lẫn dữ liệu QT vào QTC.\n• Kho phiếu cũ của sổ cân trên máy cũng tách riêng (từ bản Quản Trị 5.6.38): trước đây kho này dùng chung nên khi mở cùng lúc Trại QT và Trại QTC, sổ cân có thể nhảy qua lại giữa trống và đủ phiếu. Nay QTC có kho riêng, máy đã mở QTC trước bản 5.6.47 thì lần đầu tự chép y nguyên kho cũ sang; máy mới thì không chép. Sổ của Cân Gà Pro / Gà Nòi QT còn thấy phiếu cũ của QTC thì xoá ở bên QT được, bên QTC không mất.\n• Từ đó sửa ở QTC không đổi QT, sửa ở QT không đổi QTC. Nhiều máy cùng tài khoản, cùng app vẫn khớp nhau từng con số như cũ.\n• App Cân Gà Pro riêng (bán cho thương lái) vẫn dùng chung với Gà Nòi QT như trước, không dùng chung với QTC.\n• Trại Gà QTC: nút ⚖️ Cân (giữa) luôn mở cân trong Gà Nòi QTC, đúng sổ cân riêng của QTC. Nút “Mở riêng Cân Gà Pro” mở app Cân Gà Pro, là sổ của QT: thấy trống hay khác QTC là đúng, phiếu QTC không mất. Xem sổ QTC: ⚖️ Cân → Sổ → Tất cả (hoặc Thêm → App Gà Nòi → ⚖️ CÂN BÁN GÀ · TÍNH TIỀN · BLUETOOTH → Sổ).\n• Máy nào đang mở QTC từ trước khi cập nhật: tắt hẳn app rồi mở lại để máy đó ghi đúng kho riêng.\n• Trại QT: sổ cân nhảy qua lại và Gà Nòi QT đồng bộ xong lại đồng bộ tiếp không dừng (sửa từ bản Quản Trị 5.6.39): phiếu đã xoá ở Cân Gà Pro mà Gà Nòi QT chưa biết, khi Trại mở cả Cân Gà Pro và Gà Nòi QT cùng lúc thì Cân Gà Pro xoá, Gà Nòi lấy lại, cứ thế lặp. Nay Cân Gà Pro xoá từng phiếu một nên Gà Nòi hiểu là xoá thật và báo luôn cho máy chủ của Gà Nòi; mở lại Trại QT một lần lúc có mạng là hết.'},
   /* [TINHLIEU] tính liều thuốc chung: mọi loài, mọi thuốc */
   { id:'dedung', ten:'🔠 Chữ to, nút to, dễ dùng cho người lớn tuổi', tu:'chu to co chu chu nho kho nhin kho doc nguoi lon tuoi de dung phong to aa giao dien kho hieu ten moi doi ten bo so giong chot so gan ma sua lua', nd:
     'Cỡ chữ: bấm nút Aa ở góc trên bên phải để đổi Vừa → To → Rất to (bấm tiếp là quay vòng). Hoặc Thêm → ⚙️ Cài đặt → 🔠 Cỡ chữ. Máy mới mặc định là To. Cỡ chữ lưu riêng từng máy: máy của thợ lớn tuổi để Rất to, máy bạn để Vừa cũng được, dữ liệu không đổi gì.\nỞ cỡ To và Rất to: nút bấm to hơn, ô nhập to hơn, nút trên thẻ đàn xếp 2 cột cho dễ bấm.\n📦 Kho → ➕ Mặt hàng: bấm 1 trong 4 nút to (🌾 Cám, 💊 Thuốc, 💉 Vaccine, 🧰 Khác) là app chỉ hiện ô của loại đó. Cám: kg mỗi bao, cám mặc định. Thuốc, vaccine: ngưng thuốc mấy ngày trước khi bán, thuốc này là thuốc nào trong lịch 120 ngày, thuốc này pha thế nào. Số đã ghi trước đây vẫn giữ nguyên.\n▦ Thêm chia 4 nhóm: 📅 Việc hằng ngày (Cân gà bán, Tính liều thuốc, Máy tính, Trợ lý) · 💰 Tiền bạc (Lời lỗ cả trại, Chi chung trại, Gửi báo cáo) · 🗓 Lịch thuốc và giống (App Gà Nòi, Tự soạn lịch thuốc, Bộ nhớ giống) · ⚙️ Cài đặt (Máy của thợ, Cài đặt, Cài app).\n💊 Dùng thuốc trên thẻ đàn giờ là 1 chỗ cho mọi thuốc: trên cùng là 📋 Thuốc theo lịch hôm nay (y như thẻ Hôm nay) với nút ✓ Đã cho buổi sáng / chiều, bên dưới là ghi thuốc ngoài lịch có 🧮 tính liều. Buổi đã cho hiện ✓, muốn bỏ ✓ thì bấm ở danh sách việc trên thẻ Hôm nay.\nTên nút, tên ô đã đổi sang lời dễ hiểu, ví dụ: Bộ số giống → Bộ nhớ giống · N21 → Ngày 21 · Gắn mã lịch MT → Thuốc này là thuốc nào trong lịch 120 ngày · Chốt sổ → Bán xong, kết thúc lứa · Sửa lứa → Sửa thông tin đàn · 1 đơn vị kho chứa bao nhiêu đơn vị liều → 1 chai (gói) trong kho có bao nhiêu ml (g).' },
@@ -5437,7 +5459,7 @@ var BAI = [
     'Bộ nhớ giống chứa số liệu thật (cân mẫu, cám ăn từng ngày) của những lứa bạn chọn là chuẩn nhất. Đàn đang nuôi ghi ĐÚNG tên giống có trong bộ nhớ thì liều lịch MT, lịch 120 ngày, cám gợi ý và đường tăng trọng tự tính theo bộ nhớ của giống đó (không phân biệt dấu, hoa thường; ô giống ở ✏️ Sửa thông tin đàn có gợi ý tên).\n• Đưa lứa vào: Đàn → chọn lứa (cả lứa đã nuôi xong) → thẻ 📈 Từng ngày → 📚 Đưa vào bộ nhớ giống. Lứa cần ít nhất 2 lần cân mẫu hoặc 7 ngày có cám. Chưa ghi giống thì app hỏi tên giống.\n• Xuất file cuối lứa: cùng chỗ → 📤 Xuất file số liệu (file .json, gửi qua Zalo, lưu Drive…).\n• Nạp file: Thêm → 🧬 Bộ nhớ giống → 📥 Nạp file (chọn 1 hoặc nhiều file). Nạp lại cùng lứa thì thay, không nhân đôi.\n• Xoá: Thêm → 🧬 Bộ nhớ giống → chọn giống → 🗑 cạnh lứa. Chỉ xoá khỏi bộ nhớ, lứa trong app và file vẫn còn.\n• Bộ nhớ riêng đồng bộ theo tài khoản (mọi máy cùng tài khoản cùng thấy), tối đa 30 lứa. Khách dùng tài khoản khác KHÔNG thấy bộ nhớ riêng của bạn.\n• 🌐 Bộ nhớ chung (cho khách): tài khoản quản trị bấm 🌐 Đăng chung ở lứa trong bộ nhớ riêng ⇒ mọi khách dùng app (QT, QTC) tự nhận, chỉ xem; quản trị bấm 🗑 trong mục 🌐 Bộ nhớ chung để gỡ. Cần dán luật Firestore mới (Z21) trước.\n• Thứ tự dùng: giống có bộ nhớ riêng ⇒ dùng riêng; chưa có ⇒ dùng bộ nhớ chung; chưa có nữa ⇒ app tự gom từ các lứa cùng giống.\n• Đàn đang nuôi có cân mẫu trong 21 ngày gần nhất thì liều theo cân mẫu của chính đàn đó trước, chưa cân mới theo bộ nhớ.\n• Đàn CHƯA GHI GIỐNG: liều + lịch 120 ngày luôn theo lịch Gà Nòi chuẩn bản gốc.' },
   /* [TGP14] liều lịch MT theo cân thật của đàn / giống */
   { id:'lieuthat', ten:'Liều lịch thuốc tự theo cân thật của từng đàn, từng giống', tu:'lieu thuoc theo can that trong luong thuc te nhieu giong khac nhau tu cap nhat lieu', nd:
-    'Liều thuốc của lịch MT 120 ngày trong Trại tính đúng công thức của Gà Nòi (cả đợt pha 1 liều theo cân ngày đầu đợt), nhưng cân lấy theo THẬT của từng đàn, nên trại nuôi nhiều giống thì mỗi đàn có liều riêng:\n• Đàn có cân mẫu (trong 21 ngày gần nhất): theo cân mẫu, nhân theo đường tăng trọng tới hôm nay.\n• Đàn chưa cân: theo số thật của giống đó (🧬 Bộ nhớ giống, gom từ các lứa cùng giống đã cân).\n• Giống chưa có số nào: theo đường tăng trọng của trại, không có nữa thì theo cân chuẩn như Gà Nòi.\n• Thẻ Hôm nay ghi dòng 🎯 cho biết liều đang theo cân nào, dòng ⚖ ghi số con × kg/con đã dùng. Bấm ✓ thuốc thì ô nhập số đã điền sẵn liều theo cân thật; số bạn pha thật mới là số trừ kho.\n• Đàn CHƯA GHI GIỐNG thì liều + lịch luôn theo lịch Gà Nòi chuẩn bản gốc; ghi giống ở ✏️ Sửa thông tin đàn thì mới tính theo cân thật. Giống có trong 📚 bộ nhớ giống thì bước “số thật của giống” lấy từ bộ nhớ.\n• Muốn đàn nào giữ y tin nhắc lịch của Gà Nòi (cân chuẩn): Đàn → chọn đàn → ✏️ Sửa → ô “Liều lịch MT tính theo” chọn Cân chuẩn.\n• Tin nhắc lịch gửi từ Gà Nòi vẫn theo cân chuẩn; liều theo cân thật xem trong Trại.\n• Cân mẫu đều mỗi tuần (10–20 con) và ghi đúng giống ở ✏️ Sửa thông tin đàn thì liều càng sát.' },
+    'Liều thuốc của lịch MT 120 ngày trong Trại tính đúng công thức của Gà Nòi (cả đợt pha 1 liều theo cân ngày đầu đợt), nhưng cân lấy theo THẬT của từng đàn, nên trại nuôi nhiều giống thì mỗi đàn có liều riêng:\n• Đàn có cân mẫu (trong 21 ngày gần nhất): theo cân mẫu, nhân theo đường tăng trọng tới hôm nay.\n• Đàn chưa cân: theo số thật của giống đó (🧬 Bộ nhớ giống, gom từ các lứa cùng giống đã cân).\n• Giống chưa có số nào: theo đường tăng trọng của trại, không có nữa thì theo cân chuẩn như Gà Nòi.\n• Thẻ Hôm nay ghi dòng 🎯 cho biết liều đang theo cân nào, dòng ⚖ ghi số con × kg/con đã dùng. Bấm ✓ thuốc thì ô nhập số đã điền sẵn liều theo cân thật; số bạn pha thật mới là số trừ kho.\n• Đàn CHƯA GHI GIỐNG thì liều + lịch luôn theo lịch Gà Nòi chuẩn bản gốc; ghi giống ở ✏️ Sửa thông tin đàn thì mới tính theo cân thật. Giống có trong 📚 bộ nhớ giống thì bước “số thật của giống” lấy từ bộ nhớ.\n• Muốn đàn nào giữ y tin nhắc lịch của Gà Nòi (cân chuẩn): Đàn → chọn đàn → ✏️ Sửa thông tin đàn → ô “Liều thuốc lịch 120 ngày tính theo” chọn “Bảng cân chuẩn (giống tin nhắc Gà Nòi)”.\n• Tin nhắc lịch gửi từ Gà Nòi vẫn theo cân chuẩn; liều theo cân thật xem trong Trại.\n• Cân mẫu đều mỗi tuần (10–20 con) và ghi đúng giống ở ✏️ Sửa thông tin đàn thì liều càng sát.' },
   /* [TGP13] số thật từng ngày (cân mẫu + đợt cám) · bộ số giống 120 ngày */
   { id:'giong', ten:'Tăng trọng và cám ăn từng ngày · Bộ nhớ giống 120 ngày', tu:'tang trong toc do tang trong bo so giong tung ngay cam an moi ngay g con ngay giong ga so that', nd:
     'App tự tính từ số bạn ghi thật, không lấy bảng chuẩn:\n• Tăng trọng (g/con/ngày) từ ⚖️ Cân mẫu: giữa 2 lần cân, app chia đều phần tăng cho các ngày. Cân lúc nhận giống (ô kg giống ở ✏️ Sửa thông tin đàn) cũng được tính là lần cân ngày 0.\n• Cám ăn (g/con/ngày) từ 🌾 Nhập cám: đợt nào đã ăn hết (đã nhập đợt kế, hoặc lứa đã kết thúc) thì chia kg của đợt cho số ngày ăn và số con từng ngày. Phiếu app tự ghi cám theo mẫu không tính, để không lấy số ước làm số thật.\n• Xem từng đàn: Đàn → chọn đàn → thẻ 📈 Từng ngày: bảng ngày tuổi, kg/con (⚖ là ngày có cân), tăng g/ngày, cám g/con, cám/tăng.\n• Bộ nhớ giống: Thêm → 🧬 Bộ nhớ giống (hoặc nút 🧬 trong thẻ Từng ngày): gom mọi lứa cùng giống (tên giống ghi ở ✏️ Sửa thông tin đàn, vd gà nòi, gà ta; không phân biệt dấu, hoa thường) thành bảng N0–N120: kg/con, tăng g/ngày, cám g/con, số lứa có số. Ngày chưa lứa nào có số thì app ước (có dấu ~) theo hình dạng bảng chuẩn; cân và nhập cám thêm thì số ước tự thay bằng số thật. Lứa chưa ghi giống gộp chung một nhóm.\n• App dùng bộ số giống ở: liều lịch MT của đàn cùng giống chưa cân mẫu tính theo kg/con thật của giống (xem bài Liều lịch thuốc tự theo cân thật); đàn chọn liều theo cân chuẩn thì thẻ Hôm nay có thêm dòng 🧬 liều tham khảo theo giống; kg cám/ngày gợi ý khi đàn chưa có đợt cám ăn hết; ước kg/con theo đường tăng trọng của giống khi đàn lâu chưa cân.\n• Muốn lứa sau tự ghi cám theo giống: trong 🧬 Bộ nhớ giống bấm 💾 Lưu cám của giống này làm mẫu cám (cần ít nhất 7 ngày có cám thật), rồi ở tab 🌾 Cám của đàn bấm 🤖 Tự ghi cám theo mẫu.\n• Càng nhiều lứa cân mẫu đều mỗi tuần (10–20 con) và ghi đủ các đợt cám thì bộ số càng sát giống gà của trại.' },
@@ -5445,6 +5467,8 @@ var BAI = [
     'Trại Gà Pro đi kèm Gà Nòi và Cân Gà Pro, cùng 1 tài khoản (cùng email):\n• Còn hạn Gà Nòi hoặc Cân Gà Pro ⇒ Trại tự mở theo hạn xa nhất, không trả thêm. Thẻ tài khoản ở Thêm → ⚙️ Cài đặt ghi "đi kèm Gà Nòi" hoặc "đi kèm Cân Gà Pro".\n• Hết hạn ⇒ gia hạn Gà Nòi hoặc Cân Gà Pro bằng đúng email này; duyệt xong Trại tự mở sau vài giây (hoặc bấm 🔄 Kiểm tra lại).\n• Chưa dùng app gà nào ⇒ Trại cho dùng thử như thường.\n• Hết hạn chỉ khoá màn hình, dữ liệu trại vẫn còn nguyên.\nCân gà và Gà Nòi mở ngay trong Trại (xem bài "Trại là app chính"). Mở riêng từng app: Thêm → 🔗 Một tài khoản, đủ 3 app.', chi:'bo3' },
   { id:'appchinh', ten:'Trại là app chính: Cân gà, Gà Nòi ở đâu', tu:'app chinh can ga pro rieng thuong lai ga noi o dau mo can tinh lieu thuoc thanh duoi nut vang the tien them cong cu cai dat tro ly vao thang trai mo app vao trai mo rieng qtc qt hay qtc lich qtc dung app nao', nd:
     'Mở Gà Nòi QT hay Gà Nòi QTC là vào thẳng Trại (từ lần thứ hai, sau khi máy đã mở Trại một lần). Muốn dùng app cũ như trước: Thêm → bấm “Mở riêng” — app đó ở lại cho tới khi tắt hẳn app. Trại hết hạn hoặc bị khoá thì các app đó mở như cũ.\n• Cân Gà Pro (app cân bán cho thương lái) là app riêng: mở Cân Gà Pro là vào thẳng app cân, không vào Trại, trong Cân Gà Pro không có Trại.\n• Trại theo ĐÚNG app Gà Nòi anh mở: vào từ Gà Nòi QTC ⇒ lịch thuốc, tên thuốc, liều, nút Thuốc tính liều đều là của QTC; vào từ Gà Nòi QT ⇒ của QT. Tên app ghi ở ô Thêm → App Gà Nòi.\nThanh dưới cùng: 🏠 Hôm nay · 🐔 Đàn · ⚖️ Cân (nút vàng ở giữa) · 📦 Kho · ▦ Thêm.\n• ⚖️ Cân: mở cân gà ngay trong Trại. Trại Gà QTC ⇒ luôn mở cân trong Gà Nòi QTC (sổ cân riêng của QTC). Trại Gà Pro (QT): tài khoản có Cân Gà Pro ⇒ mở Cân Gà Pro; chỉ có Gà Nòi ⇒ mở cân có sẵn trong Gà Nòi. Có cả hai ⇒ chọn ở đầu màn cân, máy nhớ lựa chọn.\n• Gà Nòi (lịch thuốc, tính liều): Thêm → App Gà Nòi.\n• Đây là ĐÚNG app Cân Gà Pro / Gà Nòi chạy bên trong, cùng tài khoản: sổ cân, phiếu, khách, lịch thuốc vẫn là của chính app đó, không đổi con số nào. Bán xong, Trại tự trừ số con như cũ.\n• Bấm lần đầu mới tải (vài giây), sau đó chuyển qua lại tức thì. Nút ↻ tải lại, “Mở riêng ↗” mở app đó riêng.\n• Thẻ xanh đầu trang Hôm nay (chỉ chủ thấy): tiền cả trại tới hôm nay, nếu bán hết đàn đang nuôi, số con đang nuôi. Cùng 1 phép tính với 💰 Lời lỗ cả trại ở Đàn.\n• Trợ lý, Cài đặt, 📲 Cài app (lên màn hình chính), Lời lỗ cả trại, Chi chung, Tự soạn lịch thuốc, Gửi báo cáo, Máy của thợ: ở mục Thêm.\n• Máy thợ: không có nút Cân, không mở Gà Nòi.', chi:'appchinh' },
+  { id:'haimay', ten:'2 máy cùng ghi số chết, nhập xuất kho (bản 5.6.47)', tu:'hai may 2 may cung ghi chet loai mat mang dong bo cong so may tho may chu nhap xuat kho ngay tuong lai mai ngay sau sua khong an tra ve so cu may moi dang nhap lai luu khong duoc', nd:
+    '• Số chết / loại: 2 máy cùng ghi cho cùng 1 đàn trong cùng 1 ngày (kể cả lúc mất mạng), có mạng lại app cộng phần mỗi máy ghi thêm. Ví dụ máy chủ ghi chết 3, máy thợ ghi chết 2 ⇒ ngày đó chết 5. Trước bản này app chỉ giữ số của 1 máy.\n• Nhập / xuất kho không chọn được ngày mai trở đi (y như Nhật ký và Dùng thuốc). Hàng về hôm nào ghi đúng hôm đó.\n• Máy mới đăng nhập (máy thợ, điện thoại mới, đăng nhập lại): trước bản này lần sửa ĐẦU TIÊN một số đã có (vd số chết, giá, số con) có thể bị trả về số cũ ngay sau khi lưu, sửa lần 2 mới ăn. Nay sửa lần đầu là giữ.\n• Số bản ở Thêm → ⚙️ Cài đặt → ℹ️ Đồng bộ nay ghi 5.6.47, để biết máy đã lên bản mới.' },
   { id:'lamgiup', ten:'Trợ lý làm giúp bằng giọng nói', tu:'lam giup giong noi noi mic', nd:
     'Thẻ 🤖 Trợ lý → Làm giúp. Bấm 🎤 nói "chuồng 1 chết 3 con, uống 60 lít nước" ⇒ app mở sẵn phiếu nhật ký đã điền, xem lại rồi bấm Lưu. Nói "chuồng 1 nhập 30 bao cám" (hoặc số kg cám) ⇒ mở 🌾 Nhập cám đã điền sẵn, vì cám ghi theo đợt chứ không ghi nhật ký. Nói "cân 10 con được 12 ký rưỡi" ⇒ mở phiếu cân mẫu.' }
 ];
@@ -6742,7 +6766,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-18-TGP11";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-21-TGP16";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -7623,7 +7647,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-const APP_ID = "trai", APP_VERSION = "2026-12-18-TGP11";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+const APP_ID = "trai", APP_VERSION = "2026-12-21-TGP16";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -8554,6 +8578,7 @@ function hetGio(p, ms){ return new Promise((ok, hong) => { let x = false; const 
 /* gộp 3 chiều; chưa từng thấy bản máy chủ (máy mới / mới đăng nhập) ⇒ gộp hợp 2 bên, ô nào khác nhau lấy MÁY CHỦ
    (bản trên máy lúc này chỉ là bản tự tạo hoặc mặc định — không được đè số liệu thật đã có trên máy chủ) */
 function gopDau(B, L, R){ return B === undefined ? TG.gop(undefined, R, L) : TG.gop(B, L, R); }
+function gopDauLua(B, L, R){ return B === undefined ? TG.gop(undefined, R, L) : TG.gopLua(B, L, R); }   /* [RL1] lứa: số chết / loại 2 máy cùng ghi thì cộng */
 
 /* ─────────── LỨA ─────────── */
 function maDoc(id){ id = String(id); if(ID_DOC.test(id)) return id; let h = 0x811c9dc5; for(let i = 0; i < id.length; i++){ h ^= id.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return "h" + h.toString(36) + "_" + id.length; }
@@ -8568,7 +8593,7 @@ function nhanLua(d){
   let M;
   if(!Lc || (B !== undefined && giong(Lc, B))) M = R;
   else if(giong(Lc, R)) M = Lc;
-  else{ M = gopDau(B, Lc, R); if(!giong(M, R)) S.cho["lua:" + R.id] = 1; }
+  else{ M = gopDauLua(B, Lc, R); if(!giong(M, R)) S.cho["lua:" + R.id] = 1; }
   const doi = !Lc || !giong(Lc, M);
   A.lua[R.id] = M; g.lua[R.id] = JSON.stringify(R); luuGoc(g);
   if(doi) ghiLuaMay();
@@ -8581,13 +8606,13 @@ async function guiLua(id){
   const M = await runTransaction(db, async tx => {
     const sn = await tx.get(refLua(id));
     const R = sn.exists() ? json((sn.data() || {}).s) : null;
-    const M = laObj(R) ? gopDau(B, L0, R) : L0, s = JSON.stringify(M);
+    const M = laObj(R) ? gopDauLua(B, L0, R) : L0, s = JSON.stringify(M);
     if(s.length > MAX_S){ const e = new Error("qua-lon-lua"); e.code = "qua-lon"; throw e; }
     if(!laObj(R) || !giong(M, R)) tx.set(refLua(id), goi(s, { xong:!!M.ketThuc || !!M.xoa }));
     return M;
   });
   const nay = A.lua[id];
-  if(giong(nay, L0)) A.lua[id] = M; else { A.lua[id] = TG.gop(L0, nay, M); S.cho["lua:" + id] = 1; }
+  if(giong(nay, L0)) A.lua[id] = M; else { A.lua[id] = TG.gopLua(L0, nay, M); S.cho["lua:" + id] = 1; }
   ghiLuaMay();
   const g = docGoc(); g.lua[id] = JSON.stringify(M); luuGoc(g);
 }
@@ -8732,19 +8757,21 @@ function nhanPhieuDoc(src, sn){
   return P().nhanPhieu(src, sn.id, rec, !!d.xoa || !laObj(rec));
 }
 async function napPhieu(src, ph){
-  const [a, b] = NGUON[src], col = collection(db, a, S.uid, b), g = docGoc();
-  let tu = Math.max(0, (+g.vt[src] || 0) - 10 * 60e3), doi = false, cuoi = null, trang = 0;
+  /* [RL7] KHÔNG giữ bản docGoc() qua các lần chờ máy chủ: trong lúc chờ, lứa / kho từ máy chủ về ghi "bản chung lần trước" vào cùng chỗ;
+     ghi lại bản cũ lúc cuối là xoá mất bản chung đó ⇒ máy mới đăng nhập sửa số lần đầu bị trả về số trên máy chủ. Nay chỉ nhớ mốc giờ, lúc ghi mới đọc lại. */
+  const [a, b] = NGUON[src], col = collection(db, a, S.uid, b), vt0 = +docGoc().vt[src] || 0;
+  let tu = Math.max(0, vt0 - 10 * 60e3), vtMax = vt0, doi = false, cuoi = null, trang = 0;
   /* lần đầu: tải theo trang, mỗi trang 300 phiếu */
   while(trang < 60){
     let q = query(col, where("t", ">", Timestamp.fromMillis(tu)), orderBy("t"), limit(300));
     if(cuoi) q = query(col, where("t", ">", Timestamp.fromMillis(tu)), orderBy("t"), startAfter(cuoi), limit(300));
     const qs = await hetGio(getDocs(q), 30000);
     if(ph !== S.phien) return;
-    qs.forEach(sn => { if(nhanPhieuDoc(src, sn)) doi = true; const t = sn.get("t"); if(t && t.toMillis) g.vt[src] = Math.max(+g.vt[src] || 0, t.toMillis()); });
+    qs.forEach(sn => { if(nhanPhieuDoc(src, sn)) doi = true; const t = sn.get("t"); if(t && t.toMillis) vtMax = Math.max(vtMax, t.toMillis()); });
     if(qs.size < 300) break;
     cuoi = qs.docs[qs.docs.length - 1]; trang++;
   }
-  luuGoc(g);
+  { const g = docGoc(); g.vt[src] = Math.max(+g.vt[src] || 0, vtMax); luuGoc(g); }   /* [RL7] đọc lại ngay lúc ghi */
   if(doi){ P().luuVe(); P().hoaGiai(); P().ve(); }
   /* nghe phiếu mới */
   const g2 = docGoc(), tu2 = Math.max(0, (+g2.vt[src] || 0) - 10 * 60e3);
@@ -8869,7 +8896,7 @@ onAuthStateChanged(auth, u => {
   if(u && u.uid && QTC_T && typeof QTC_T.chep === "function" && !QTC_T.chepXong(u.uid)){
     if(S.uid && S.uid !== u.uid){ ngat(); S.uid = ""; }
     if(S.uid === u.uid) return;
-    tt("dang", "Đang chép dữ liệu cũ sang kho riêng của Gà Nòi QTC…");
+    tt("dang", "Đang mở kho riêng của Gà Nòi QTC…");
     const nap = () => Promise.resolve({ doc, collection, getDoc, getDocs, setDoc, writeBatch, runTransaction, serverTimestamp });
     const thu = () => QTC_T.chep(db, u.uid, nap).then(() => { if(ph === qtcPh && u.uid !== S.uid) noi(u); },
       e => { if(ph !== qtcPh) return;
