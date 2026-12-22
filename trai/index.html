@@ -2616,7 +2616,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-22-TGP23';
+window.TGP_VER = '2026-12-22-TGP24';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -5023,6 +5023,22 @@ function khungLay(key){
   f.src = url; KH.fr[key] = f; $('#tg-khung .kh-than').appendChild(f);
   return f;
 }
+/* [KHUNGDAY] khung Cân / Gà Nòi phải kết thúc NGAY TRÊN thanh dưới của Trại (kể cả nút ⚖️ tròn nhô lên).
+   Trước đây đoán sẵn 63/76/80px ⇒ máy để chữ to (chữ "Hôm nay" xuống 2 dòng) thanh dưới cao hơn, che hàng tab dưới cùng của Cân Gà Pro.
+   Nay đo chiều cao THẬT của thanh mỗi lần mở khung, xoay máy, đổi cỡ chữ. */
+function khungDay(){
+  var k = KH.el, n = D.getElementById('tg-nav'); if(!k || k.hidden) return;
+  var day = 0;
+  try{
+    var r = n && n.getBoundingClientRect();
+    if(r && r.height > 0){
+      var tren = r.top, ic = n.querySelectorAll('button .i');
+      for(var i = 0; i < ic.length; i++){ var q = ic[i].getBoundingClientRect(); if(q.height > 0 && q.top - 6 < tren) tren = q.top - 6; }   /* -6: vòng viền 5px quanh nút ⚖️ tròn */
+      day = Math.max(0, Math.ceil(r.bottom - tren));
+    }
+  }catch(e){ return; }
+  k.style.bottom = day + 'px';
+}
 function khungHien(){
   var mo = A.tab === 'can' || A.tab === 'gn';
   if(!mo){ if(KH.el) KH.el.hidden = true; D.documentElement.classList.remove('tg-khoa'); return; }
@@ -5030,13 +5046,15 @@ function khungHien(){
     KH.el = D.createElement('div'); KH.el.id = 'tg-khung';
     KH.el.innerHTML = '<div class="kh-hd"></div><div class="kh-than"><div class="kh-cho"><i></i>Đang mở…</div></div>';
     D.body.appendChild(KH.el);
+    window.addEventListener('resize', khungDay);   /* [KHUNGDAY] xoay máy, thanh địa chỉ co giãn */
+    try{ var nv = D.getElementById('tg-nav'); if(nv && window.ResizeObserver) new ResizeObserver(khungDay).observe(nv); }catch(e){}   /* đổi cỡ chữ, chữ xuống dòng */
   }
   var key = khungKey(), gnTen = gnNguon() === 'qtc' ? 'Gà Nòi QTC' : 'Gà Nòi QT', ten = A.tab === 'gn' ? gnTen : key === 'cgp' ? 'Cân Gà Pro' : 'Cân gà · trong ' + gnTen, k = kem();
   var hai = A.tab === 'can' && coGn() && k.canga && nhaTrai() !== 'MINH-TRI';   /* [CANQTC] */
   KH.el.querySelector('.kh-hd').innerHTML = '<b>' + (A.tab === 'gn' ? '🐓 ' : '⚖️ ') + ten + '</b>'
     + (hai ? '<div class="tabs2" style="margin:0"><button type="button" data-a="canNguon" data-c="cgp" class="' + (key === 'cgp' ? 'chon' : '') + '">Cân Gà Pro</button><button type="button" data-a="canNguon" data-c="gn" class="' + (key === 'gn' ? 'chon' : '') + '">Trong Gà Nòi</button></div>' : '')
     + '<button type="button" class="btn" data-a="khungLai" title="Tải lại">↻</button><a class="btn" href="' + khungUrl(key) + '" target="_top">Mở riêng ↗</a>';
-  KH.el.hidden = false; D.documentElement.classList.add('tg-khoa');
+  KH.el.hidden = false; D.documentElement.classList.add('tg-khoa'); khungDay();
   var f = khungLay(key);
   for(var x in KH.fr) if(TG.own(KH.fr, x) && KH.fr[x]) KH.fr[x].hidden = KH.fr[x] !== f;
   var cho = KH.el.querySelector('.kh-cho'); if(cho) cho.hidden = f.getAttribute('data-nap') === '1';
@@ -6782,7 +6800,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-22-TGP23";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-22-TGP24";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -7664,7 +7682,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-22-TGP23";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-22-TGP24";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
