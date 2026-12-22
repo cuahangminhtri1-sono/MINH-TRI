@@ -3145,6 +3145,8 @@ function canhBaoKho(ngay){
 
 /* ─────────── KHUNG CHUNG ─────────── */
 function laTho(){ return !!(A.tho && A.tho.on); }
+/* [THOQ] máy thợ: chỉ xoá được dòng XUẤT kho chính thợ đó ghi trong hôm nay (sửa lúc ghi nhầm); không xoá hàng nhập, không sửa / xoá lần bán */
+function thoXoaPk(p){ return !laTho() || !!(p && +p.sl < 0 && p.ai === tenNguoi() && p.ngay === homNay()); }
 function tenNguoi(){ return laTho() ? (A.tho.ten || 'Thợ') : 'Chủ'; }
 /* [APPCHINH] Trại Gà Pro là app chính: 5 mục dưới, Cân ở giữa. Trợ lý, Cài đặt, Gà Nòi nằm trong mục Thêm. */
 function svg(d){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
@@ -4513,7 +4515,7 @@ function veLua(id){
           + (tho ? '' : '<div class="c2"><b class="so">' + tien(p.tien) + '</b></div>') + '</li>';
       });
       (L.ban || []).slice().reverse().forEach(function(b){
-        h += '<li class="bam" data-a="banTay" data-id="' + esc(id) + '" data-c="' + esc(b.id) + '"><div class="c1"><b>🧺 ' + TG.dmy(b.ngay) + '</b>' + (b.khach ? ' · ' + esc(b.khach) : '') + '<div class="nho muted">Ghi tay · ' + b.con + ' con' + (b.kg ? ' · ' + soVN(b.kg, 1) + ' kg' : '') + '</div></div>'
+        h += '<li' + (tho ? '' : ' class="bam" data-a="banTay" data-id="' + esc(id) + '" data-c="' + esc(b.id) + '"') + '><div class="c1"><b>🧺 ' + TG.dmy(b.ngay) + '</b>' + (b.khach ? ' · ' + esc(b.khach) : '') + '<div class="nho muted">Ghi tay · ' + b.con + ' con' + (b.kg ? ' · ' + soVN(b.kg, 1) + ' kg' : '') + '</div></div>'
           + (tho ? '' : '<div class="c2"><b class="so">' + tien(b.tien) + '</b></div>') + '</li>';
       });
       h += '</ul>';
@@ -4645,7 +4647,7 @@ function veKho(){
       var m = A.kho.mh.filter(function(q){ return q.id === p.mh; })[0], L = p.lua ? A.lua[p.lua] : null;
       h += '<li><div class="c1"><b>' + (p.sl > 0 ? '⬇️ Nhập ' : '⬆️ Xuất ') + esc(m ? m.ten : '?') + '</b><div class="nho muted">' + TG.dmy(p.ngay) + (L ? ' · ' + esc(L.ten) : '') + (p.ghi ? ' · ' + esc(p.ghi) : '') + (p.ai ? ' · ' + esc(p.ai) : '') + '</div></div>'
         + '<div class="c2"><b class="so" style="color:' + (p.sl > 0 ? 'var(--ok)' : 'var(--bad)') + '">' + (p.sl > 0 ? '+' : '') + soVN(p.sl, 2) + '</b>' + (!tho && (gv.pk[p.id] || p.tien) ? '<div class="nho muted">' + tien(TG.own(gv.pk, p.id) ? gv.pk[p.id] : p.tien) + '</div>' : '') + '</div>'
-        + (/^nk_/.test(p.id) ? '' : '<button class="btn nhe nho" data-a="xoaPk" data-c="' + esc(p.id) + '" aria-label="Xoá">🗑</button>') + '</li>';
+        + (/^nk_/.test(p.id) || !thoXoaPk(p) ? '' : '<button class="btn nhe nho" data-a="xoaPk" data-c="' + esc(p.id) + '" aria-label="Xoá">🗑</button>') + '</li>';   /* [THOQ] thợ chỉ xoá dòng xuất mình ghi hôm nay */
     });
     h += '</ul></div>';
   }
@@ -5261,8 +5263,8 @@ D.addEventListener('click', function(e){
       case 'moLaiLua': A.lua[id].ketThuc = ''; luuLua(id); ve(); toast('Lứa nuôi tiếp. Muốn hiện bên Gà Nòi thì thêm lại đàn.'); break;
       case 'chi': moChi(id, c); break;
       case 'xoaChi': if(confirm('Xoá khoản chi này?')){ var L2 = A.lua[id]; L2.chi = (L2.chi || []).filter(function(x){ return x.id !== c; }); luuLua(id); dongSheet(); ve(); } break;
-      case 'banTay': moBanTay(id, c); break;
-      case 'xoaBan': if(confirm('Xoá lần bán này? Số con sẽ cộng lại.')){ var L3 = A.lua[id]; L3.ban = (L3.ban || []).filter(function(x){ return x.id !== c; }); luuLua(id); dongSheet(); hoaGiai(); ve(); } break;
+      case 'banTay': if(c && laTho()){ toast('Máy thợ không sửa được lần bán đã ghi. Nhờ chủ sửa.'); break; } moBanTay(id, c); break;   /* [THOQ] */
+      case 'xoaBan': if(laTho()){ toast('Máy thợ không xoá được lần bán. Nhờ chủ xoá.'); break; } if(confirm('Xoá lần bán này? Số con sẽ cộng lại.')){ var L3 = A.lua[id]; L3.ban = (L3.ban || []).filter(function(x){ return x.id !== c; }); luuLua(id); dongSheet(); hoaGiai(); ve(); } break;
       case 'baoCao': guiBaoCao(id); break;
       case 'themMh': moMatHang(); break;
       case 'moMh': moMatHang(id); break;
@@ -5274,7 +5276,7 @@ D.addEventListener('click', function(e){
       case 'mayTinh': if(typeof Wn.mtbMo === 'function') Wn.mtbMo(); else toast('Máy tính chưa sẵn sàng, mở lại app nhé'); break;
       case 'chiChung': if(A.tab !== 'kho'){ chuyenTab('kho'); } moChiChung(c); break;
       case 'xoaCc': if(confirm('Xoá khoản chi chung này?')){ A.kho.cc = (A.kho.cc || []).filter(function(x){ return x && x.id !== c; }); luuKho(); dongSheet(); ve(); } break;
-      case 'xoaPk': if(confirm('Xoá dòng nhập / xuất này?')){ A.kho.pk = A.kho.pk.filter(function(x){ return x.id !== c; }); luuKho(); ve(); } break;
+      case 'xoaPk': if(!thoXoaPk(A.kho.pk.filter(function(x){ return x.id === c; })[0])){ toast('Máy thợ chỉ xoá được dòng xuất mình ghi hôm nay'); break; } if(confirm('Xoá dòng nhập / xuất này?')){ A.kho.pk = A.kho.pk.filter(function(x){ return x.id !== c; }); luuKho(); ve(); } break;
       case 'lichRieng': moLichRieng(c); break;
       case 'xoaLich': if(confirm('Xoá lịch này? Đàn đang dùng sẽ quay về lịch 120 ngày của Gà Nòi.')){ delete A.cai.lichRieng[c]; for(var k in A.lua) if(TG.own(A.lua, k) && A.lua[k].lich === c){ A.lua[k].lich = 'mt'; luuLua(k); } luuCai(); dongSheet(); ve(); } break;
       case 'themNguoi': var ten = prompt('Tên thợ'); if(ten && ten.trim()){ A.cai.nguoi.push(ten.trim().slice(0, 40)); luuCai(); ve(); } break;
@@ -5407,7 +5409,7 @@ var BAI = [
   { id:'canhbao', ten:'Cảnh báo thông minh', tu:'canh bao bat thuong chet nhieu an giam cham lon', nd:
     'App tự để ý: chết bất thường so với 7 ngày trước, hao hụt cao, ăn giảm, lớn chậm so với chuẩn, đàn không đều, lâu chưa cân, quên ghi nhật ký, vaccine hôm nay / ngày mai, đang ngưng thuốc, cám sắp hết.' },
   { id:'tho', ten:'Chế độ thợ (người làm)', tu:'tho nguoi lam cong nhan an tien pin', nd:
-    'Máy của thợ: Thêm → 👷 Máy của thợ (hoặc ⚙️ Cài đặt) → 👷 Bật chế độ thợ, chọn tên, đặt PIN của chủ. Thợ chỉ thấy việc, ghi nhật ký, cân mẫu, xuất kho; không thấy tiền, giá, lời lỗ, cài đặt, không mở Cân Gà Pro và Gà Nòi. Thoát phải nhập PIN.\nChủ xem thợ đã làm đủ việc chưa: Hôm nay → 📋 Việc hôm nay (chỉ máy chủ thấy).' },
+    'Máy của thợ: Thêm → 👷 Máy của thợ (hoặc ⚙️ Cài đặt) → 👷 Bật chế độ thợ, chọn tên, đặt PIN của chủ. Thợ chỉ thấy việc, ghi nhật ký, cân mẫu, xuất kho; chỉ xoá được dòng xuất kho chính mình ghi trong hôm nay, không sửa hay xoá lần bán đã ghi; không thấy tiền, giá, lời lỗ, cài đặt, không mở Cân Gà Pro và Gà Nòi. Thoát phải nhập PIN.\nChủ xem thợ đã làm đủ việc chưa: Hôm nay → 📋 Việc hôm nay (chỉ máy chủ thấy).' },
   { id:'baocao', ten:'Gửi báo cáo qua Zalo, sao lưu', tu:'bao cao zalo gui sao luu khoi phuc tep', nd:
     'Đàn → Chi tiết → 📤 Gửi báo cáo, hoặc Thêm → 📤 Gửi báo cáo (cả trại): chọn Zalo để gửi. Sao lưu ra tệp và khôi phục ở Thêm → ⚙️ Cài đặt. Khôi phục tệp cũ không làm hiện lại đàn đã kết thúc hoặc đã xoá.\nTổng kết 1 lứa gửi bằng ảnh: mở lứa → 📋 Tổng kết → 🖼 Chia sẻ ảnh.' },
   { id:'chotso', ten:'Bán xong, kết thúc lứa: tổng kết, ảnh, khoá số', tu:'chot so tong ket khoa so ket thuc lua ban het anh chia se loi lo that moi con', nd:
@@ -6771,7 +6773,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-21-TGP19";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-22-TGP20";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -7652,7 +7654,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-const APP_ID = "trai", APP_VERSION = "2026-12-21-TGP19";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+const APP_ID = "trai", APP_VERSION = "2026-12-22-TGP20";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
