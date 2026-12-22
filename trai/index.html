@@ -2620,7 +2620,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-23-TGP26';
+window.TGP_VER = '2026-12-23-TGP27';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -5675,6 +5675,7 @@ function veCongNay(ngay){
 
 /* ─────────── ẢNH (dùng cho gà bệnh) ─────────── */
 var IDB6 = { db:null, cho:[] }, KHO_ANH = QTC6 ? 'tgp_anh_qtc' : 'tgp_anh';
+var ANH_OK = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/;   /* [RA1] chỉ nhận ảnh đúng khuôn (không chèn được chữ lạ vào trang, vào file báo cáo) */
 function moIDB(cb){
   if(IDB6.db) return cb(IDB6.db);
   IDB6.cho.push(cb); if(IDB6.cho.length > 1) return;
@@ -5726,7 +5727,7 @@ setInterval(guiAnhCho, 60000); Wn.addEventListener('online', function(){ setTime
 Wn.TGP.nhanAnh = function(R){
   if(!R || typeof R.ma !== 'string' || R.ma.indexOf('anh_') !== 0) return;
   if(R.bo){ anhBo(R.ma); return; }
-  if(typeof R.d !== 'string' || R.d.indexOf('data:image/') !== 0) return;
+  if(typeof R.d !== 'string' || !ANH_OK.test(R.d)) return;
   anhCat({ ma:R.ma, lua:String(R.lua || ''), ngay:String(R.ngay || ''), d:R.d, gui:1 }, function(){ napAnhTrang(); });
 };
 /* gắn ảnh vào các ô <img data-ma> đang hiện; chưa có trên máy thì tải từ máy chủ */
@@ -5734,16 +5735,16 @@ function napAnhTrang(){
   $$('img[data-ma]').forEach(function(im){
     if(im.getAttribute('src')) return; var ma = im.getAttribute('data-ma');
     anhLay(ma, function(x){
-      if(x && x.d){ im.src = x.d; return; }
+      if(x && x.d && ANH_OK.test(x.d)){ im.src = x.d; return; }
       if(im.getAttribute('data-tai') || !A.uid || !Wn.TGP_SYNC || typeof Wn.TGP_SYNC.layAnh !== 'function'){ im.alt = 'Ảnh chưa tải về máy'; return; }
       im.setAttribute('data-tai', '1');
-      Wn.TGP_SYNC.layAnh(ma).then(function(R){ if(R && R.d){ anhCat({ ma:ma, lua:String(R.lua || ''), ngay:String(R.ngay || ''), d:R.d, gui:1 }); im.src = R.d; } else im.alt = 'Ảnh đã xoá hoặc chưa gửi lên'; }, function(){ im.alt = 'Chưa tải được ảnh (mất mạng?)'; });
+      Wn.TGP_SYNC.layAnh(ma).then(function(R){ if(R && typeof R.d === 'string' && ANH_OK.test(R.d)){ anhCat({ ma:ma, lua:String(R.lua || ''), ngay:String(R.ngay || ''), d:R.d, gui:1 }); im.src = R.d; } else im.alt = 'Ảnh đã xoá hoặc chưa gửi lên'; }, function(){ im.alt = 'Chưa tải được ảnh (mất mạng?)'; });
     });
   });
 }
 function xemAnhLon(ma){
   anhLay(ma, function(x){
-    if(!x || !x.d){ toast('Ảnh chưa tải về máy'); return; }
+    if(!x || !x.d || !ANH_OK.test(x.d)){ toast('Ảnh chưa tải về máy'); return; }
     var o = D.createElement('div'); o.className = 'tg6-xem'; o.innerHTML = '<img alt="Ảnh gà bệnh"><button type="button" aria-label="Đóng">✕</button>';
     o.querySelector('img').src = x.d; o.addEventListener('click', function(){ o.remove(); }); D.body.appendChild(o);
   });
@@ -5958,7 +5959,7 @@ var BC6 = { anh:{} };
 function moXuatBC(id){
   var L = A.lua[id]; if(!L || laTho()) return;
   var nA = 0; BC6.anh = {};
-  benhLua(L).forEach(function(b){ (b.anh || []).forEach(function(ma){ nA++; anhLay(ma, function(x){ if(x && x.d) BC6.anh[ma] = x.d; }); }); });   /* nạp ảnh sẵn ⇒ bấm là chia sẻ ngay (điện thoại chỉ cho chia sẻ ngay sau cú bấm) */
+  benhLua(L).forEach(function(b){ (b.anh || []).forEach(function(ma){ nA++; anhLay(ma, function(x){ if(x && x.d && ANH_OK.test(x.d)) BC6.anh[ma] = x.d; }); }); });   /* nạp ảnh sẵn ⇒ bấm là chia sẻ ngay (điện thoại chỉ cho chia sẻ ngay sau cú bấm) */
   var h = '<p class="nho">Làm file để gửi đối tác, người mua gà, hoặc cất giữ. Gửi qua Zalo, email… hoặc lưu vào máy.</p>'
     + '<label class="chk"><input type="checkbox" name="tien" checked> Kèm tiền bạc (chi phí, lời lỗ, giá bán)</label>'
     + (nA ? '<label class="chk"><input type="checkbox" name="anh" checked> Kèm ' + nA + ' ảnh gà bệnh</label>' : '')
@@ -5994,7 +5995,7 @@ function hangNgayLua(f, L, den){
 }
 function xuatBCExcel(id){
   var L = A.lua[id]; if(!L) return; var f = fCua(L), den = L.ketThuc && L.ketThuc < homNay() ? L.ketThuc : homNay();
-  var o = hangNgayLua(f, L, den), q = function(v){ var s = String(v == null ? '' : v); return /[";\n,]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  var o = hangNgayLua(f, L, den), q = function(v){ var s = String(v == null ? '' : v); if(/^[=+\-@]/.test(s)) s = "'" + s; return /[";\n,]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   var so2 = function(v, k){ return v === '' || v == null ? '' : String(Math.round(+v * Math.pow(10, k)) / Math.pow(10, k)).replace('.', ','); };
   var dong = [['Ngày', 'Ngày tuổi', 'Số con đầu ngày', 'Chết', 'Loại', 'Cám (kg)', 'Cám (g/con)', 'Nước (lít)', 'Nhiệt sáng', 'Nhiệt trưa', 'Nhiệt tối', 'Cân mẫu (kg/con)', 'Thuốc', 'Ghi chú'].join(';')];
   o.forEach(function(r){ dong.push([TG.dmy(r.ngay), r.N, r.con, r.chet, r.loai, so2(r.cam, 2), so2(r.gcon, 0), so2(r.nuoc, 1), so2(r.s, 1), so2(r.tr, 1), so2(r.t, 1), so2(r.can, 3), q(r.thuoc), q(r.ghi)].join(';')); });
@@ -7577,7 +7578,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP26";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP27";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -8459,7 +8460,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-23-TGP26";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-23-TGP27";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
