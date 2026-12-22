@@ -2616,7 +2616,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-21-TGP19';
+window.TGP_VER = '2026-12-22-TGP20';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -4964,8 +4964,8 @@ var KH = { el:null, fr:{}, quan:null };
 function nhaTrai(){ var m = /\/(GA-NOI|MINH-TRI|can-ga-pro)\/trai\//i.exec(location.pathname || ''); return m ? m[1].toUpperCase() : ''; }
 function gnNguon(){
   var k = kem(), nha = nhaTrai();
-  if(nha === 'MINH-TRI') return (k.ganoi && !k.qtc) ? 'ganoi' : 'qtc';
-  if(nha === 'GA-NOI') return (k.qtc && !k.ganoi) ? 'qtc' : 'ganoi';
+  if(nha === 'MINH-TRI') return 'qtc';    /* [LICHCO] Trại QTC luôn theo lịch Gà Nòi QTC, không đổi theo giấy phép */
+  if(nha === 'GA-NOI') return 'ganoi';    /* [LICHCO] Trại Gà Pro luôn theo lịch Gà Nòi QT */
   /* Trại trong Cân Gà Pro: tài khoản chỉ có 1 app Gà Nòi ⇒ app đó; có cả 2 (hoặc chủ phần mềm) ⇒ app Gà Nòi máy này mở Trại gần nhất */
   if(k.qtc && !k.ganoi) return 'qtc';
   if(k.ganoi && !k.qtc) return 'ganoi';
@@ -5196,7 +5196,7 @@ function khoiPhuc(tep){
       for(var k in d.lua) if(TG.own(d.lua, k)){ A.lua[k] = A.lua[k] ? TG.gop(undefined, A.lua[k], d.lua[k]) : d.lua[k]; luuLua(k); }
       if(TG.laObj(d.kho)){ A.kho = TG.gop(undefined, A.kho, d.kho); luuKho(); }
       if(TG.laObj(d.cai)){ A.cai = TG.gop(undefined, A.cai, d.cai); luuCai(); }
-      if(Array.isArray(d.dan)){ var raw = docDanRaw(), co = {}; raw.forEach(function(f){ if(f && f.id) co[f.id] = 1; }); d.dan.forEach(function(f){ if(hopLeDan(f) && !co[f.id]) raw.push(f); }); luuDanRaw(raw); }
+      if(Array.isArray(d.dan)){ var raw = docDanRaw(), co = {}; raw.forEach(function(f){ if(f && f.id) co[f.id] = 1; }); d.dan.forEach(function(f){ var Lk = hopLeDan(f) ? A.lua[f.id] : null; if(Lk && (Lk.ketThuc || Lk.xoa)) return; if(hopLeDan(f) && !co[f.id]) raw.push(f); });   /* [KPDAN] đàn đã kết thúc / đã xoá không hiện lại bên Gà Nòi, Cân Gà */ luuDanRaw(raw); }
       hoaGiai(); ve(); toast('Đã khôi phục');
     }catch(e){ toast('⚠ ' + (e && e.message || 'Tệp hỏng')); }
   };
@@ -5381,7 +5381,7 @@ var BAI = [
   { id:'canmau', ten:'Cân mẫu và độ đồng đều', tu:'can mau dong deu trong luong nang can nang', nd:
     'Mỗi tuần cân 10–20 con: nhập số con + tổng kg, hoặc gõ cân từng con để app tính độ đồng đều (% con trong khoảng ±10% bình quân).\nApp dùng cân mẫu để ước cân cả đàn, tính lại lượng cám, liều thuốc theo cân thật và dựng đường tăng trọng riêng của trại.', chi:'canmau' },
   { id:'lich', ten:'Lịch thuốc MT và tự soạn lịch thuốc', tu:'lich thuoc vaccine mt rieng lieu tu soan lich moi khong luu duoc lich chua luu dung dang dau gach go lich', nd:
-    'Lịch MT 120 ngày mở cho tài khoản có Gà Nòi: liều tính theo số con còn thật, cân chuẩn ngày đầu đợt, đúng như tin nhắc lịch Gà Nòi. Khi cân mẫu lệch chuẩn quá 10%, app thêm dòng 🎯 liều theo cân thật để tham khảo.\nTự soạn lịch: Thêm → Tự soạn lịch thuốc (hoặc Thêm → ⚙️ Cài đặt → Tự soạn lịch thuốc). Mỗi dòng một việc: gõ số ngày tuổi rồi tới tên việc, không cần dấu gạch đứng. Ví dụ: 1 bổ · 2-4 mt1 (cho cả ngày 2, 3, 4; gõ 2 - 4 hay 2 đến 4 cũng được) · 5 vaccine · 20 kháng sinh ngưng 7 (ngưng 7 ngày trước khi bán). Tên có chữ vaccine, vắc xin, Lasota, Gumboro, Newcastle, Marek thì app tự hiểu là vaccine; việc khác muốn đánh dấu vaccine thì thêm (vaccine) ở cuối, ví dụ 8 Nhỏ mắt (vaccine). Dòng nào app chưa hiểu thì app không lưu và ghi đỏ đúng dòng đó để sửa. Kiểu cũ "ngày | việc | vac | ngưng N" vẫn dùng được. Chọn lịch cho đàn ở Đàn → ✏️ Sửa thông tin đàn.', chi:'lich' },
+    'Lịch MT 120 ngày mở cho tài khoản có Gà Nòi: liều tính theo số con còn thật, cân chuẩn ngày đầu đợt, đúng như tin nhắc lịch Gà Nòi. Trại Gà Pro luôn theo lịch của Gà Nòi QT, Trại Gà QTC luôn theo lịch của Gà Nòi QTC (không tự đổi theo hạn dùng). Khi cân mẫu lệch chuẩn quá 10%, app thêm dòng 🎯 liều theo cân thật để tham khảo.\nTự soạn lịch: Thêm → Tự soạn lịch thuốc (hoặc Thêm → ⚙️ Cài đặt → Tự soạn lịch thuốc). Mỗi dòng một việc: gõ số ngày tuổi rồi tới tên việc, không cần dấu gạch đứng. Ví dụ: 1 bổ · 2-4 mt1 (cho cả ngày 2, 3, 4; gõ 2 - 4 hay 2 đến 4 cũng được) · 5 vaccine · 20 kháng sinh ngưng 7 (ngưng 7 ngày trước khi bán). Tên có chữ vaccine, vắc xin, Lasota, Gumboro, Newcastle, Marek thì app tự hiểu là vaccine; việc khác muốn đánh dấu vaccine thì thêm (vaccine) ở cuối, ví dụ 8 Nhỏ mắt (vaccine). Dòng nào app chưa hiểu thì app không lưu và ghi đỏ đúng dòng đó để sửa. Kiểu cũ "ngày | việc | vac | ngưng N" vẫn dùng được. Chọn lịch cho đàn ở Đàn → ✏️ Sửa thông tin đàn.', chi:'lich' },
   { id:'ngung', ten:'Ngưng thuốc trước khi bán', tu:'ngung thuoc ban thit thoi gian ngung', nd:
     'Thuốc có ghi "ngưng thịt N ngày" (trong lịch MT, trong kho, hoặc ghi ở nhật ký) ⇒ app báo đỏ "chưa được bán thịt tới hết ngày …" và tự lùi ngày gợi ý bán.' },
   { id:'ban', ten:'Bán gà: tự trừ từ Cân Gà Pro', tu:'ban ga phieu can tru so con doanh thu khach', nd:
@@ -5409,7 +5409,7 @@ var BAI = [
   { id:'tho', ten:'Chế độ thợ (người làm)', tu:'tho nguoi lam cong nhan an tien pin', nd:
     'Máy của thợ: Thêm → 👷 Máy của thợ (hoặc ⚙️ Cài đặt) → 👷 Bật chế độ thợ, chọn tên, đặt PIN của chủ. Thợ chỉ thấy việc, ghi nhật ký, cân mẫu, xuất kho; không thấy tiền, giá, lời lỗ, cài đặt, không mở Cân Gà Pro và Gà Nòi. Thoát phải nhập PIN.\nChủ xem thợ đã làm đủ việc chưa: Hôm nay → 📋 Việc hôm nay (chỉ máy chủ thấy).' },
   { id:'baocao', ten:'Gửi báo cáo qua Zalo, sao lưu', tu:'bao cao zalo gui sao luu khoi phuc tep', nd:
-    'Đàn → Chi tiết → 📤 Gửi báo cáo, hoặc Thêm → 📤 Gửi báo cáo (cả trại): chọn Zalo để gửi. Sao lưu ra tệp và khôi phục ở Thêm → ⚙️ Cài đặt.\nTổng kết 1 lứa gửi bằng ảnh: mở lứa → 📋 Tổng kết → 🖼 Chia sẻ ảnh.' },
+    'Đàn → Chi tiết → 📤 Gửi báo cáo, hoặc Thêm → 📤 Gửi báo cáo (cả trại): chọn Zalo để gửi. Sao lưu ra tệp và khôi phục ở Thêm → ⚙️ Cài đặt. Khôi phục tệp cũ không làm hiện lại đàn đã kết thúc hoặc đã xoá.\nTổng kết 1 lứa gửi bằng ảnh: mở lứa → 📋 Tổng kết → 🖼 Chia sẻ ảnh.' },
   { id:'chotso', ten:'Bán xong, kết thúc lứa: tổng kết, ảnh, khoá số', tu:'chot so tong ket khoa so ket thuc lua ban het anh chia se loi lo that moi con', nd:
     'Bán hết đàn: Đàn → mở lứa → 🏁 Bán xong, kết thúc lứa. Trước khi chốt, app kiểm số liệu và liệt kê chỗ còn thiếu (tiền giống, cám, buổi ✓ thuốc chưa nhập số…), có nút nhập ngay. Chốt xong app lưu số lúc chốt và mở 📋 Tổng kết: ngày nuôi, số con đầu / chết / loại / bán / còn, kg bán, giá bán trung bình, cám và FCR, từng khoản chi, tổng chi, tổng thu, lời lỗ thật và lời mỗi con, giá vốn mỗi kg, độ chính xác.\n• 🖼 Chia sẻ ảnh: gửi bảng tổng kết thành ảnh qua Zalo, Messenger; máy không chia sẻ được ảnh thì tự lưu ảnh vào máy. 📤 Gửi chữ: gửi bản chữ.\n• Xem lại lúc nào cũng được: mở lứa → 📋 Tổng kết (lứa đang nuôi thì xem số tới hôm nay).\n• Khoá số: lứa đã chốt mà sửa nhật ký, chi phí, bán… app hỏi lại trước khi cho sửa. Sửa sau khi chốt thì Tổng kết ghi rõ lời lỗ lúc chốt là bao nhiêu để anh biết số đã đổi.\n• Muốn nuôi tiếp: ↩️ Nuôi tiếp lứa này.\n• Chỉ chủ xem được tổng kết tiền, máy thợ không thấy.' },
   { id:'sosanh', ten:'So sánh các lứa, học từ lứa cũ', tu:'so sanh lua cu lua nao loi nhat tot nhat hoc cung tuoi lua sau', nd:
@@ -6905,7 +6905,7 @@ function kemHtml(){
     + '<div class="cgp-bao v" style="margin:8px 0 0">' + (k
       ? "Trại Gà Pro đang mở theo hạn của <b>" + k + "</b>. Gia hạn " + k + " là Trại tự gia hạn theo, không phải trả thêm."
       : "Tài khoản này còn hạn dùng <b>Gà Nòi</b> hoặc <b>Cân Gà Pro</b> là Trại Gà Pro tự mở, cùng hạn, không phải trả thêm. Mua hoặc gia hạn một trong hai app bằng <b>đúng email này</b>.") + "</div>"
-    + '<a class="cgp-b pri" href="../../GA-NOI/">🐓 Mở Gà Nòi</a><a class="cgp-b" href="../../can-ga-pro/">⚖️ Mở Cân Gà Pro</a>'
+    + '<a class="cgp-b pri" href="../../MINH-TRI/">🐓 Mở Gà Nòi QTC</a>'   /* [KEMQTC] Trại QTC: mở Gà Nòi QTC, bỏ nút Cân Gà Pro */
     + '<div class="cgp-hint">Gia hạn xong, app này tự mở sau vài giây — hoặc bấm 🔄 Kiểm tra lại.</div></div>';
 }
 function moTaSt(st){
