@@ -762,6 +762,10 @@ html.tg-to .tg-nhom,html.tg-ratto .tg-nhom{color:var(--ink)}
 html.tg-to .dan .bar,html.tg-ratto .dan .bar{display:grid;grid-template-columns:1fr 1fr}
 html.tg-to .dan .bar .btn.pri,html.tg-ratto .dan .bar .btn.pri{grid-column:1/-1}
 html.tg-to .tg-luoi,html.tg-ratto .tg-luoi{grid-template-columns:1fr 1fr}
+/* [THANHDUOI] đã đo được chiều cao thật của thanh dưới (--tg-day, gồm cả nút ⚖️ tròn nhô lên) ⇒ dùng số đo thay số đoán sẵn: dòng cuối các màn, dòng thông báo, bong bóng hướng dẫn luôn nằm trên thanh */
+html.tg-do #tg-app{padding-bottom:calc(var(--tg-day) + 12px)}
+html.tg-do #tg-toast{bottom:calc(var(--tg-day) + 8px)}
+html.tg-do #tg-chi-bt{bottom:calc(var(--tg-day) + 8px)}
 </style>
 <style id="mtb-css">
 /* [TGP9] 🧮 máy tính gắn vào ô số — chép từ Sổ Nợ [SN39]/[SN40] */
@@ -2616,7 +2620,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-22-TGP24';
+window.TGP_VER = '2026-12-22-TGP25';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -5025,10 +5029,10 @@ function khungLay(key){
 }
 /* [KHUNGDAY] khung Cân / Gà Nòi phải kết thúc NGAY TRÊN thanh dưới của Trại (kể cả nút ⚖️ tròn nhô lên).
    Trước đây đoán sẵn 63/76/80px ⇒ máy để chữ to (chữ "Hôm nay" xuống 2 dòng) thanh dưới cao hơn, che hàng tab dưới cùng của Cân Gà Pro.
-   Nay đo chiều cao THẬT của thanh mỗi lần mở khung, xoay máy, đổi cỡ chữ. */
+   Nay đo chiều cao THẬT của thanh mỗi lần mở khung, xoay máy, đổi cỡ chữ.
+   [THANHDUOI] cùng số đo dùng luôn cho dòng cuối các màn Hôm nay/Đàn/Kho/Thêm, dòng thông báo, bong bóng hướng dẫn (--tg-day trên <html>). */
 function khungDay(){
-  var k = KH.el, n = D.getElementById('tg-nav'); if(!k || k.hidden) return;
-  var day = 0;
+  var n = D.getElementById('tg-nav'), h = D.documentElement, day = 0;
   try{
     var r = n && n.getBoundingClientRect();
     if(r && r.height > 0){
@@ -5037,8 +5041,14 @@ function khungDay(){
       day = Math.max(0, Math.ceil(r.bottom - tren));
     }
   }catch(e){ return; }
-  k.style.bottom = day + 'px';
+  if(day > 0){ h.style.setProperty('--tg-day', day + 'px'); h.classList.add('tg-do'); }
+  else h.classList.remove('tg-do');   /* thanh đang ẩn (in, …) ⇒ về số đoán sẵn */
+  if(KH.el && !KH.el.hidden) KH.el.style.bottom = day + 'px';
 }
+(function(){   /* đo ngay từ đầu và đo lại khi xoay máy, đổi cỡ chữ, chữ xuống dòng */
+  window.addEventListener('resize', khungDay);
+  try{ var nv = D.getElementById('tg-nav'); if(nv && window.ResizeObserver) new ResizeObserver(khungDay).observe(nv); }catch(e){}
+})();
 function khungHien(){
   var mo = A.tab === 'can' || A.tab === 'gn';
   if(!mo){ if(KH.el) KH.el.hidden = true; D.documentElement.classList.remove('tg-khoa'); return; }
@@ -5046,8 +5056,6 @@ function khungHien(){
     KH.el = D.createElement('div'); KH.el.id = 'tg-khung';
     KH.el.innerHTML = '<div class="kh-hd"></div><div class="kh-than"><div class="kh-cho"><i></i>Đang mở…</div></div>';
     D.body.appendChild(KH.el);
-    window.addEventListener('resize', khungDay);   /* [KHUNGDAY] xoay máy, thanh địa chỉ co giãn */
-    try{ var nv = D.getElementById('tg-nav'); if(nv && window.ResizeObserver) new ResizeObserver(khungDay).observe(nv); }catch(e){}   /* đổi cỡ chữ, chữ xuống dòng */
   }
   var key = khungKey(), gnTen = gnNguon() === 'qtc' ? 'Gà Nòi QTC' : 'Gà Nòi QT', ten = A.tab === 'gn' ? gnTen : key === 'cgp' ? 'Cân Gà Pro' : 'Cân gà · trong ' + gnTen, k = kem();
   var hai = A.tab === 'can' && coGn() && k.canga && nhaTrai() !== 'MINH-TRI';   /* [CANQTC] */
@@ -6800,7 +6808,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-22-TGP24";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-22-TGP25";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -7682,7 +7690,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-22-TGP24";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-22-TGP25";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
