@@ -2616,7 +2616,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-22-TGP22';
+window.TGP_VER = '2026-12-22-TGP23';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -5448,7 +5448,7 @@ var BAI = [
   { id:'thongbao', ten:'App không có trong Cài đặt → Ứng dụng · bật thông báo', tu:'thong bao loi tat chuong khong thay app', nd:
     'Mỗi kho chỉ cần cài 1 app Trại. App này gồm cả Gà Nòi và phần nhắc lịch, nên thông báo nhắc lịch hiện dưới tên Trại.\n• Cài: mở Chrome, vào địa chỉ kho (cuahangminhtri1-sono.github.io/MINH-TRI/ cho QTC, …/GA-NOI/ cho QT) → ⋮ → Cài đặt ứng dụng. Chrome hỏi “Cài đặt” hay “Tạo lối tắt” thì chọn Cài đặt. Xong app có trong Cài đặt → Ứng dụng (tên Trại Gà Pro, bên QTC là Trại Gà QTC).\n• Biểu tượng chỉ là lối tắt (tìm trong Cài đặt → Ứng dụng không thấy): nhấn giữ biểu tượng → Xoá, rồi cài lại như trên. Dữ liệu đã đồng bộ theo tài khoản nên không mất.\n• Chrome chỉ cho Tạo lối tắt, hoặc ghi “Mở trong ứng dụng”: máy còn app Gà Nòi cũ cùng kho. Gỡ app Gà Nòi đó trước rồi cài lại Trại.\n• Bật thông báo: trong app → Thêm → App Gà Nòi → bấm Mở riêng ↗ ở trên cùng → khung 🔔 NGÀY MAI LÀM GÌ → 🔔 BẬT THÔNG BÁO → Cho phép. Sau đó đặt chuông ở Cài đặt → Thông báo → Trại Gà QTC (hoặc Trại Gà Pro).' },
   { id:'iconqtc', ten:'Phân biệt biểu tượng Trại của QT và QTC', tu:'logo bieu tuong icon qt qtc phan biet giong nhau', nd:
-    'Hai Trại có biểu tượng và tên khác nhau ở màn hình chính:\n• Trại mở từ Gà Nòi QT: nền xanh lá, chữ TRẠI GÀ, tên "Trại Gà Pro".\n• Trại mở từ Gà Nòi QTC: nền xanh dương, chữ QTC, tên "Trại Gà QTC".\n• Đã cài từ trước thì Chrome tự đổi biểu tượng và tên sau khi bạn mở Trại QTC lúc có mạng. Máy hiện hộp hỏi cập nhật thì bấm Cập nhật. Có máy phải chờ đến 1 ngày.\n• Chờ mà vẫn chưa đổi: mở Trại lúc có mạng cho đồng bộ xong, rồi nhấn giữ biểu tượng → Gỡ cài đặt, sau đó vào Gà Nòi QTC → Trại → Thêm → 📲 Cài app. Dữ liệu đã đồng bộ theo tài khoản nên cài lại vẫn đủ.\n• Dữ liệu 2 bên lưu riêng: Trại QTC chỉ có dữ liệu của QTC.' },
+    'Hai Trại có biểu tượng và tên khác nhau ở màn hình chính:\n• Trại mở từ Gà Nòi QT: nền xanh lá, chữ TRẠI GÀ, tên "Trại Gà Pro".\n• Trại mở từ Gà Nòi QTC: nền xanh dương, chữ QTC, tên "Trại Gà QTC".\n• Đã cài từ trước thì Chrome tự đổi biểu tượng và tên sau khi bạn mở Trại QTC lúc có mạng. Máy hiện hộp hỏi cập nhật thì bấm Cập nhật. Có máy phải chờ đến 1 ngày.\n• Chờ mà vẫn chưa đổi: mở Trại lúc có mạng cho đồng bộ xong, rồi nhấn giữ biểu tượng → Gỡ cài đặt, sau đó vào Gà Nòi QTC → Trại → Thêm → 📲 Cài app. Dữ liệu đã đồng bộ theo tài khoản nên cài lại vẫn đủ.\n• Dữ liệu 2 bên lưu riêng: Trại QTC chỉ có dữ liệu của QTC.\n• Trong app Quản Trị, Trại QTC tách riêng với Trại Gà Pro của khách: tắt tính năng, bảo trì hay bắt cập nhật Trại của khách không ảnh hưởng Trại QTC; nhật ký dùng app và lỗi của Trại QTC nằm chung nhóm Gà Nòi QTC.' },
   { id:'tachqtc', ten:'Gà Nòi QT và Gà Nòi QTC lưu dữ liệu riêng', tu:'', nd:
     'Gà Nòi QT và Gà Nòi QTC giờ lưu dữ liệu RIÊNG, kể cả khi đăng nhập cùng một tài khoản: đàn gà, phiếu cân, sổ cân, cài đặt Cân Gà, và Trại (lứa, nhật ký, kho, chi phí) mở từ app nào thì là của app đó.\n• Lần đầu mở Gà Nòi QTC sau khi cập nhật (cần mạng): app chép y nguyên dữ liệu đang có sang kho riêng của QTC rồi mới đồng bộ. Không xoá gì: Gà Nòi QT vẫn giữ nguyên dữ liệu như trước.\n• Từ bản Quản Trị 5.6.47: máy mới (hoặc máy chưa từng mở QTC) mở Gà Nòi QTC lần đầu thì app KHÔNG chép gì từ Gà Nòi QT sang nữa, kể cả trên máy chủ. QTC chỉ lấy đàn, lứa, kho, phiếu cân của chính QTC, nên máy đã dùng QT cũng không bị lẫn dữ liệu QT vào QTC.\n• Kho phiếu cũ của sổ cân trên máy cũng tách riêng (từ bản Quản Trị 5.6.38): trước đây kho này dùng chung nên khi mở cùng lúc Trại QT và Trại QTC, sổ cân có thể nhảy qua lại giữa trống và đủ phiếu. Nay QTC có kho riêng, máy đã mở QTC trước bản 5.6.47 thì lần đầu tự chép y nguyên kho cũ sang; máy mới thì không chép. Sổ của Cân Gà Pro / Gà Nòi QT còn thấy phiếu cũ của QTC thì xoá ở bên QT được, bên QTC không mất.\n• Từ đó sửa ở QTC không đổi QT, sửa ở QT không đổi QTC. Nhiều máy cùng tài khoản, cùng app vẫn khớp nhau từng con số như cũ.\n• App Cân Gà Pro riêng (bán cho thương lái) vẫn dùng chung với Gà Nòi QT như trước, không dùng chung với QTC.\n• Trại Gà QTC: nút ⚖️ Cân (giữa) luôn mở cân trong Gà Nòi QTC, đúng sổ cân riêng của QTC. Trại Gà QTC không còn nút mở app Cân Gà Pro (bỏ từ bản Quản Trị 5.6.48), vì app Cân Gà Pro là sổ của QT. Mở app Cân Gà Pro riêng thấy trống hay khác QTC là đúng, phiếu QTC không mất. Xem sổ QTC: ⚖️ Cân → Sổ → Tất cả (hoặc Thêm → App Gà Nòi → ⚖️ CÂN BÁN GÀ · TÍNH TIỀN · BLUETOOTH → Sổ).\n• Máy nào đang mở QTC từ trước khi cập nhật: tắt hẳn app rồi mở lại để máy đó ghi đúng kho riêng.\n• Trại QT: sổ cân nhảy qua lại và Gà Nòi QT đồng bộ xong lại đồng bộ tiếp không dừng (sửa từ bản Quản Trị 5.6.39): phiếu đã xoá ở Cân Gà Pro mà Gà Nòi QT chưa biết, khi Trại mở cả Cân Gà Pro và Gà Nòi QT cùng lúc thì Cân Gà Pro xoá, Gà Nòi lấy lại, cứ thế lặp. Nay Cân Gà Pro xoá từng phiếu một nên Gà Nòi hiểu là xoá thật và báo luôn cho máy chủ của Gà Nòi; mở lại Trại QT một lần lúc có mạng là hết.'},
   /* [TINHLIEU] tính liều thuốc chung: mọi loài, mọi thuốc */
@@ -6782,7 +6782,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-22-TGP22";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-22-TGP23";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -7663,7 +7663,8 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-const APP_ID = "trai", APP_VERSION = "2026-12-22-TGP22";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
+  "2026-12-22-TGP23";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -7743,7 +7744,8 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, doc, setDoc, writeBatch, onSnapshot, serverTimestamp, increment, Bytes } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 (function(){
 "use strict";
-const GT = { app:"trai", fbTen:"[DEFAULT]", buildMac:"2026-12-18-TGP11", ver:"GTT3" };
+const GT = { app:"qtc", nk:"trai", fbTen:"[DEFAULT]",   /* nk: túi chờ gửi trên máy giữ tên cũ ⇒ không đụng túi của Gà Nòi QTC mở cùng lúc */   /* [TACHQT] nhật ký dùng app của Trại QTC đi cùng Gà Nòi QTC (của chủ), không lẫn với Trại của khách */
+  buildMac:"2026-12-18-TGP11", ver:"GTT3" };
 if (window.__GTT__) return;
 const API = window.__GTT__ = { ver: GT.ver, app: GT.app };
 const PROJ = "so-no-cc57a";
@@ -7814,7 +7816,7 @@ const RE_NGOAI = /zalojsv2|zalojavascriptinterface|zalojs|jsbridge|fbquacamera|f
 
 /* ═════════════════════ TẦNG 1 — NHẬT KÝ DÙNG APP (kho nk/) ═════════════════════ */
 const NK = { cho: [], n: 0, uid: null, tu: null, db: null, nv: false, dung: false, bo: false, tong: 0, giay: 0, demGiay: 0, hen: 0, luuHen: 0, dangNguoi: null, coLoi: false, henLoi: 0 };
-const NK_K = "gtt_nk_" + GT.app, NK_MAX = 3000, NK_GOM = 2 * 60 * 60 * 1000, NK_DU = 200;   /* [GTT3] gom 2 giờ / 200 dòng mới gửi 1 khúc */
+const NK_K = "gtt_nk_" + (GT.nk || GT.app), NK_MAX = 3000, NK_GOM = 2 * 60 * 60 * 1000, NK_DU = 200;   /* [GTT3] gom 2 giờ / 200 dòng mới gửi 1 khúc */
 function ghi(s){
   try {
     if (NK.bo || NK.tong >= NK_MAX) return;
@@ -8309,7 +8311,8 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 (function(){
 "use strict";
-const KX = { app:"trai", fbTen:"[DEFAULT]", ten:"Trại Gà Pro", buildMac:"2026-12-18-TGP11", ver:"KX1" };
+const KX = { app:"traiqtc", fbTen:"[DEFAULT]", ten:"Trại Gà QTC",   /* [TACHQT] Trại QTC: công tắc tắt tính năng / bảo trì / bản tối thiểu của Trại Gà Pro (khách) không áp vào đây */
+  buildMac:"2026-12-18-TGP11", ver:"KX1" };
 if (window.__KX1__) return;
 const API = window.__KX1__ = { ver: KX.ver, app: KX.app };
 const PROJ = "so-no-cc57a", CHU = "cuahangminhtri1@gmail.com", HOT = "0977823979", K_CN = "kx1_cn_" + KX.app;
