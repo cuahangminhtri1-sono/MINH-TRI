@@ -7190,7 +7190,7 @@ if(D.readyState === 'loading') D.addEventListener('DOMContentLoaded', khoiDong);
 <!-- ═════ [QTC21] GÀ NÒI QTC — tài khoản TÍNH PHÍ như Gà Nòi QT bản bán · mua gói · gia hạn · khoá · tin từ xa · hộp thư hỗ trợ · báo về (chỉ thêm, không sửa dòng nào của app) ═════ -->
 <script type="module">
 /* ══════════════════════════════════════════════════════════════════════════════════════════
-   GÀ NÒI QTC — CỔNG TÀI KHOẢN TÍNH PHÍ (bản 2026-12-23-QTC36) — chép khuôn cổng Gà Nòi QT bản bán (GNP13), đổi sang app qtc.
+   GÀ NÒI QTC — CỔNG TÀI KHOẢN TÍNH PHÍ (bản 2026-12-23-QTC37) — chép khuôn cổng Gà Nòi QT bản bán (GNP13), đổi sang app qtc.
    Từ QTC21, Gà Nòi QTC tính phí như mọi app khác (bỏ kiểu tự mở miễn phí của QTC19 · QTC20). Ghép với app Quản Trị — chung Firebase so-no-cc57a:
      • Giấy phép   accounts/{uid}/lic/qtc          (Quản Trị gia hạn / khoá / vĩnh viễn · dùng thử CHỈ khi chủ bật billing/config.thuQtc —
                                                     mặc định TẮT · giấy phép miễn phí đời cũ { mienPhi, vinhVien } ⇒ đã ngưng, phải mua gói)
@@ -7215,7 +7215,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__gnpChay = true;
-const APP = "qtc", TEN = "Gà Nòi QTC", APP_VER = "2026-12-23-QTC36";
+const APP = "qtc", TEN = "Gà Nòi QTC", APP_VER = "2026-12-23-QTC37";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -8194,7 +8194,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-const APP_ID = "qtc", APP_VERSION = "2026-12-23-QTC36";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+const APP_ID = "qtc", APP_VERSION = "2026-12-23-QTC37";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -9447,7 +9447,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, doc, setDoc, writeBatch, onSnapshot, serverTimestamp, increment, Bytes } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 (function(){
 "use strict";
-const GT = { app:"qtc", fbTen:"[DEFAULT]", buildMac:"2026-12-23-QTC36", ver:"GTT3" };
+const GT = { app:"qtc", fbTen:"[DEFAULT]", buildMac:"2026-12-23-QTC37", ver:"GTT3" };
 if (window.__GTT__) return;
 const API = window.__GTT__ = { ver: GT.ver, app: GT.app };
 const PROJ = "so-no-cc57a";
@@ -10026,7 +10026,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 (function(){
 "use strict";
-const KX = { app:"qtc", fbTen:"[DEFAULT]", ten:"Gà Nòi QTC", buildMac:"2026-12-23-QTC36", ver:"KX1" };
+const KX = { app:"qtc", fbTen:"[DEFAULT]", ten:"Gà Nòi QTC", buildMac:"2026-12-23-QTC37", ver:"KX1" };
 if (window.__KX1__) return;
 const API = window.__KX1__ = { ver: KX.ver, app: KX.app };
 const PROJ = "so-no-cc57a", CHU = "cuahangminhtri1@gmail.com", HOT = "0977823979", K_CN = "kx1_cn_" + KX.app;
@@ -11492,7 +11492,7 @@ import { getFirestore, doc, setDoc, deleteDoc, getDocs, collection, query, where
 if (window.__CGT2_NET__) return;
 const PROJ = "so-no-cc57a";
 const CG = window.QTC_TACH ? "canga_truc_qtc" : "canga_truc";   /* [QTC-TACH] QTC ghi kho riêng */
-const NET = window.__CGT2_NET__ = { ver: "CGT2", app: "qtc", ban: "2026-12-23-QTC36", uid: "", email: "", loi: "", san: false };
+const NET = window.__CGT2_NET__ = { ver: "CGT2", app: "qtc", ban: "2026-12-23-QTC37", uid: "", email: "", loi: "", san: false };
 try { const q = new URLSearchParams(location.search); if (q.get("view") || q.get("ct") || q.get("vt")) { NET.loi = "trang khách"; return; } } catch (e) {}
 const ngheTK = [];
 function baoTK(){ ngheTK.slice().forEach(f => { try { f(NET.uid); } catch (e) {} }); }
@@ -11701,7 +11701,7 @@ const ID_OK = /^[A-Za-z0-9_-]{1,64}$/, MAY_OK = /^[a-z0-9]{8,40}$/;
 (function (G) {
   'use strict';
   var SMT = G.SMT = G.SMT || {};
-  SMT.VER = '2026-12-23-SMT4';
+  SMT.VER = '2026-12-23-SMT5';
 
   /* ───────────── TIỆN ÍCH SỐ ───────────── */
   function boDau(s) {
@@ -11754,17 +11754,18 @@ const ID_OK = /^[A-Za-z0-9_-]{1,64}$/, MAY_OK = /^[a-z0-9]{8,40}$/;
   /* [SMT4] cách nói tắt: "1tr2" = 1.200.000 · "2tr5" · "1 triệu 2" · "2 tỷ 500 triệu" · "15 nghìn 5" = 15.500. Không phải kiểu này ⇒ null */
   function docGhep(s) {
     var DV = /^(\d+(?:[.,]\d+)?)\s*(tỷ|tỉ|ty|ti|triệu|trieu|tr|nghìn|nghin|ngàn|ngan|k)(?![a-zà-ỹđ])\s*/;
-    var r = s.replace(/\s*(đồng|dong|đ)$/, ''), tong = 0, cuoi = 0, dem = 0, m;
+    var r = s.replace(/\s*(đồng|dong|đ)$/, ''), tong = 0, cuoi = 0, dem = 0, m, le = false;
     while ((m = r.match(DV))) {
       var u = /^(tỷ|tỉ|ty|ti)$/.test(m[2]) ? 1e9 : /^(triệu|trieu|tr)$/.test(m[2]) ? 1e6 : 1e3;
       if (cuoi && u >= cuoi) return NaN;
       var x = Number(chuanSoChu(m[1])); if (!isFinite(x)) return NaN;
-      tong += x * u; cuoi = u; dem++; r = r.slice(m[0].length);
+      tong += x * u; cuoi = u; dem++; le = /[.,]/.test(m[1]); r = r.slice(m[0].length);
     }
     if (!dem) return null;
     r = r.trim();
     if (!r) return dem > 1 ? tong : null;
     if (!/^\d{1,3}$/.test(r)) return null;
+    if (le) return NaN;   /* [SMT5] "1.5tr2" không rõ ⇒ báo chưa đọc được */
     return tong + Number(r) * cuoi / Math.pow(10, r.length);
   }
   /* "1.234.567,8" → "1234567.8"; "1,5" → "1.5"; "15.000" → "15000"; "1.5" → "1.5" */
@@ -16258,18 +16259,18 @@ const ID_OK = /^[A-Za-z0-9_-]{1,64}$/, MAY_OK = /^[a-z0-9]{8,40}$/;
   /* ═════ TRỢ LÝ TÌM MÁY ═════ */
   function boDau(s) { return S.boDau(String(s || '').toLowerCase()); }
   /* [SMT4] câu hay gõ (giữ dấu tiếng Việt cho khỏi lẫn cân / căn / cần, gà / ngày) ⇒ ưu tiên máy đúng */
-  var UU_TIM = [[/cám|thức ăn/, 'khauphan'], [/đô la|đô-la|\busd\b|đô mỹ/, 'tygia'], [/lãi.*ngân hàng|ngân hàng.*lãi|lãi tiết kiệm/, 'tietkiem'],
+  var UU_TIM = [[/lương\s*[\d.,]+\s*(tr|triệu|k|nghìn|ngàn)|lương (gross|net|thực nhận|thực lãnh)|người phụ thuộc/, 'grossnet'], [/cám|thức ăn/, 'khauphan'], [/đô la|đô-la|\busd\b|đô mỹ/, 'tygia'], [/lãi.*ngân hàng|ngân hàng.*lãi|lãi tiết kiệm/, 'tietkiem'],
     [/căn bậc|khai căn/, 'khoahoc'], [/công thợ|tiền công|giờ công/, 'congio'], [/cân (heo|gà|lợn|bò|vịt|cá|hàng)|trừ bì|trừ bao/, 'kltinh'], [/tính tuổi|bao nhiêu tuổi|tuổi của/, 'ngay']];
   function timMay(q) {
     var qq = boDau(q).replace(/[^a-z0-9%\s]/g, ' ').replace(/\s+/g, ' ').trim();
     if (!qq) return [];
     qq = qq.replace(/\bbac 1\b/g, 'bac nhat').replace(/\bbac 2\b/g, 'bac hai').replace(/\bbac 3\b/g, 'bac ba').replace(/\bhe 2\b/g, 'he hai');
     qq = qq.replace(/\bdo la\b/g, 'dola').replace(/\bcan bac (hai|ba)\b/g, 'canbac$1');   /* [SMT4] "đô la" không lẫn với "độ"; "căn bậc hai" là máy khoa học */
-    var chu = qq.split(' ').filter(function (t) { return t && !/^\d+([.,]\d+)?$/.test(t) && ['tr', 'trieu', 'ty', 'k', 'nghin', 'dong', 'd', 'tinh', 'cho', 'toi', 'minh', 'cua', 'la', 'bao', 'nhieu', 'muon', 'can', 'the', 'nao', 'gi', 'voi', 'va', 'co', 'mot'].indexOf(t) < 0; });
+    var chu = qq.split(' ').filter(function (t) { return t && !/^\d+([.,]\d+)?$/.test(t) && ['tr', 'trieu', 'ty', 'ti', 'k', 'nghin', 'ngan', 'dong', 'd', 'tinh', 'cho', 'toi', 'minh', 'cua', 'la', 'bao', 'nhieu', 'muon', 'can', 'the', 'nao', 'gi', 'voi', 'va', 'co', 'mot'].indexOf(t) < 0; });
     var ds = [];
     S.DS.forEach(function (c) {
       if (GP().tat(c.id)) return;
-      var ten = boDau(c.ten), tu = boDau(c.tu || ''), nh = '';
+      var ten = boDau(c.ten).replace(/[^a-z0-9% ]+/g, ' '), tu = boDau(c.tu || '').replace(/[^a-z0-9% ]+/g, ' '), nh = '';   /* [SMT5] bỏ ngoặc, dấu để "(BMI)" vẫn khớp chữ bmi */
       S.NHOM.forEach(function (n) { if (n.ma === c.nhom) nh = boDau(n.ten); });
       var hay = ten + ' ' + tu + ' ' + nh, d = 0;
       if (chu.length && hay.indexOf(chu.join(' ')) >= 0) d += 6;
@@ -16287,6 +16288,14 @@ const ID_OK = /^[A-Za-z0-9_-]{1,64}$/, MAY_OK = /^[a-z0-9]{8,40}$/;
     return ds.slice(0, 8).map(function (x) { return x.c; });
   }
   /* số khách gõ trong câu tìm ("20 triệu", "500tr", "15.000.000") ⇒ điền sẵn vào ô số đầu tiên */
+  /* [SMT5] số trong câu tìm chỉ điền vào ô hợp: có chữ tiền (tr, triệu, k…) thì ô tiền; số đi kèm chữ ("30 trứng", "12 tháng") thì tên ô phải có chữ đó */
+  function hopO(o, q, s) {
+    if (/(tỷ|tỉ|ty|ti|triệu|trieu|tr|nghìn|nghin|ngàn|ngan|k)\d{0,3}$/i.test(s)) return S.laTien(o);
+    var i = String(q).indexOf(s), sau = i >= 0 ? boDau(String(q).slice(i + s.length)).split(' ')[0] : '';
+    if (!sau || /^\d/.test(sau)) return true;
+    if (/^(d|dong|vnd)$/.test(sau)) return S.laTien(o);
+    return (' ' + boDau(o.nhan) + ' ').indexOf(sau) >= 0;
+  }
   function soTrongCau(q) {   /* [SMT4] đọc đúng "2 tỷ", "2 tỉ", "1tr2" */
     var m = String(q || '').match(/-?\d[\d.,\s]*\s*(?:(?:tỷ|tỉ|ty|ti|triệu|trieu|tr|nghìn|nghin|ngàn|ngan|k)(?:\d{1,3})?)?(?![0-9a-zà-ỹđ])/i);
     if (!m) return null;
@@ -16548,7 +16557,7 @@ const ID_OK = /^[A-Za-z0-9_-]{1,64}$/, MAY_OK = /^[a-z0-9]{8,40}$/;
     TT.gan = [id].concat(TT.gan.filter(function (x) { return x !== id; })).slice(0, 12); luuTT();
     if (cauTim) {
       var so = soTrongCau(cauTim);
-      if (so) { var o = c.o.filter(function (x) { return x.kieu === 'so' && (!x.hien || x.hien({})); })[0]; if (o) { V.dien = {}; Object.keys(TT.nhap[id] || {}).forEach(function (k) { V.dien[k] = TT.nhap[id][k]; }); V.dien[o.k] = so; } }
+      if (so) { var o = c.o.filter(function (x) { return x.kieu === 'so' && (!x.hien || x.hien({})); })[0]; if (o && hopO(o, cauTim, so)) { V.dien = {}; Object.keys(TT.nhap[id] || {}).forEach(function (k) { V.dien[k] = TT.nhap[id][k]; }); V.dien[o.k] = so; } }   /* [SMT5] */
     }
     try { GP().dem(id); } catch (e) {}
     ve();
