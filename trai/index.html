@@ -2642,7 +2642,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-24-TGP54';
+window.TGP_VER = '2026-12-24-TGP55';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -8343,7 +8343,7 @@ var GON13 = ['bc11', 'gap12Mo', 'rv11', 'kham10', 'dien9', 'zl11', 'dh12', 'kk13
 function gon13(){ return laTho() && A.cai.gonTho !== 0; }
 function veGon13(){
   var bat = A.cai.gonTho !== 0;
-  return '<div class="card"><h2>👷 Máy thợ: chế độ gọn</h2><p class="nho muted">Bật thì máy thợ chỉ thấy việc hôm nay, 3 nút lớn (🚨 🔊 🎤), báo cáo cuối ngày và vài món cần dùng. Đỡ rối cho người lớn tuổi.</p>'
+  return '<div class="card"><h2>👷 Máy thợ: chế độ gọn</h2><p class="nho muted">Bật thì máy thợ chỉ thấy việc hôm nay, nút 🚨 Có chuyện gấp, nút 🎤 tròn, báo cáo cuối ngày và vài món cần dùng. Đỡ rối cho người lớn tuổi.</p>'
     + '<button class="btn ' + (bat ? 'pri' : '') + ' full" type="button" data-a="gon13">' + (bat ? '✓ Đang bật chế độ gọn (bấm để tắt)' : 'Đang tắt (bấm để bật chế độ gọn)') + '</button></div>';
 }
 
@@ -10309,7 +10309,7 @@ function traLoi(cau){
     var tc38 = P().luaTrong13();
     return tc38.length ? '🧹 Chuồng đang trống:\n' + tc38.map(function(x){ return '▪ ' + (x.L.ten || '') + ': bán xong ' + TG.dm(x.L.ketThuc) + ', đã làm ' + x.n + '/' + P().TC13_VIEC.length + ' việc.'; }).join('\n') + '\nBấm thẻ 🧹 Trống chuồng ở Hôm nay để đánh dấu.' : '🧹 Lứa bán xong thì Hôm nay hiện thẻ 🧹 Trống chuồng giữa 2 lứa: 8 việc dọn, rửa, sát trùng, quét vôi, lót trấu, và đếm số ngày chuồng trống.';
   }
-  if(coTu(k12, [' che do gon ', ' may tho gon ', ' gon cho tho '])) return '👷 Máy chủ: Cài đặt → 👷 Máy thợ: chế độ gọn. Bật thì máy thợ chỉ thấy việc hôm nay, 3 nút lớn và vài món cần dùng.' + (tho ? '' : ' Hiện đang ' + (A.cai.gonTho !== 0 ? 'bật.' : 'tắt.'));
+  if(coTu(k12, [' che do gon ', ' may tho gon ', ' gon cho tho '])) return '👷 Máy chủ: Cài đặt → 👷 Máy thợ: chế độ gọn. Bật thì máy thợ chỉ thấy việc hôm nay, nút 🚨 Có chuyện gấp, nút 🎤 tròn và vài món cần dùng.' + (tho ? '' : ' Hiện đang ' + (A.cai.gonTho !== 0 ? 'bật.' : 'tắt.'));
   /* [TGP37] đọc to · chuyện gấp · đơn hàng · chấm điểm · tổng kết · giọng nói */
   if(coTu(k12, [' doc to ', ' doc viec ', ' doc cho nghe '])) return '🔊 Bấm nút 🎤 tròn rồi nói "hôm nay làm gì" (tắt nút tròn thì có nút 🔊 Đọc việc hôm nay ở Hôm nay), app đọc to:\n' + P().viecDoc12(ngay);
   if(coTu(k12, [' chuyen gap ', ' khan cap ', ' mat dien ', ' cup dien ', ' nong qua ', ' ha mo ', ' ga tu dong ', ' mat nuoc ', ' mua dot '])){
@@ -11847,7 +11847,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-24-TGP54";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-24-TGP55";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -12729,7 +12729,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-24-TGP54";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-24-TGP55";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
