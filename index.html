@@ -7190,7 +7190,7 @@ if(D.readyState === 'loading') D.addEventListener('DOMContentLoaded', khoiDong);
 <!-- ═════ [QTC21] GÀ NÒI QTC — tài khoản TÍNH PHÍ như Gà Nòi QT bản bán · mua gói · gia hạn · khoá · tin từ xa · hộp thư hỗ trợ · báo về (chỉ thêm, không sửa dòng nào của app) ═════ -->
 <script type="module">
 /* ══════════════════════════════════════════════════════════════════════════════════════════
-   GÀ NÒI QTC — CỔNG TÀI KHOẢN TÍNH PHÍ (bản 2026-12-23-QTC42) — chép khuôn cổng Gà Nòi QT bản bán (GNP13), đổi sang app qtc.
+   GÀ NÒI QTC — CỔNG TÀI KHOẢN TÍNH PHÍ (bản 2026-12-23-QTC43) — chép khuôn cổng Gà Nòi QT bản bán (GNP13), đổi sang app qtc.
    Từ QTC21, Gà Nòi QTC tính phí như mọi app khác (bỏ kiểu tự mở miễn phí của QTC19 · QTC20). Ghép với app Quản Trị — chung Firebase so-no-cc57a:
      • Giấy phép   accounts/{uid}/lic/qtc          (Quản Trị gia hạn / khoá / vĩnh viễn · dùng thử CHỈ khi chủ bật billing/config.thuQtc —
                                                     mặc định TẮT · giấy phép miễn phí đời cũ { mienPhi, vinhVien } ⇒ đã ngưng, phải mua gói)
@@ -7215,7 +7215,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__gnpChay = true;
-const APP = "qtc", TEN = "Gà Nòi QTC", APP_VER = "2026-12-23-QTC42";
+const APP = "qtc", TEN = "Gà Nòi QTC", APP_VER = "2026-12-23-QTC43";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -8194,7 +8194,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-const APP_ID = "qtc", APP_VERSION = "2026-12-23-QTC42";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+const APP_ID = "qtc", APP_VERSION = "2026-12-23-QTC43";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -9447,7 +9447,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, doc, setDoc, writeBatch, onSnapshot, serverTimestamp, increment, Bytes } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 (function(){
 "use strict";
-const GT = { app:"qtc", fbTen:"[DEFAULT]", buildMac:"2026-12-23-QTC42", ver:"GTT3" };
+const GT = { app:"qtc", fbTen:"[DEFAULT]", buildMac:"2026-12-23-QTC43", ver:"GTT3" };
 if (window.__GTT__) return;
 const API = window.__GTT__ = { ver: GT.ver, app: GT.app };
 const PROJ = "so-no-cc57a";
@@ -10026,7 +10026,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 (function(){
 "use strict";
-const KX = { app:"qtc", fbTen:"[DEFAULT]", ten:"Gà Nòi QTC", buildMac:"2026-12-23-QTC42", ver:"KX1" };
+const KX = { app:"qtc", fbTen:"[DEFAULT]", ten:"Gà Nòi QTC", buildMac:"2026-12-23-QTC43", ver:"KX1" };
 if (window.__KX1__) return;
 const API = window.__KX1__ = { ver: KX.ver, app: KX.app };
 const PROJ = "so-no-cc57a", CHU = "cuahangminhtri1@gmail.com", HOT = "0977823979", K_CN = "kx1_cn_" + KX.app;
@@ -11492,7 +11492,7 @@ import { getFirestore, doc, setDoc, deleteDoc, getDocs, collection, query, where
 if (window.__CGT2_NET__) return;
 const PROJ = "so-no-cc57a";
 const CG = window.QTC_TACH ? "canga_truc_qtc" : "canga_truc";   /* [QTC-TACH] QTC ghi kho riêng */
-const NET = window.__CGT2_NET__ = { ver: "CGT2", app: "qtc", ban: "2026-12-23-QTC42", uid: "", email: "", loi: "", san: false };
+const NET = window.__CGT2_NET__ = { ver: "CGT2", app: "qtc", ban: "2026-12-23-QTC43", uid: "", email: "", loi: "", san: false };
 try { const q = new URLSearchParams(location.search); if (q.get("view") || q.get("ct") || q.get("vt")) { NET.loi = "trang khách"; return; } } catch (e) {}
 const ngheTK = [];
 function baoTK(){ ngheTK.slice().forEach(f => { try { f(NET.uid); } catch (e) {} }); }
@@ -11701,7 +11701,7 @@ const ID_OK = /^[A-Za-z0-9_-]{1,64}$/, MAY_OK = /^[a-z0-9]{8,40}$/;
 (function (G) {
   'use strict';
   var SMT = G.SMT = G.SMT || {};
-  SMT.VER = '2026-12-23-SMT10';
+  SMT.VER = '2026-12-23-SMT11';
 
   /* ───────────── TIỆN ÍCH SỐ ───────────── */
   function boDau(s) {
@@ -12019,11 +12019,11 @@ const ID_OK = /^[A-Za-z0-9_-]{1,64}$/, MAY_OK = /^[a-z0-9]{8,40}$/;
     { k: 'tn_tran', v: 5, tu: '2015-01-01', den: '2025-12-31', vb: 'Luật Việc làm 38/2013/QH13, Điều 50', kiem: '', ten: 'Trợ cấp thất nghiệp tối đa (lần lương tối thiểu vùng)' },
     { k: 'tn_tran', v: 5, tu: '2026-01-01', den: '', vb: 'Luật Việc làm 74/2025/QH15, Điều 39', kiem: KIEM, ten: 'Trợ cấp thất nghiệp tối đa (lần lương tối thiểu vùng)' },
     { k: 'tn_thang', v: '12;3;48;12', tu: '2015-01-01', den: '2025-12-31', vb: 'Luật Việc làm 38/2013/QH13, Điều 50', kiem: '', ten: 'Thời gian hưởng TCTN: đủ 12 đến đủ 36 tháng → 3 tháng; từ 48 tháng cứ thêm 12 tháng +1; tối đa 12' },
-    { k: 'tn_thang', v: '12;3;36;12', tu: '2026-01-01', den: '', vb: 'Luật Việc làm 74/2025/QH15, Điều 39', kiem: KIEM, ten: 'Thời gian hưởng TCTN: đủ 12 đến dưới 36 tháng → 3 tháng; từ 36 tháng cứ thêm 12 tháng +1; tối đa 12' },
+    { k: 'tn_thang', v: '12;3;48;12', tu: '2026-01-01', den: '', vb: 'Luật Việc làm 74/2025/QH15, Điều 39 khoản 2', kiem: '2026-12-23', ten: 'Thời gian hưởng TCTN: đủ 12 đến đủ 36 tháng → 3 tháng; sau đó cứ đủ thêm 12 tháng (từ 48 tháng) +1; tối đa 12' },
     { k: 'ts_tl', v: 100, tu: '2025-07-01', den: '', vb: 'Luật BHXH 41/2024/QH15, Điều 59', kiem: KIEM, ten: 'Thai sản: % bình quân lương đóng BHXH 6 tháng gần nhất' },
     { k: 'ts_motlan', v: 2, tu: '2025-07-01', den: '', vb: 'Luật BHXH 41/2024/QH15, Điều 58', kiem: KIEM, ten: 'Trợ cấp một lần khi sinh con (lần mức tham chiếu = lương cơ sở) mỗi con' },
     { k: 'huu', v: '45;2;75;15;20;40;1', tu: '2025-07-01', den: '', vb: 'Luật BHXH 41/2024/QH15 (Điều 66)', kiem: KIEM, ten: 'Lương hưu: 45% + 2%/năm, tối đa 75%; nữ đủ 15 năm, nam đủ 20 năm; nam 15–<20 năm: 40% + 1%/năm' },
-    { k: 'bh1lan', v: '1.5;2', tu: '2016-01-01', den: '', vb: 'Luật BHXH 41/2024/QH15 (Điều 70)', kiem: '', ten: 'BHXH một lần: tháng lương bình quân cho mỗi năm đóng trước 2014; từ 2014' },
+    { k: 'bh1lan', v: '1.5;2', tu: '2016-01-01', den: '', vb: 'Luật BHXH 41/2024/QH15 (Điều 70)', kiem: '2026-12-23', ten: 'BHXH một lần: tháng lương bình quân cho mỗi năm đóng trước 2014; từ 2014' },
     { k: 'thoiviec', v: '0.5;1;2', tu: '2021-01-01', den: '', vb: 'Bộ luật Lao động 45/2019/QH14, Điều 46–47', kiem: KIEM, ten: 'Trợ cấp thôi việc (tháng/năm); mất việc (tháng/năm); mất việc tối thiểu (tháng)' },
     { k: 'phep', v: '12;14;16;5', tu: '2021-01-01', den: '', vb: 'Bộ luật Lao động 45/2019/QH14, Điều 113–114', kiem: KIEM, ten: 'Phép năm: thường; nặng nhọc/chưa thành niên/khuyết tật; đặc biệt nặng nhọc; mỗi đủ 5 năm +1 ngày' },
     { k: 'huu_tuoi', v: '723;3;744;664;4;720;2021', tu: '2021-01-01', den: '', vb: 'Bộ luật Lao động 45/2019/QH14, Điều 169; NĐ 135/2020/NĐ-CP', kiem: KIEM, ten: 'Tuổi nghỉ hưu điều kiện bình thường (tháng tuổi): nam 60t3th +3th/năm đến 62; nữ 55t4th +4th/năm đến 60, từ 2021' },
@@ -12033,14 +12033,14 @@ const ID_OK = /^[A-Za-z0-9_-]{1,64}$/, MAY_OK = /^[a-z0-9]{8,40}$/;
     { k: 'hkd_tl', v: 'pp:1:0.5;dv:5:2;sx:3:1.5;khac:2:1;cho:5:5', tu: '2026-01-01', den: '2026-12-31', vb: 'NĐ 68/2026/NĐ-CP; Thông tư 152/2025/TT-BTC (tài liệu Thuế TP Hải Phòng 3/2026)', kiem: KIEM, ten: 'Hộ kinh doanh: % GTGT trên toàn doanh thu : % TNCN trên phần vượt ngưỡng (theo ngành)' },
     { k: 'hkd_tnst', v: '3000000000:15;50000000000:17;:20', tu: '2026-01-01', den: '2026-12-31', vb: 'Luật Thuế TNCN 109/2025/QH15 (tài liệu Thuế TP Hải Phòng 3/2026)', kiem: KIEM, ten: 'Hộ kinh doanh tính theo thu nhập (doanh thu − chi phí): thuế suất theo doanh thu' },
     { k: 'tb_nhadat', v: 0.5, tu: '2022-03-01', den: '', vb: 'NĐ 10/2022/NĐ-CP, Điều 8 khoản 1', kiem: KIEM, ten: 'Lệ phí trước bạ nhà, đất (%)' },
-    { k: 'tb_xe', v: '2;5;1;10;2', tu: '2022-03-01', den: '', vb: 'NĐ 10/2022/NĐ-CP, Điều 8', kiem: '', ten: 'Lệ phí trước bạ (%): xe máy lần đầu; xe máy lần đầu ở thành phố, thị xã; xe máy lần sau; ô tô con dưới 10 chỗ lần đầu (tỉnh có thể tăng tới 15%); ô tô lần sau' },
-    { k: 'xtn', v: '50;50;1;2;3', tu: '2025-01-01', den: '', vb: 'Quy chế thi tốt nghiệp THPT, TT 24/2024/TT-BGDĐT', kiem: '', ten: 'Điểm xét tốt nghiệp: % điểm thi; % điểm học bạ; hệ số lớp 10; 11; 12', ghi: 'Các bài báo mô tả khác nhau về hệ số học bạ — kiểm văn bản gốc.' },
+    { k: 'tb_xe', v: '2;5;1;10;2', tu: '2022-03-01', den: '', vb: 'NĐ 10/2022/NĐ-CP, Điều 8', kiem: '2026-12-23', ten: 'Lệ phí trước bạ (%): xe máy lần đầu; xe máy lần đầu ở thành phố, thị xã; xe máy lần sau; ô tô con dưới 10 chỗ lần đầu (tỉnh có thể tăng tới 15%); ô tô lần sau' },
+    { k: 'xtn', v: '50;50;1;2;3', tu: '2025-01-01', den: '', vb: 'Quy chế thi tốt nghiệp THPT, TT 24/2024/TT-BGDĐT', kiem: '2026-12-23', ten: 'Điểm xét tốt nghiệp: % điểm thi; % điểm học bạ; hệ số lớp 10; 11; 12', ghi: 'Các bài báo mô tả khác nhau về hệ số học bạ — kiểm văn bản gốc.' },
     { k: 'ut_kv', v: '0.75;0.5;0.25;0', tu: '2023-01-01', den: '', vb: 'Quy chế tuyển sinh đại học (Bộ GD&ĐT), Phụ lục II', kiem: KIEM, ten: 'Điểm ưu tiên khu vực KV1; KV2-NT; KV2; KV3 (thang 30)' },
     { k: 'ut_dt', v: '2;1', tu: '2023-01-01', den: '', vb: 'Quy chế tuyển sinh đại học (Bộ GD&ĐT), Phụ lục II', kiem: KIEM, ten: 'Điểm ưu tiên đối tượng UT1; UT2 (thang 30)' },
     { k: 'ut_nguong', v: 22.5, tu: '2023-01-01', den: '', vb: 'Quy chế tuyển sinh đại học (Bộ GD&ĐT)', kiem: KIEM, ten: 'Tổng điểm (thang 30) từ đó điểm ưu tiên giảm dần: ưu tiên × (30 − tổng)/7,5' },
-    { k: 'kh_hs', v: '4:1.5;6:2;:2.5', tu: '2013-06-10', den: '', vb: 'TT 45/2013/TT-BTC, Phụ lục 2', kiem: '', ten: 'Hệ số khấu hao số dư giảm dần theo thời gian sử dụng (năm)' },
+    { k: 'kh_hs', v: '4:1.5;6:2;:2.5', tu: '2013-06-10', den: '', vb: 'TT 45/2013/TT-BTC, Phụ lục 2', kiem: '2026-12-23', ten: 'Hệ số khấu hao số dư giảm dần theo thời gian sử dụng (năm)' },
     { k: 'cham_nop', v: 0.03, tu: '2020-07-01', den: '2026-06-30', vb: 'Luật Quản lý thuế 38/2019/QH14, Điều 59', kiem: KIEM, ten: 'Tiền chậm nộp thuế (% số thuế chậm nộp mỗi ngày)' },
-    { k: 'cham_nop', v: 0.03, tu: '2026-07-01', den: '', vb: 'Luật Quản lý thuế 108/2025/QH15 (mục tiền chậm nộp; Chính phủ có thể điều chỉnh mức)', kiem: '', ten: 'Tiền chậm nộp thuế (% số thuế chậm nộp mỗi ngày)' }
+    { k: 'cham_nop', v: 0.03, tu: '2026-07-01', den: '', vb: 'Luật Quản lý thuế 108/2025/QH15 (mục tiền chậm nộp; Chính phủ có thể điều chỉnh mức)', kiem: '2026-12-23', ten: 'Tiền chậm nộp thuế (% số thuế chậm nộp mỗi ngày)' }
   ];
   SMT.LUAT_GOC = LUAT_GOC;
   var LUAT_DE = [];   /* Quản Trị ghi đè (billing/smt.luat) */
@@ -14549,7 +14549,7 @@ const ID_OK = /^[A-Za-z0-9_-]{1,64}$/, MAY_OK = /^[a-z0-9]{8,40}$/;
       { k: 'vung', nhan: 'Vùng nơi làm việc', kieu: 'chon', mac: '1', chon: VUNG4 }, { k: 'ngay', nhan: 'Ngày nghỉ việc', kieu: 'ngay', mac: hn }],
     tinh: function (v, r) {
       var d = nd(v.ngay), tl = +(L('tn_tl', d, r.canh) || {}).v || 60, tr = +(L('tn_tran', d, r.canh) || {}).v || 5, ltt = +(L('ltt_' + v.vung, d, r.canh) || {}).v || 0;
-      var t = vso((L('tn_thang', d, r.canh) || {}).v, '12;3;36;12');
+      var t = vso((L('tn_thang', d, r.canh) || {}).v, '12;3;48;12');
       if (v.thang < t[0]) { K(r, 'Kết luận', 'Chưa đủ ' + t[0] + ' tháng đóng nên chưa được hưởng', true); r.so.muc = 0; r.so.so = 0; return r; }
       var soTh = Math.min(t[3], t[1] + (v.thang >= t[2] ? Math.floor((v.thang - t[2]) / 12) + 1 : 0));
       var muc = v.luong * tl / 100, tran = tr * ltt; if (muc > tran) { B(r, so(tl) + '% lương = ' + tien(muc) + ' vượt mức tối đa ' + so(tr) + ' × ' + tien(ltt)); muc = tran; } else B(r, so(tl) + '% × ' + tien(v.luong));
@@ -14557,7 +14557,7 @@ const ID_OK = /^[A-Za-z0-9_-]{1,64}$/, MAY_OK = /^[a-z0-9]{8,40}$/;
       K(r, 'Mức hưởng mỗi tháng', tien(muc), true); K(r, 'Số tháng được hưởng', soTh + ' tháng', true); K(r, 'Tổng cộng', tien(muc * soTh));
       r.so.muc = muc; r.so.so = soTh; return r;
     },
-    vd: [{ v: { luong: '10000000', thang: '40', vung: '1', ngay: '2026-06-01' }, so: { muc: 6000000, so: 4 } }, { v: { luong: '50000000', thang: '24', vung: '1', ngay: '2026-06-01' }, so: { muc: 26550000, so: 3 } }, { v: { luong: '10000000', thang: '10', vung: '2', ngay: '2026-06-01' }, so: { so: 0 } }, { v: { luong: '10000000', thang: '40', vung: '1', ngay: '2025-06-01' }, so: { so: 3 } }],
+    vd: [{ v: { luong: '10000000', thang: '40', vung: '1', ngay: '2026-06-01' }, so: { muc: 6000000, so: 3 } }, { v: { luong: '10000000', thang: '48', vung: '1', ngay: '2026-06-01' }, so: { so: 4 } }, { v: { luong: '10000000', thang: '36', vung: '1', ngay: '2026-06-01' }, so: { so: 3 } }, { v: { luong: '10000000', thang: '144', vung: '1', ngay: '2026-06-01' }, so: { so: 12 } }, { v: { luong: '50000000', thang: '24', vung: '1', ngay: '2026-06-01' }, so: { muc: 26550000, so: 3 } }, { v: { luong: '10000000', thang: '10', vung: '2', ngay: '2026-06-01' }, so: { so: 0 } }, { v: { luong: '10000000', thang: '40', vung: '1', ngay: '2025-06-01' }, so: { so: 3 } }],
     hd: 'Từ 2026 theo Luật Việc làm 2025. Nghỉ trước 2026 máy dùng luật cũ (dòng số liệu chưa kiểm lại).' });
 
   them({ id: 'thaisan', ten: 'Chế độ thai sản khi sinh con', nhom: 'luong', vai: ['nld', 'cty'], ic: '🤱',
