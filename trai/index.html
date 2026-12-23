@@ -2631,7 +2631,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-23-TGP34';
+window.TGP_VER = '2026-12-23-TGP35';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -7397,15 +7397,15 @@ function veAi10(){
   var c = AI10.cai; if(!c || !c.mo){ o.innerHTML = ''; return; }
   var toi = c.moiNgay || AI10_NGAY, con = Math.max(0, toi - demAi10());
   o.innerHTML = '<details class="f" open><summary><b>📷 Nhờ AI xem ảnh</b> (cần mạng)</summary>'
-    + '<p class="nho muted">Chụp rõ, đủ sáng: dáng gà, phân, chỗ mổ (ruột, dạ dày, gan, túi gần hậu môn…). Tối đa 4 ảnh. Ảnh được gửi cho Google (Gemini) xem, Google có thể dùng ảnh để cải thiện AI.</p>'
+    + '<p class="nho muted">Chụp rõ, đủ sáng, tối đa 10 ảnh, mỗi ảnh một chỗ khác nhau: dáng gà, phân, mắt và mào, chân. Lúc mổ: ruột, dạ dày, gan, phổi, tim, túi gần hậu môn. Sổ gà bệnh chỉ giữ 4 ảnh đầu. Ảnh được gửi cho Google (Gemini) xem, Google có thể dùng ảnh để cải thiện AI.</p>'
     + '<div class="tg6-anh">' + (AI10.anh.length ? AI10.anh.map(function(d, i){ return '<span><img src="' + d + '" alt="ảnh"><button type="button" data-a="ai10Bo" data-c="' + i + '" aria-label="Bỏ ảnh">✕</button></span>'; }).join('') : '<span class="nho muted">Chưa có ảnh.</span>') + '</div>'
     + '<div class="grid2" style="margin-top:6px"><label class="btn">📷 Chụp ảnh<input type="file" class="ai10-tep" accept="image/*" capture="environment" hidden></label><label class="btn">🖼 Chọn ảnh có sẵn<input type="file" class="ai10-tep" accept="image/*" multiple hidden></label></div>'
     + '<button class="btn pri full" type="button" data-a="ai10Hoi" style="margin-top:8px"' + (AI10.dang ? ' disabled' : '') + '>' + (AI10.dang ? '⏳ AI đang xem ảnh…' : '🤖 Nhờ AI xem (' + con + ' lần còn lại hôm nay)') + '</button>'
     + '<div id="kh10-aikq">' + veKqAi10() + '</div></details>';
   $$('.ai10-tep', o).forEach(function(ip){ ip.addEventListener('change', function(){
-    var fs = Array.prototype.slice.call(ip.files || []), n = 4 - AI10.anh.length; ip.value = '';
-    if(!fs.length) return; if(n <= 0){ toast('Tối đa 4 ảnh'); return; }
-    fs.slice(0, n).forEach(function(fl){ nenAnh(fl, function(d){ if(!d){ toast('Ảnh này không mở được, chụp lại nhé'); return; } if(AI10.anh.length < 4){ AI10.anh.push(d); veAi10(); } }); });
+    var fs = Array.prototype.slice.call(ip.files || []), n = 10 - AI10.anh.length;   /* [AI10c] AI xem tối đa 10 ảnh */ ip.value = '';
+    if(!fs.length) return; if(n <= 0){ toast('Tối đa 10 ảnh'); return; }
+    fs.slice(0, n).forEach(function(fl){ nenAnh(fl, function(d){ if(!d){ toast('Ảnh này không mở được, chụp lại nhé'); return; } if(AI10.anh.length < 10){ AI10.anh.push(d); veAi10(); } }); });
   }); });
 }
 var AI10_MUC = { cao:['Khả năng cao', 'var(--bad)'], vua:['Có thể', 'var(--warn)'], thap:['Ít khả năng', 'var(--muted)'] };
@@ -7652,7 +7652,7 @@ var BAI = [
     'Nhập thuốc, vaccine: 📦 Kho → bấm mặt hàng → ⬇️ Nhập, ghi số lô (in trên chai, gói) và hạn dùng của lô.\n• Xuất cho đàn: chọn lô (app chọn sẵn lô hết hạn trước). Thuốc trừ tự động (bấm ✓ lịch, 💊 Dùng thuốc) thì app lấy lô hết hạn trước.\n• 📦 Kho → 🏷 Sổ lô thuốc, vaccine: mỗi lô còn bao nhiêu, hạn ngày nào, đã dùng cho đàn nào. Gõ số lô để tìm.\n• Chi tiết đàn → 🤒 Gà bệnh: bảng thuốc, vaccine đàn đã dùng kèm số lô.\n• Lô sắp hết hạn (còn 15 ngày) hoặc đã hết hạn thì Hôm nay báo.' },
   /* [TGP31] khám bệnh gà theo dấu hiệu */
   { id:'khambenh', ten:'🩺 Khám bệnh gà (chọn dấu hiệu, app gợi ý bệnh)', tu:'kham benh benh gi chan doan mo kham mo ra thay gi ga bi gi nghi benh trieu chung dau hieu benh ai xem anh gui anh gemini', chi:'khambenh', nd:
-    'Thêm → 🩺 Khám bệnh gà (hoặc Chi tiết đàn → 🤒 Gà bệnh → 🩺 Khám bệnh). Thợ cũng dùng được, không cần mạng.\n• Chọn đàn (app biết ngày tuổi), bấm chọn những gì thấy bên ngoài: phân màu gì, khò khè, sưng mặt, què, chết nhiều…\n• Có gà mới chết thì mổ 1–2 con, mở mục 🔪 Mổ ra thấy gì, chọn: dạ dày tuyến có chấm máu, ruột thừa có máu, túi trên hậu môn sưng… Mổ xong chôn hoặc đốt xác, rửa tay.\n• App gợi ý 3 bệnh dễ gặp nhất: Khả năng cao / Có thể / Ít khả năng, kèm việc nên làm và dấu hiệu nên xem thêm cho chắc.\n• Có mục 📷 Nhờ AI xem ảnh (khi chủ phần mềm bật): chụp tối đa 4 ảnh rõ, đủ sáng (dáng gà, phân, chỗ mổ), bấm 🤖 Nhờ AI xem. Cần mạng, mỗi tài khoản vài lần mỗi ngày. Ảnh gửi cho Google (Gemini) xem.\n• Bấm 📝 Ghi vào sổ gà bệnh để lưu cùng ảnh.\n• App chỉ đoán theo dấu hiệu, không chắc 100%. Gà chết nhanh, chết nhiều thì gọi thú y, mang gà đi xét nghiệm. App không ghi liều thuốc: hỏi thú y, tự ghi tay.' },
+    'Thêm → 🩺 Khám bệnh gà (hoặc Chi tiết đàn → 🤒 Gà bệnh → 🩺 Khám bệnh). Thợ cũng dùng được, không cần mạng.\n• Chọn đàn (app biết ngày tuổi), bấm chọn những gì thấy bên ngoài: phân màu gì, khò khè, sưng mặt, què, chết nhiều…\n• Có gà mới chết thì mổ 1–2 con, mở mục 🔪 Mổ ra thấy gì, chọn: dạ dày tuyến có chấm máu, ruột thừa có máu, túi trên hậu môn sưng… Mổ xong chôn hoặc đốt xác, rửa tay.\n• App gợi ý 3 bệnh dễ gặp nhất: Khả năng cao / Có thể / Ít khả năng, kèm việc nên làm và dấu hiệu nên xem thêm cho chắc.\n• Có mục 📷 Nhờ AI xem ảnh (khi chủ phần mềm bật): chụp tối đa 10 ảnh rõ, đủ sáng, mỗi ảnh một chỗ khác nhau (dáng gà, phân, mắt và mào, chân, ruột, dạ dày, gan, phổi, tim…), sổ gà bệnh giữ 4 ảnh đầu, bấm 🤖 Nhờ AI xem. Cần mạng, mỗi tài khoản vài lần mỗi ngày. Ảnh gửi cho Google (Gemini) xem.\n• Bấm 📝 Ghi vào sổ gà bệnh để lưu cùng ảnh.\n• App chỉ đoán theo dấu hiệu, không chắc 100%. Gà chết nhanh, chết nhiều thì gọi thú y, mang gà đi xét nghiệm. App không ghi liều thuốc: hỏi thú y, tự ghi tay.' },
 ];
 /* Chỉ tận tay: từng bước tô sáng đúng chỗ bấm */
 var CHI = {
@@ -9196,7 +9196,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP34";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP35";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -10078,7 +10078,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-23-TGP34";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-23-TGP35";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -11365,7 +11365,7 @@ async function khamAi(parts){
   }
   const r = await hetGio(fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(c.model) + ":generateContent", {
     method:"POST", headers:{ "Content-Type":"application/json", "x-goog-api-key":c.key },
-    body:JSON.stringify({ contents:[{ role:"user", parts }], generationConfig:{ temperature:0.2, maxOutputTokens:4096, responseMimeType:"application/json" } }) }), 70000);
+    body:JSON.stringify({ contents:[{ role:"user", parts }], generationConfig:{ temperature:0.2, maxOutputTokens:4096, responseMimeType:"application/json" } }) }), 90000);
   const j = await r.json().catch(() => ({}));
   if(r.status === 429) return { st:429, j:{ loi:"het-luot-ai" } };
   if(!r.ok){ AI10C = null;   /* [AI10b] mang mã lỗi của Google về cho dễ dò */
