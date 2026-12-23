@@ -2631,7 +2631,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-23-TGP33';
+window.TGP_VER = '2026-12-23-TGP34';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -9196,7 +9196,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP33";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP34";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -10078,7 +10078,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-23-TGP33";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-23-TGP34";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -11348,7 +11348,7 @@ async function layAi(){
   const d = s.exists() ? (s.data() || {}) : {};
   const url = typeof d.url === "string" && /^https:\/\/[a-z0-9.\-]+\.(run\.app|cloudfunctions\.net)(\/[A-Za-z0-9_\-\/]*)?$/.test(d.url) ? d.url : "";
   const key = typeof d.key === "string" && /^[A-Za-z0-9_.\-]{20,200}$/.test(d.key) ? d.key : "";
-  const model = typeof d.model === "string" && /^[a-z0-9.\-]{3,60}$/.test(d.model) ? d.model : "gemini-2.5-flash";
+  const model = typeof d.model === "string" && /^[a-z0-9.\-]{3,60}$/.test(d.model) ? d.model : "gemini-3.5-flash-lite";
   AI10C = { mo:(QTC_T ? d.traiqtc === true : d.trai === true) && !!(url || key), url, key, model, moiNgay:Math.max(1, Math.min(50, Number(d.moiNgay) || 5)) };
   AI10L = Date.now(); return AI10C;
 }
