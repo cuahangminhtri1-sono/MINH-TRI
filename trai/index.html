@@ -2642,7 +2642,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-23-TGP48';
+window.TGP_VER = '2026-12-23-TGP49';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -3685,7 +3685,8 @@ function moNhapThuocMT(fid, ngay, vid){
       tru.push(d.x.ma + ' ' + soVN(c.v, 4) + ' ' + d.x.u); doi = true;
     });
     if(doi) luuKho();
-    ve(); toast(tru.length ? '📦 Đã trừ kho theo số thật: ' + tru.join(' · ') + (ganMoi.length ? ' (' + ganMoi.join(', ') + ')' : '') : 'Chưa nhập số nào nên chưa trừ kho', 6000);
+    var nv49 = vac18 && fm.elements.nv18 ? String(fm.elements.nv18.value || '').trim() : '';   /* [TGP49] ngày vaccine: báo đã ghi nước pha thay vì "chưa nhập số" */
+    ve(); toast(tru.length ? '📦 Đã trừ kho theo số thật: ' + tru.join(' · ') + (ganMoi.length ? ' (' + ganMoi.join(', ') + ')' : '') + (nv49 ? ' · 💧 đã ghi ' + nv49 + ' lít nước pha vaccine' : '') : (nv49 ? '💧 Đã ghi ' + nv49 + ' lít nước pha vaccine' : 'Chưa nhập số nào nên chưa trừ kho'), 6000);
   }, '💾 Lưu số thuốc');
 }
 function baoXuatMT(kq){
@@ -11785,7 +11786,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP48";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP49";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -12667,7 +12668,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-23-TGP48";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-23-TGP49";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
