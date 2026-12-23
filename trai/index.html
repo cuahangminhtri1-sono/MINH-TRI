@@ -2631,7 +2631,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-23-TGP41';
+window.TGP_VER = '2026-12-23-TGP42';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -4604,7 +4604,8 @@ function xoaLua(id){
     + '• Kho cám thuốc và phiếu cân không đổi.'
     + (cc > 0 ? '\n• ' + tien(cc) + ' chi chung trại đã chia cho lứa này sẽ chia lại cho các lứa nuôi cùng thời gian (ngày không còn lứa nào thì thành chưa chia).' : '');
   if(!confirm(m)) return;
-  L.xoa = 1; if(!L.ketThuc) L.ketThuc = homNay();   /* đàn có quay lại bên Gà Nòi cũng không hiện thành đàn đang nuôi */
+  L.xoa = 1; if(!L.ketThuc) L.ketThuc = homNay();
+  gonLua15(id);   /* [DON15] chỉ giữ dấu đã xoá */   /* đàn có quay lại bên Gà Nòi cũng không hiện thành đàn đang nuôi */
   luuLua(id); A.xem = ''; ve(); try{ Wn.scrollTo(0, 0); }catch(e){}
   toast('Đã xoá lứa ' + (L.ten || ''));
 }
@@ -5767,7 +5768,7 @@ function guiAnhCho(){   /* ảnh chụp lúc mất mạng / chưa đăng nhập 
   if(GUI6.chay || !A.uid || !Wn.TGP_SYNC || typeof Wn.TGP_SYNC.guiAnh !== 'function') return;
   GUI6.chay = true;
   anhTatCa(function(ds){
-    var cho = ds.filter(function(x){ return x && !x.gui; }), i = 0;
+    var dung15 = anhDangDung15(), cho = ds.filter(function(x){ return x && !x.gui && dung15[x.ma]; })   /* [DON15] chỉ gửi ảnh đang có bản ghi dùng */, i = 0;
     var tiep = function(){
       var x = cho[i++]; if(!x){ GUI6.chay = false; return; }
       Wn.TGP_SYNC.guiAnh(x).then(function(){ x.gui = 1; anhCat(x, tiep); }, function(e){ GUI6.chay = false; if(!(e && /het-gio|unavailable|network/i.test((e.code || '') + ' ' + (e.message || '')))) baoLoi(e, 'gui anh'); });
@@ -5841,7 +5842,7 @@ function moGaBenh(fid, bid, mau){
     /* ảnh bỏ ra khi sửa ⇒ xoá trên máy + máy chủ */
     if(b) (BENH6.cu || []).forEach(function(ma){ if(x.anh.indexOf(ma) < 0) boAnh(ma, fid); });
     BENH6.moi.forEach(function(ma){ if(x.anh.indexOf(ma) < 0) boAnh(ma, fid); });
-    luuLua(fid); ve(); guiAnhCho();
+    luuLua(fid); ve(); choGui15(x.anh);   /* [DON15] */
     toast('Đã ghi gà bệnh' + (x.anh.length ? ' kèm ' + x.anh.length + ' ảnh' : ''));
   });
   BENH6.cu = BENH6.anh.slice();
@@ -5853,7 +5854,7 @@ function moGaBenh(fid, bid, mau){
       nenAnh(fl, function(d){
         if(!d){ toast('Ảnh này không mở được, chụp lại nhé'); return; }
         var ma = TG.idMoi('anh_');
-        anhCat({ ma:ma, lua:fid, ngay:homNay(), d:d, gui:0 }, function(ok){
+        anhCat({ ma:ma, lua:fid, ngay:homNay(), d:d, gui:2, luc:Date.now() }, function(ok){
           if(!ok){ toast('⚠ Máy không lưu được ảnh (bộ nhớ đầy?)'); return; }
           BENH6.anh.push(ma); BENH6.moi.push(ma); veAnhBenh();
         });
@@ -7492,7 +7493,7 @@ function themAnhAi10(fid){
   AI10.anh.slice(0, 4).forEach(function(d){
     if(BENH6.anh.length >= 4) return;
     var ma = TG.idMoi('anh_');
-    anhCat({ ma:ma, lua:fid, ngay:homNay(), d:d, gui:0 }, function(ok){ if(ok && BENH6.anh.length < 4){ BENH6.anh.push(ma); BENH6.moi.push(ma); veAnhBenh(); } });
+    anhCat({ ma:ma, lua:fid, ngay:homNay(), d:d, gui:2, luc:Date.now() }, function(ok){ if(ok && BENH6.anh.length < 4){ BENH6.anh.push(ma); BENH6.moi.push(ma); veAnhBenh(); } });
   });
 }
 function bamAi10(a, c){
@@ -7553,11 +7554,13 @@ function moBc11(){
     var la = chuSach8(giaTri(fm, 'la'), 300), ghi = chuSach8(giaTri(fm, 'ghi'), 300);
     if(!chon.length && !la && !ghi && !BC11.anh.length){ toast('Đánh dấu việc đã làm hoặc ghi vài chữ'); return false; }
     if(!Array.isArray(A.kho.bc)) A.kho.bc = [];
+    var cu15 = x && Array.isArray(x.anh) ? x.anh.slice() : [];   /* [DON15] ảnh cũ bỏ ra khi sửa ⇒ xoá cả trên máy chủ */
     var o = x || { id:TG.idMoi('bc'), ngay:ng, ai:tenNguoi() };
     Object.assign(o, { ok:chon, la:la, ghi:ghi, anh:BC11.anh.slice(0, 2), luc:Date.now() });
     if(!x) A.kho.bc.push(o);
     if(A.kho.bc.length > 400) A.kho.bc = dsBc11().slice(0, 400);
-    luuKho(); BC11.moi = []; try{ guiAnhCho(); }catch(e){}
+    cu15.forEach(function(ma){ if(o.anh.indexOf(ma) < 0) boAnh(ma, 'bc11'); });
+    luuKho(); BC11.moi = []; choGui15(o.anh);   /* [DON15] */
     ve(); toast('Đã lưu báo cáo cuối ngày'); laiSau8(function(){ moTomTat11(); });
   }, '💾 Lưu báo cáo');
   veAnhBc11();
@@ -7570,7 +7573,7 @@ D.addEventListener('change', function(e){
     nenAnh(fl, function(d){
       if(!d){ toast('Ảnh này không mở được, chụp lại nhé'); return; }
       var ma = TG.idMoi('anh_');
-      anhCat({ ma:ma, lua:'bc11', ngay:homNay(), d:d, gui:0 }, function(ok){
+      anhCat({ ma:ma, lua:'bc11', ngay:homNay(), d:d, gui:2, luc:Date.now() }, function(ok){
         if(!ok){ toast('⚠ Máy không lưu được ảnh (bộ nhớ đầy?)'); return; }
         if(BC11.anh.length < 2){ BC11.anh.push(ma); BC11.moi.push(ma); veAnhBc11(); }
       });
@@ -8729,7 +8732,7 @@ function moHd14(){
     });
     if(!Array.isArray(A.kho.hd14)) A.kho.hd14 = [];
     A.kho.hd14.push(hd); if(A.kho.hd14.length > 300) A.kho.hd14 = dsHd14().slice(0, 300);
-    luuKho(); HD14.anh = []; HD14.lon = {}; try{ guiAnhCho(); }catch(e){}
+    luuKho(); HD14.anh = []; HD14.lon = {}; choGui15(hd.anh);   /* [DON15] */
     ve(); toast('Đã nhập kho ' + ds.length + ' món theo hóa đơn', 4000);
   }, '💾 Nhập kho');
   veAnhHd14();
@@ -8742,7 +8745,7 @@ D.addEventListener('change', function(e){
     nenAnh(fl, function(d){
       if(!d){ toast('Ảnh này không mở được, chụp lại nhé'); return; }
       var ma = TG.idMoi('anh_');
-      anhCat({ ma:ma, lua:'hd14', ngay:homNay(), d:d, gui:0 }, function(ok){
+      anhCat({ ma:ma, lua:'hd14', ngay:homNay(), d:d, gui:2, luc:Date.now() }, function(ok){
         if(!ok){ toast('⚠ Máy không lưu được ảnh (bộ nhớ đầy?)'); return; }
         if(HD14.anh.length < 3){ HD14.anh.push(ma); veAnhHd14(); nenLon14(fl, function(big){ if(big) HD14.lon[ma] = big; }); }
       });
@@ -8978,6 +8981,58 @@ try{ GON13.push('quet14', 'hd14'); }catch(e){}
 Wn.TGP.linkDan14 = linkDan14; Wn.TGP.qrAnh14 = qrAnh14; Wn.TGP.moQR14 = moQR14; Wn.TGP.xuLyMa14 = xuLyMa14; Wn.TGP.moChuong14 = moChuong14; Wn.TGP.idTuMa14 = idTuMa14; Wn.TGP.quet14 = quet14;
 Wn.TGP.aiMo12 = aiMo12; Wn.TGP.HD14 = HD14; Wn.TGP.moHd14 = moHd14; Wn.TGP.dsHd14 = dsHd14; Wn.TGP.docHd14 = docHd14; Wn.TGP.timMh14 = timMh14; Wn.TGP.hoiHd14 = hoiHd14;
 Wn.TGP.chuTuan14 = chuTuan14; Wn.TGP.tuan14 = tuan14; Wn.TGP.moBct14 = moBct14; Wn.TGP.so14 = so14; Wn.TGP.luaTot14 = luaTot14; Wn.TGP.canhBao14 = canhBao14; Wn.TGP.khCb14 = khCb14; Wn.TGP.CB14 = CB14; Wn.TGP.danhCb14 = danhCb14;
+/* ═══════════════ [TGP42] KHÔNG ĐỂ SÓT DỮ LIỆU THỪA (23/12/2026) — MINH TRÍ: "Vì tránh phình web nên bắt buộc phải làm mọi cách để tránh còn xót dữ liệu".
+   41. [DON15] Ảnh chụp mới ghi gui:2 (chờ lưu): chỉ khi bấm Lưu (gà bệnh, báo cáo cuối ngày, hóa đơn) mới chuyển gui:0 để gửi lên máy chủ ⇒ chụp rồi bỏ thì không lên mạng.
+       Mỗi ngày 1 lần (máy đã đồng bộ xong): ảnh trên máy không còn bản ghi nào dùng ⇒ xoá trên máy, ảnh đã gửi thì xoá luôn trên máy chủ (thay bằng dấu đã xoá rất nhỏ).
+       Lứa đã "Xoá hẳn" ⇒ chỉ giữ dấu đã xoá (mã, tên, ngày vào, ngày kết thúc), bỏ hết nhật ký, cân, bệnh, ảnh. Kế hoạch nhập lứa đã xong quá 180 ngày ⇒ bỏ.
+   ═══════════════════════════════════════════════════════════════════════════════════════════ */
+var DON15 = 'tgp_don15_v1', DON15_GIU = { id:1, ten:1, hatch:1, ketThuc:1, xoa:1 };
+function choGui15(ds){   /* ảnh đã gắn vào bản ghi vừa lưu ⇒ cho phép gửi lên máy chủ */
+  ds = (Array.isArray(ds) ? ds : []).filter(function(ma){ return typeof ma === 'string'; });
+  var n = ds.length, xong = function(){ if(--n <= 0){ try{ guiAnhCho(); }catch(e){} } };
+  if(!n){ try{ guiAnhCho(); }catch(e){} return; }
+  ds.forEach(function(ma){ anhLay(ma, function(r){ if(r && r.gui === 2){ r.gui = 0; delete r.luc; anhCat(r, xong); } else xong(); }); });
+}
+function anhDangDung15(){
+  var o = {}, them = function(a){ (Array.isArray(a) ? a : []).forEach(function(ma){ if(typeof ma === 'string') o[ma] = 1; }); };
+  for(var id in A.lua) if(TG.own(A.lua, id)){ var L = A.lua[id]; if(!L || L.xoa) continue; (Array.isArray(L.benh) ? L.benh : []).forEach(function(b){ if(b && !b.xoa) them(b.anh); }); }
+  (Array.isArray(A.kho.bc) ? A.kho.bc : []).forEach(function(x){ if(x) them(x.anh); });
+  (Array.isArray(A.kho.hd14) ? A.kho.hd14 : []).forEach(function(x){ if(x) them(x.anh); });
+  return o;
+}
+function dongBoXong15(){ return !A.uid || A.dongBo === 'ok'; }
+function gonLua15(id){   /* lứa đã xoá hẳn ⇒ còn dấu đã xoá, bỏ số liệu + ảnh */
+  var L = A.lua[id]; if(!L || !L.xoa) return false;
+  var thua = Object.keys(L).some(function(k){ return !DON15_GIU[k]; }); if(!thua) return false;
+  (Array.isArray(L.benh) ? L.benh : []).forEach(function(b){ (b && Array.isArray(b.anh) ? b.anh : []).forEach(function(ma){ try{ boAnh(ma, id); }catch(e){} }); });
+  var g = {}; Object.keys(DON15_GIU).forEach(function(k){ if(L[k] != null) g[k] = L[k]; }); g.xoa = 1;
+  A.lua[id] = g; return true;
+}
+function donDuLieu15(ep){
+  if(!dongBoXong15()) return;
+  var nay = homNay(); if(!ep && LS(DON15, '') === nay) return;
+  /* 1. lứa đã xoá hẳn (chỉ máy chủ, đồng bộ xong) */
+  if(!laTho()){ for(var id in A.lua) if(TG.own(A.lua, id) && A.lua[id] && A.lua[id].xoa){ if(gonLua15(id)) luuLua(id); } }
+  /* 2. kế hoạch nhập lứa đã xong lâu */
+  if(!laTho() && Array.isArray(A.kho.khNhap)){ var han = TG.congNgay(nay, -180), truoc = A.kho.khNhap.length; A.kho.khNhap = A.kho.khNhap.filter(function(x){ return !(x && x.xong && TG.ngayRaDate(x.ngay) && x.ngay < han); }); if(A.kho.khNhap.length !== truoc) luuKho(); }
+  /* 3. ảnh thừa trên máy này (và trên máy chủ nếu đã gửi) */
+  anhTatCa(function(ds){
+    if(!dongBoXong15()) return;
+    var dung = anhDangDung15(), han3 = TG.congNgay(nay, -3), tam = [], bo = [];
+    ds.forEach(function(x){
+      if(!x || typeof x.ma !== 'string' || x.ma.indexOf('anh_') !== 0 || dung[x.ma]) return;
+      if(x.gui === 2){ if(Date.now() - (+x.luc || 0) > 864e5) tam.push(x); return; }
+      if(String(x.ngay || '') <= han3) bo.push(x);
+    });
+    if(bo.length > 10 && bo.length > ds.length * 0.6) return;   /* lạ (số liệu chưa về đủ?) ⇒ không xoá, để lần sau */
+    tam.forEach(function(x){ anhBo(x.ma); });
+    bo.forEach(function(x){ if(x.gui === 1) boAnh(x.ma, x.lua || ''); else anhBo(x.ma); });
+    LSet(DON15, nay);
+  });
+}
+setTimeout(function(){ try{ donDuLieu15(); }catch(e){} }, 45000);
+setInterval(function(){ try{ donDuLieu15(); }catch(e){} }, 6 * 3600e3);
+Wn.TGP.anhCat = anhCat; Wn.TGP.anhLay = anhLay; Wn.TGP.anhTatCa = anhTatCa; Wn.TGP.guiAnhCho = guiAnhCho; Wn.TGP.choGui15 = choGui15; Wn.TGP.anhDangDung15 = anhDangDung15; Wn.TGP.donDuLieu15 = donDuLieu15; Wn.TGP.gonLua15 = gonLua15;
 napTatCa(); apTheme(); apCoChu();
 /* máy này từng đăng nhập ⇒ chờ bản lứa trên máy chủ rồi mới tự tạo lứa (tránh tạo lứa trùng); mất mạng quá 12 giây thì thôi chờ */
 try{ if(localStorage.getItem('tgp_chu_v1')){ A.choLua = true; setTimeout(function(){ if(!A.uid && A.choLua){ A.choLua = false; hoaGiai(); ve(); } }, 12000); } }catch(e){}
@@ -9157,6 +9212,9 @@ var BAI = [
     'Chi tiết đàn → 🎯 Mục tiêu lời → Đặt mong lời mỗi con bao nhiêu (máy chủ). App nhân với số con lúc thả ra mục tiêu cả lứa.\n• App so với lời ước khi bán (theo đoán ngày bán lời nhất, cần có giá bán dự kiến hoặc giá gà ngoài chợ): hơn hay kém mục tiêu bao nhiêu, thanh màu cho dễ nhìn.\n• Kém mục tiêu thì app tính giá bán cần khoảng bao nhiêu mỗi ký để đạt. Kém trên 10% thì Hôm nay nhắc.\n• Lứa đã xong thì so bằng lời thật.' },
   { id:'ravao11', ten:'🚪 Sổ người, xe ra vào trại (chống bệnh)', tu:'ra vao nguoi ra vao xe ra vao so ra vao sat trung khach vao trai xe vao trai an toan sinh hoc chong benh', chi:'ravao11', nd:
     'Hôm nay → thẻ 📝 Cuối ngày → 🚪 Người, xe ra vào (hoặc Thêm → 🚪 Sổ người, xe ra vào). Thợ cũng ghi được.\n• Ghi: người hay xe, giờ vào, ai, vào làm gì (mua gà, giao cám, thú y…), biển số xe, đã sát trùng chưa, mấy ngày nay có tới trại gà khác, chợ gà, lò mổ không.\n• Người, xe từ trại khác, chợ gà dễ mang bệnh vào: hạn chế cho vào chuồng, bắt rửa tay, nhúng ủng, phun xe.\n• Chưa sát trùng hoặc mới từ trại khác vào thì Hôm nay nhắc. Gà bệnh thì xem sổ này mấy ngày trước để biết bệnh từ đâu vào.' },
+  /* [TGP42] app tự dọn dữ liệu thừa */
+  { id:'don15', ten:'🧹 App tự dọn dữ liệu thừa', tu:'don du lieu du lieu thua phinh nang bo nho day anh thua xoa anh dung luong', chi:'don15', nd:
+    'App tự dọn để không phình dữ liệu:\n• Ảnh chụp mà không bấm Lưu thì không gửi lên mạng, hôm sau app tự xoá khỏi máy.\n• Mỗi ngày 1 lần, ảnh không còn dùng (báo cáo, hóa đơn, gà bệnh đã xoá hoặc đã bỏ ảnh khi sửa) được xoá trên máy và trên mạng.\n• 🗑 Xoá hẳn lứa: app bỏ hết nhật ký, cân, bệnh, ảnh của lứa đó, chỉ giữ tên và ngày.\n• Kế hoạch nhập lứa đã xong quá 6 tháng tự bỏ.\nSố liệu đang dùng (nhật ký, kho, bán, lứa đã nuôi) app giữ nguyên.' },
   /* [TGP40] mã QR chuồng · chụp hóa đơn · báo cáo tuần · so lứa tốt nhất · chuẩn bị trước lứa */
   { id:'qr14', ten:'🔳 Mã QR dán chuồng', tu:'ma qr qr chuong dan chuong quet ma ma vach in ma quet chuong', chi:'qr14', nd:
     'Thêm → 🔳 Mã QR dán chuồng: mỗi đàn 1 mã. Bấm 🖨 In mã tất cả các đàn, hoặc 🖼 Lưu ảnh từng mã đem ra tiệm in. Bọc nilon, dán ở cửa chuồng.\n• Thợ mở app, bấm 📷 Quét mã chuồng ở Hôm nay, đưa camera vào mã: app mở bảng việc của đúng đàn đó (ghi nhật ký, +1 chết, nhập cám, nhiệt độ, gà bệnh, cân mẫu).\n• Camera điện thoại quét cũng được, mở bằng Chrome (máy đã đăng nhập app). Zalo quét thì mở trang khác, không có số liệu.\n• Bán xong đàn thì mã đó hết dùng; lứa mới in mã mới.' },
@@ -9224,6 +9282,7 @@ var CHI = {
   dutrucam:[{ tab:'kho', sel:'#tg-dutru7', chu:'Đây là dự trù cám: mỗi đàn còn ăn bao nhiêu bao tới ngày bán, cám trong kho đủ tới ngày nào, cần đặt thêm bao nhiêu.' }],
   donchuong:[{ tab:'cai', sel:'#tg-vs7', chu:'Ghi mấy ngày dọn chuồng, sát trùng, thay trấu 1 lần rồi bấm Lưu. Tới ngày, việc tự hiện ở Hôm nay.' }],
   giacho:[{ tab:'them', sel:'.tg-luoi [data-a="giaCho"]', chu:'Bấm 💰 Giá gà ngoài chợ để ghi giá mỗi lần biết giá, xem giá lên xuống.' }],
+  don15:[{ tab:'cai', sel:'#tg-main', chu:'App tự dọn mỗi ngày, không cần bấm gì.' }],   /* [TGP42] */
   qr14:[{ tab:'them', sel:'.tg-luoi [data-a="qr14"]', chu:'Bấm 🔳 Mã QR dán chuồng để in mã.' }, { tab:'nay', sel:'[data-a="quet14"]', chu:'Thợ bấm 📷 Quét mã chuồng, đưa camera vào mã.' }],   /* [TGP40] */
   hd14:[{ tab:'kho', sel:'[data-a="hd14"]', chu:'Bấm 🧾 Chụp hóa đơn nhập kho.' }],
   bct14:[{ tab:'them', sel:'.tg-luoi [data-a="bct14"]', chu:'Bấm 📊 Báo cáo tuần.' }],
@@ -9301,6 +9360,8 @@ function traLoi(cau){
   var moi = function(fn){ if(!ds.length){ out.push('Chưa có đàn nào đang nuôi. Thêm đàn ở thẻ 🐔 Đàn.'); return; } ds.forEach(function(f){ var L = A.lua[f.id]; if(L) out.push(fn(f, L)); }); };
   var tieu = function(f){ return '▪ ' + f.name + ': '; };
   var k12 = ' ' + k.replace(/[^a-z0-9]+/g, ' ') + ' ';   /* [TGP37] trước các bài viết chung (để "mất điện", "đặt hàng" không lạc sang bài số điện, đặt thuốc) */
+  /* [TGP42] dọn dữ liệu thừa */
+  if(coTu(k12, [' don du lieu ', ' du lieu thua ', ' phinh ', ' bo nho day ', ' anh thua ', ' dung luong '])) return '🧹 App tự dọn: ảnh chụp mà không bấm Lưu thì không gửi lên mạng và tự xoá; mỗi ngày 1 lần xoá ảnh không còn dùng (trên máy và trên mạng); lứa đã 🗑 Xoá hẳn thì bỏ hết số liệu, ảnh của lứa đó. Số liệu đang dùng giữ nguyên.';
   /* [TGP40] mã QR · hóa đơn · báo cáo tuần · so lứa tốt nhất · chuẩn bị trước lứa */
   if(coTu(k12, [' ma qr ', ' qr chuong ', ' quet ma ', ' dan chuong ', ' in ma '])) return '🔳 Thêm → 🔳 Mã QR dán chuồng: in mã từng đàn dán ở cửa chuồng. Thợ bấm 📷 Quét mã chuồng ở Hôm nay, đưa camera vào mã là mở đúng đàn để ghi.';
   if(coTu(k12, [' hoa don ', ' chup hoa don ', ' nhap nhieu mon '])){
@@ -10888,7 +10949,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP41";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP42";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -11770,7 +11831,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-23-TGP41";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-23-TGP42";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
