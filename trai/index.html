@@ -2631,7 +2631,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-23-TGP32';
+window.TGP_VER = '2026-12-23-TGP33';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -7447,13 +7447,13 @@ function hoiAi10(){
   (S && typeof S.khamAi === 'function' ? S.khamAi(parts) : Promise.reject(new Error('khong-co')))
   .then(function(x){
     var j = x.j || {}, loi = '', ma = j.loi || '';
-    if(x.st === 401) loi = 'Cần đăng nhập lại tài khoản rồi bấm lại.';
+    if(ma === 'dang-nhap' || (x.st === 401 && !ma)) loi = 'Cần đăng nhập lại tài khoản rồi bấm lại.';
     else if(ma === 'tat') loi = 'Chủ phần mềm đang tắt phần AI xem ảnh. Dùng cách bấm chọn dấu hiệu ở trên.';
     else if(ma === 'het-han') loi = 'Tài khoản đã hết hạn nên chưa dùng AI xem ảnh được.';
     else if(ma === 'het-luot-khach') loi = 'Tài khoản đã nhờ AI ' + (j.toiDa || AI10_NGAY) + ' lần hôm nay. Mai dùng tiếp, hoặc dùng cách bấm chọn dấu hiệu ở trên.';
     else if(ma === 'het-luot-ai' || x.st === 429) loi = 'AI đang hết lượt miễn phí hôm nay. Mai thử lại, hoặc dùng cách bấm chọn dấu hiệu ở trên.';
     else if(ma === 'du-lieu') loi = 'Ảnh gửi không đúng. Chụp lại rồi bấm lại.';
-    else if(x.st >= 400) loi = 'AI chưa dùng được. Báo chủ phần mềm kiểm lại phần AI trong app Quản Trị.';
+    else if(x.st >= 400) loi = 'AI chưa dùng được. Báo chủ phần mềm kiểm lại phần AI trong app Quản Trị.' + (j.ma ? ' (mã lỗi ' + String(+j.ma || '') + (j.ly ? ' ' + String(j.ly).slice(0, 80) : '') + ')' : '');
     var r = loi ? null : docKqAi10(j.t);
     if(x.st === 200) congAi10();   /* chỉ đếm lần AI trả lời */
     AI10.kq = r || { loi:loi || 'AI trả lời không đọc được. Bấm lại, hoặc chụp ảnh rõ hơn.' };
@@ -9196,7 +9196,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP32";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP33";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -10078,7 +10078,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-23-TGP32";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-23-TGP33";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -11368,7 +11368,9 @@ async function khamAi(parts){
     body:JSON.stringify({ contents:[{ role:"user", parts }], generationConfig:{ temperature:0.2, maxOutputTokens:4096, responseMimeType:"application/json" } }) }), 70000);
   const j = await r.json().catch(() => ({}));
   if(r.status === 429) return { st:429, j:{ loi:"het-luot-ai" } };
-  if(!r.ok){ AI10C = null; return { st:r.status, j:{ loi:"ai-loi" } }; }
+  if(!r.ok){ AI10C = null;   /* [AI10b] mang mã lỗi của Google về cho dễ dò */
+    const er = (j && j.error) || {}, ly = [er.status, ((er.details || []).find(x => x && x.reason) || {}).reason].filter(Boolean).join(" ").replace(/[^A-Z0-9_ ]/g, "").slice(0, 80);
+    return { st:r.status, j:{ loi:"ai-loi", ma:r.status, ly } }; }
   let t = ""; try{ t = (j.candidates[0].content.parts || []).map(p => p.text || "").join(""); }catch(e){}
   return { st:200, j:{ t:String(t).slice(0, 20000) } };
 }
