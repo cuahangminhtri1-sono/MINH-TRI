@@ -2642,7 +2642,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-24-TGP53';
+window.TGP_VER = '2026-12-24-TGP54';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -10108,7 +10108,7 @@ var BAI = [
     'Chủ lên 🐣 Kế hoạch nhập lứa (Thêm). Trước ngày nhập 14 ngày, Hôm nay hiện thẻ 🐣 Chuẩn bị nhập gà với 9 việc có hạn: đặt giống (trước 10 ngày), mua cám gà con (5 ngày), vaccine cất tủ lạnh, thuốc úm, trấu, sát trùng lần cuối (3 ngày), thử đèn úm rèm máng (2 ngày), bật đèn sưởi (1 ngày), pha nước đường điện giải (ngày gà về).\n• Bấm từng việc để đánh dấu xong (thợ cũng đánh dấu được). Tới hạn chưa làm thì app nhắc.' },
   /* [TGP38] chế độ gọn · kiểm kho · soát số · bệnh theo thời tiết · theo tháng · trống chuồng · gà sạch · nhiệt độ ngoài trời */
   { id:'gon13', ten:'👷 Chế độ gọn cho máy thợ', tu:'che do gon may tho gon gang tho gia tho khong biet chu bot nut an bot', chi:'gon13', nd:
-    'Máy chủ: Cài đặt → 👷 Máy thợ: chế độ gọn (mặc định đang bật).\n• Bật thì máy thợ chỉ thấy việc hôm nay, 3 nút lớn 🚨 🔊 🎤, các đàn cần làm, và ở mục Thêm chỉ còn: báo cáo cuối ngày, chuyện gấp, ra vào, khám bệnh, số điện, tóm tắt, đơn đặt hàng, kiểm kho, tính liều, trợ lý.\n• Tắt thì máy thợ thấy đủ như trước (vẫn không thấy tiền).' },
+    'Máy chủ: Cài đặt → 👷 Máy thợ: chế độ gọn (mặc định đang bật).\n• Bật thì máy thợ chỉ thấy việc hôm nay, nút 🚨 Có chuyện gấp, thẻ 📝 Cuối ngày (báo cáo, tóm tắt, người xe ra vào), các đàn cần làm. Mục Thêm chỉ còn: tính liều, trợ lý, khám bệnh, sổ thú y, mã QR chuồng, đơn đặt cám thuốc, cài đặt. 📦 Kho có số điện, kiểm kho, hóa đơn.\n• Tắt thì máy thợ thấy đủ như trước (vẫn không thấy tiền).' },
   { id:'kk13', ten:'📦 Kiểm kho đếm thật', tu:'kiem kho dem kho dem that kho lech thieu kho mat hang hao hut kho kiem ke', chi:'kk13', nd:
     '📦 Kho → 📦 Kiểm kho đếm thật. Ra kho đếm thật từng món (bao cám, chai thuốc…), ghi số đếm được. Món không đếm thì để trống.\n• App so với sổ kho: lệch (thiếu hoặc dư) thì máy chủ thấy dòng nhắc ở 🔔 Hôm nay có gì lạ.\n• Lâu 7 ngày chưa kiểm thì app nhắc.\n• App không tự sửa sổ kho: lệch thì chủ xem lại phiếu nhập, xuất cho đúng.' },
   { id:'ss13', ten:'🔎 Soát số ghi sai', tu:'soat so ghi sai ghi nham so la sai so nhap nham kiem tra so lieu', chi:'ss13', nd:
@@ -11847,7 +11847,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-24-TGP53";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-24-TGP54";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -12729,7 +12729,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-24-TGP53";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-24-TGP54";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
