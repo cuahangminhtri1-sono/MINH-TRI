@@ -2631,7 +2631,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-23-TGP44';
+window.TGP_VER = '2026-12-23-TGP45';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -3332,7 +3332,7 @@ function theDanNay(f, ngay){
 function danhDauViec(fid, vid){
   var L = A.lua[fid]; if(!L) return;
   var ngay = homNay(), r = nkNgay(L, ngay, true); if(!TG.laObj(r.v)) r.v = {};
-  if(r.v[vid]){ delete r.v[vid]; }
+  if(r.v[vid]){ var anh16 = r.v[vid] && r.v[vid].anh; delete r.v[vid]; if(anh16){ try{ boAnh(anh16, fid); }catch(e){} } }   /* [TGP45] bỏ ✓ thì bỏ luôn ảnh lúc cho */
   else{
     r.v[vid] = { g:gioPhut(), ai:tenNguoi() };
     /* đánh dấu thuốc ⇒ ghi thuốc đã dùng (để tính ngưng thuốc trước khi bán) */
@@ -7950,7 +7950,7 @@ function viecDoc12(ngay){
   t.push('Việc hôm nay, ngày ' + TG.dm(ngay) + '.');
   ds.forEach(function(f){
     var L = A.lua[f.id]; if(!L) return;
-    var k = kh(f, L, ngay), v = ((L.nk && L.nk[ngay]) || {}).v || {}, con = k.viec.filter(function(x){ return !v[x.id]; });
+    var k = kh(f, L, ngay), v = ((L.nk && L.nk[ngay]) || {}).v || {}, con = viecCua16(k.viec).filter(function(x){ return !v[x.id]; });   /* [TGP45] máy thợ chỉ đọc việc của mình */
     var ch = null; try{ ch = camHomNay(f, L, ngay, k.cam); }catch(e){ ch = null; }
     t.push(f.name + (isFinite(k.N) && k.N >= 0 ? ', ' + k.N + ' ngày tuổi' : '') + ', còn ' + soVN(k.song, 0) + ' con.'
       + (ch && ch.kg > 0 ? ' Cám khoảng ' + soVN(ch.kg, 1) + ' ký một ngày.' : '')
@@ -9085,7 +9085,7 @@ function tenTho16(){
 function aiLam16(x){ var g = giao16(); return x && x.loai && g[x.loai] ? String(g[x.loai]) : ''; }
 function viecCua16(ds){
   if(!laTho()) return ds;
-  var me = tenNguoi(), loc = ds.filter(function(x){ var a = aiLam16(x); return !a || a === me; });
+  var me = boDauThuong(tenNguoi()), loc = ds.filter(function(x){ var a = aiLam16(x); return !a || boDauThuong(a) === me; });   /* [TGP45] tên viết hoa, thường, có dấu hay không vẫn khớp */
   return loc;
 }
 function moGiao16(){
@@ -11230,7 +11230,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP44";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP45";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -12112,7 +12112,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-23-TGP44";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-23-TGP45";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
