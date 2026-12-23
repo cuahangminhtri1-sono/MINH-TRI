@@ -2631,7 +2631,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-23-TGP38';
+window.TGP_VER = '2026-12-23-TGP39';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -6786,7 +6786,7 @@ function moXemPg8(id){
 var PG8 = { qr:null };
 function chuPg8(p){
   var n = nhCai8(), t = conTra8(p), tr = traiCai8();
-  return ['🧾 PHIẾU GIAO GÀ SỐ ' + p.so + ' · ' + TG.dmy(p.ngay) + (tr.ten ? ' · ' + tr.ten : '')].concat(dongPg8(p).map(function(r){ return '▪ ' + r[0] + ': ' + r[1]; }))
+  return ['🧾 PHIẾU GIAO GÀ SỐ ' + p.so + ' · ' + TG.dmy(p.ngay) + (tr.ten ? ' · ' + tr.ten : '')].concat(dongPg8(p).map(function(r){ return '▪ ' + r[0] + ': ' + r[1]; }), (function(s){ return s.length ? ['', '🌿 Thông tin gà sạch:'].concat(s.map(function(r){ return '▪ ' + r[0] + ': ' + r[1]; })) : []; })(sachDong13(p)))   /* [SACH13] */
     .concat(n && t > 0 ? ['', 'Chuyển khoản ' + tien(t) + ': ' + (n.nh || '') + ' · STK ' + n.stk + (n.chu ? ' · ' + n.chu : ''), 'Nội dung: ' + noiDungCK8(p), 'Mã QR: ' + qr8(p)] : [])
     .concat(tr.sdt ? ['', 'Liên hệ: ' + tr.sdt] : []).join('\n');
 }
@@ -6794,6 +6794,7 @@ function anhPg8(p){
   var tr = traiCai8(), n = nhCai8(), t = conTra8(p);
   var dong = [{ t:tr.ten || 'TRẠI GÀ', sz:26, b:1 }].concat(tr.sdt ? [{ t:'ĐT: ' + tr.sdt, sz:20, c:'#555' }] : [], [{ gap:6 }, { t:'PHIẾU GIAO GÀ' + (p.so ? ' SỐ ' + p.so : ''), sz:28, b:1, c:'#1f6f3a' }, { t:'Ngày ' + TG.dmy(p.ngay), sz:20, c:'#555' }, { hr:1 }]);
   dongPg8(p).forEach(function(r){ dong.push({ t:r[0], r:r[1], sz:22, b:/Còn phải trả|Thành tiền/.test(r[0]) ? 1 : 0 }); });
+  (function(s){ if(s.length){ dong.push({ hr:1 }, { t:'🌿 THÔNG TIN GÀ SẠCH', sz:22, b:1, c:'#2e7d32' }); s.forEach(function(r){ dong.push({ t:r[0] + ': ' + r[1], sz:19 }); }); } })(sachDong13(p));   /* [SACH13] */
   if(n && t > 0) dong.push({ hr:1 }, { t:'Quét mã để chuyển khoản ' + tien(t), sz:22, b:1 }, { t:(n.nh || '') + ' · STK ' + n.stk + (n.chu ? ' · ' + n.chu : ''), sz:18, c:'#555' }, { t:'Nội dung: ' + noiDungCK8(p), sz:18, c:'#555' });
   var cv = veAnh(dong); if(!cv) return null;
   var im = PG8.qr && PG8.qr.url === qr8(p) ? PG8.qr.im : null;
@@ -8346,7 +8347,7 @@ function soat13(ngay){
   var out = [];
   danDangNuoi().forEach(function(f){
     var L = A.lua[f.id]; if(!L) return;
-    var nk = TG.laObj(L.nk) ? L.nk : {}, dau = +L.dau || 0, tc = 0, tl = 0;
+    var nk = TG.laObj(L.nk) ? L.nk : {}, dau = (+L.dau || 0) + (+L.dc || 0), tc = 0, tl = 0;
     Object.keys(nk).forEach(function(d){ var r = nk[d] || {}; tc += +r.chet || 0; tl += +r.loai || 0; if(d > ngay && (r.chet != null || r.loai != null || r.nuoc != null)) out.push({ muc:'vang', chu:'Có số ghi vào ngày ' + TG.dmy(d) + ' (sau hôm nay). Ghi nhầm ngày?', viec:'nk13', dan:f, d:d }); });
     if(dau > 0 && tc + tl > dau) out.push({ muc:'do', chu:'Chết + loại cộng lại ' + soVN(tc + tl, 0) + ' con, nhiều hơn số thả ' + soVN(dau, 0) + ' con. Xem lại nhật ký.', viec:'nk13', dan:f });
     for(var i = 0; i <= 30; i++){
@@ -8355,9 +8356,13 @@ function soat13(ngay){
       if(c > 20 && +r.chet > c * 0.2) out.push({ muc:'vang', chu:'Ngày ' + TG.dm(d) + ' ghi chết ' + r.chet + ' con, hơn 1/5 đàn. Ghi nhầm số?', viec:'nk13', dan:f, d:d });
     }
     try{
-      var ct = TG.camTheoNgay(L, A.kho, ngay), ks = Object.keys(ct.ngay).filter(function(d){ return d >= TG.congNgay(ngay, -30); }).sort(), vs = ks.map(function(d){ return +ct.ngay[d] || 0; }).filter(function(v){ return v > 0; }).sort(function(a, b){ return a - b; });
-      var giua = vs.length >= 5 ? vs[Math.floor(vs.length / 2)] : 0;
-      if(giua > 0) ks.forEach(function(d){ var v = +ct.ngay[d] || 0; if(v > giua * 3) out.push({ muc:'vang', chu:'Ngày ' + TG.dm(d) + ' cám ' + soVN(v, 1) + ' kg, gấp ' + soVN(v / giua, 1) + ' lần ngày thường. Xem lại đợt cám đã ghi.', viec:'cam13', dan:f }); });
+      var ct = TG.camTheoNgay(L, A.kho, ngay), ks = Object.keys(ct.ngay).filter(function(d){ return d >= TG.congNgay(ngay, -37); }).sort(), bao = 0;   /* so với 7 ngày trước đó (gà lớn dần, không so cả tháng) */
+      ks.forEach(function(d, i){
+        var v = +ct.ngay[d] || 0; if(d < TG.congNgay(ngay, -30) || !(v > 0) || bao >= 2) return;
+        var tr = ks.slice(Math.max(0, i - 7), i).map(function(q){ return +ct.ngay[q] || 0; }).filter(function(x){ return x > 0; }).sort(function(a, b){ return a - b; });
+        var giua = tr.length >= 4 ? tr[Math.floor(tr.length / 2)] : 0;
+        if(giua > 0 && v > giua * 3){ bao++; out.push({ muc:'vang', chu:'Ngày ' + TG.dm(d) + ' cám ' + soVN(v, 1) + ' kg, gấp ' + soVN(v / giua, 1) + ' lần mấy ngày trước. Xem lại đợt cám đã ghi.', viec:'cam13', dan:f }); }
+      });
     }catch(e){}
     var cm = (Array.isArray(L.cm) ? L.cm : []).filter(function(x){ return x && +x.n > 0 && +x.kg > 0 && TG.ngayRaDate(x.ngay); }).sort(function(a, b){ return String(a.ngay).localeCompare(String(b.ngay)); });
     for(var j = 1; j < cm.length; j++){ var a = cm[j - 1].kg / cm[j - 1].n, b = cm[j].kg / cm[j].n; if(cm[j].ngay >= TG.congNgay(ngay, -30) && b < a * 0.85) out.push({ muc:'vang', chu:'Cân mẫu ' + TG.dm(cm[j].ngay) + ' được ' + soVN(b, 2) + ' kg/con, nhỏ hơn lần trước (' + soVN(a, 2) + ' kg/con). Ghi nhầm số con hay số ký?', viec:'can13', dan:f }); }
@@ -8410,7 +8415,7 @@ function gomMua13(){
     var L = A.lua[id]; if(!L || L.xoa) continue;
     benhLua(L).forEach(function(b){ var m = String(b.ngay).slice(5, 7), x = o(m); x.benh++; x.nam[String(b.ngay).slice(0, 4)] = 1; (b.dh || []).forEach(function(k){ x.dh[k] = (x.dh[k] || 0) + 1; }); });
     var nk = TG.laObj(L.nk) ? L.nk : {}, dau = +L.dau || 0;
-    Object.keys(nk).forEach(function(d){ var c = +nk[d].chet || 0; if(c > 0 && (c >= 5 || (dau > 0 && c / dau >= 0.01))){ var x = o(d.slice(5, 7)); x.chet += c; x.nam[d.slice(0, 4)] = 1; } });
+    Object.keys(nk).forEach(function(d){ var c = +(nk[d] || {}).chet || 0; if(c > 0 && c >= Math.max(5, dau * 0.005)){ var x = o(d.slice(5, 7)); x.chet += c; x.nam[d.slice(0, 4)] = 1; } });
   }
   return th;
 }
@@ -8480,9 +8485,9 @@ function vacDaLam13(fid, den){
   });
   return Object.keys(ten);
 }
-function sach13(p){
-  if(A.cai.sach13 === 0 || !p || !p.fid || !A.lua[p.fid]) return '';
-  var L = A.lua[p.fid], f = fCua(L), e = function(s){ return esc(String(s == null ? '' : s)); }, d = TG.ngayRaDate(p.ngay) ? p.ngay : homNay();
+function sachDong13(p){
+  if(A.cai.sach13 === 0 || !p || !p.fid || !A.lua[p.fid]) return [];
+  var L = A.lua[p.fid], f = fCua(L), d = TG.ngayRaDate(p.ngay) ? p.ngay : homNay();
   var n = TG.tuoi(f.hatch, d), ng = null; try{ ng = TG.hanNgung(L, f, A.mt ? GN.S : null, ''); if(ng && ng.den && ng.den < TG.congNgay(d, -120)) ng = null; }catch(x){ ng = null; }
   var vac = vacDaLam13(p.fid, d), r = [];
   if(isFinite(n) && n >= 0) r.push(['Gà nuôi', n + ' ngày (vào ' + TG.dmy(f.hatch) + ')']);
@@ -8490,6 +8495,10 @@ function sach13(p){
   if(vac.length) r.push(['Vaccine đã làm', vac.slice(0, 6).join('; ')]);
   if(ng && ng.den){ var c = TG.cachNgay(ng.den, d); r.push(['Ngưng thuốc', c >= 0 ? 'Đã ngưng thuốc đủ ngày (hết hạn ngưng ' + TG.dm(ng.den) + ')' : 'Chưa hết ngày ngưng thuốc (tới ' + TG.dm(ng.den) + ')']); }
   else r.push(['Ngưng thuốc', 'Không có thuốc phải ngưng trước khi bán']);
+  return r;
+}
+function sach13(p){
+  var r = sachDong13(p), e = function(s){ return esc(String(s == null ? '' : s)); }; if(!r.length) return '';
   return '<div style="margin-top:10px;border:1px dashed #2e7d32;border-radius:8px;padding:8px"><div style="font-weight:800;color:#2e7d32">🌿 THÔNG TIN GÀ SẠCH</div>' + r.map(function(x){ return '<div style="font-size:14px;margin-top:3px"><b>' + e(x[0]) + ':</b> ' + e(x[1]) + '</div>'; }).join('') + '</div>';
 }
 function canhBaoSach13(ngay){   /* bán gà khi chưa hết ngày ngưng thuốc */
@@ -8502,7 +8511,7 @@ function canhBaoSach13(ngay){   /* bán gà khi chưa hết ngày ngưng thuốc
 var GIO13 = { s:7, tr:13, t:20 };
 function ngoai13(r){ return String((r && r.ngoai) || '').split(',').filter(function(x){ return !!GIO13[x]; }); }
 function nutNgoai13(){ return '<button class="btn full" type="button" data-a="nhiet13" style="margin-top:6px">🌤 Lấy nhiệt độ ngoài trời (dự báo)</button><p class="nho muted">App lấy số ngoài trời chỗ trại theo trang dự báo thời tiết, chỉ điền ô còn trống. Trong chuồng thường khác vài độ: đo thật thì ghi số đo thật.</p>'; }
-function datNgoai13(r){ var fm = $('#tg-form'); if(!fm) return; ngoai13(r).forEach(function(b){ var e = fm.elements[b]; if(e && r[b] != null) e.setAttribute('data-ngoai', String(r[b]).replace('.', ',')); }); }
+function datNgoai13(r){ var fm = $('#tg-form'); if(!fm) return; ngoai13(r).forEach(function(b){ var e = fm.elements[b]; if(e && r[b] != null && String(e.value).trim() !== '') e.setAttribute('data-ngoai', String(e.value).trim()); }); }
 function layNhiet13(){
   var fm = $('#tg-form'); if(!fm || !fm.elements.s) return;
   var v = A.cai.viTri; if(!v || !(isFinite(+v.lat) && isFinite(+v.lon))){ toast(laTho() ? 'Chủ trại chưa lưu vị trí trại nên chưa lấy được.' : 'Chưa lưu vị trí trại. Vào Cài đặt → 📍 Lưu vị trí trại.', 5000); return; }
@@ -8553,7 +8562,7 @@ function bam13(a, id, c){
 }
 IC.kk = IC.kho || IC.them; IC.soat = IC.them; IC.mua = IC.lich || IC.them;
 Wn.TGP.gon13 = gon13; Wn.TGP.dsKK13 = dsKK13; Wn.TGP.lech13 = lech13; Wn.TGP.moKK13 = moKK13; Wn.TGP.soat13 = soat13; Wn.TGP.moSoat13 = moSoat13; Wn.TGP.canhBaoTT13 = canhBaoTT13; Wn.TGP.TT13 = TT13;
-Wn.TGP.gomMua13 = gomMua13; Wn.TGP.canhBaoMua13 = canhBaoMua13; Wn.TGP.moMua13 = moMua13; Wn.TGP.luaTrong13 = luaTrong13; Wn.TGP.moTC13 = moTC13; Wn.TGP.sach13 = sach13; Wn.TGP.canhBao13 = canhBao13; Wn.TGP.TC13_VIEC = TC13_VIEC; Wn.TGP.layNhiet13 = layNhiet13; Wn.TGP.ngoai13 = ngoai13;
+Wn.TGP.gomMua13 = gomMua13; Wn.TGP.canhBaoMua13 = canhBaoMua13; Wn.TGP.moMua13 = moMua13; Wn.TGP.luaTrong13 = luaTrong13; Wn.TGP.moTC13 = moTC13; Wn.TGP.sach13 = sach13; Wn.TGP.sachDong13 = sachDong13; Wn.TGP.canhBao13 = canhBao13; Wn.TGP.TC13_VIEC = TC13_VIEC; Wn.TGP.layNhiet13 = layNhiet13; Wn.TGP.ngoai13 = ngoai13;
 napTatCa(); apTheme(); apCoChu();
 /* máy này từng đăng nhập ⇒ chờ bản lứa trên máy chủ rồi mới tự tạo lứa (tránh tạo lứa trùng); mất mạng quá 12 giây thì thôi chờ */
 try{ if(localStorage.getItem('tgp_chu_v1')){ A.choLua = true; setTimeout(function(){ if(!A.uid && A.choLua){ A.choLua = false; hoaGiai(); ve(); } }, 12000); } }catch(e){}
@@ -10423,7 +10432,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP38";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP39";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -11305,7 +11314,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-23-TGP38";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-23-TGP39";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
