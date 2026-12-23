@@ -2631,7 +2631,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-23-TGP39';
+window.TGP_VER = '2026-12-23-TGP40';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -3257,7 +3257,7 @@ function veNay(){
   if(!laTho()) cb = cb.concat(canhBaoNhap9(ngay));   /* [NHAP9] đặt giống, sắp nhập lứa mới */
   cb = cb.concat(canhBaoLo9(ngay));   /* [LO9] lô thuốc sắp hết hạn */
   cb = cb.concat(canhBao11(ngay, ds));   /* [LA11] soát quên · ra vào · mục tiêu lời · khách */
-  cb = cb.concat(canhBao13(ngay));   /* [TGP38] kiểm kho · soát số · thời tiết · mùa · trống chuồng · ngưng thuốc */
+  cb = cb.concat(canhBao13(ngay), canhBao14(ngay));   /* [TGP40] */   /* [TGP38] kiểm kho · soát số · thời tiết · mùa · trống chuồng · ngưng thuốc */
   cb = cb.concat(canhBao12(ngay));   /* [GAP12] chuyện gấp · [AIC12] AI xem ảnh chuồng · [DH12] kho sắp hết */
   var thuTu = { do:0, vang:1, xanh:2 }; cb.sort(function(a, b){ return thuTu[a.muc] - thuTu[b.muc]; });
   h += veLa11(cb, ds);   /* [LA11] hôm nay có gì lạ: bấm dòng mở đúng chỗ */
@@ -3268,6 +3268,7 @@ function veNay(){
   }
   h += veChuongNay9();   /* [CHUONG9] chuông nhắc giờ */
   h += veTC13();   /* [TC13] trống chuồng giữa 2 lứa */
+  h += veCb14(ngay) + veBct14(ngay);   /* [CB14] chuẩn bị trước lứa · [BCT14] báo cáo tuần */
   h += veBc11Nay(ngay);   /* [BC11] báo cáo cuối ngày · tóm tắt Zalo · ra vào */
   h += veCongNay(ngay);   /* [CONG] chấm công hôm nay */
   h += veViecNay(ds, ngay);   /* [TGP8] chủ xem việc hôm nay của thợ */
@@ -4497,6 +4498,7 @@ function veLua(id){
     h += veTienLua(id, f, L, sl, ngay);
     h += veMT11(id, f, L, ngay);   /* [MT11] mục tiêu lời */
     h += veTK12(id, L);   /* [TK12] tổng kết lứa và bài học */
+    if(!laTho()) h += veSo14(id, L);   /* [SO14] so với lứa tốt nhất */
     var gy = goiY(f, L, ngay);
     if(!L.ketThuc){
       if(laGa(L)) h += veDuDoan(id, f, L, ngay);   /* [DDB] đoán ngày bán lời nhất + ngày đủ ký */
@@ -4673,7 +4675,8 @@ function bieuDo(f, L){
 var LOAI_MH = [['cam', '🌾 Cám'], ['thuoc', '💊 Thuốc'], ['vac', '💉 Vaccine'], ['khac', '🧰 Khác']];
 function veKho(){
   var h = '', ngay = homNay(), tho = laTho(), gv = gvKho();
-  h += '<div class="card"><div class="row"><h2 style="margin:0">📦 Kho</h2><span class="sp"></span>' + (tho ? '' : '<button class="btn pri nho" data-a="themMh">➕ Mặt hàng</button>') + '</div>';
+  h += '<div class="card"><div class="row"><h2 style="margin:0">📦 Kho</h2><span class="sp"></span>' + (tho ? '' : '<button class="btn pri nho" data-a="themMh">➕ Mặt hàng</button>') + '</div>'
+    + '<div class="bar" style="margin:6px 0"><button class="btn" type="button" data-a="hd14">🧾 Chụp hóa đơn nhập kho</button><button class="btn" type="button" data-a="kk13">📦 Kiểm kho đếm thật</button></div>';   /* [HD14][KK13] */
   if(!A.kho.mh.length) h += '<div class="rong"><div class="i">📦</div>Chưa có mặt hàng. Thêm cám, thuốc, vaccine để app tự trừ khi ghi nhật ký và nhắc sắp hết.</div>';
   else{
     LOAI_MH.forEach(function(lo){
@@ -4960,6 +4963,8 @@ function veThem(){
   if(!caiDaCai() && !caiTrongKhung()) o.push(['caiapp', 'caiApp', 'Cài app', 'đưa ra màn hình chính', '', 'cai']);   /* [TGP11] */
   o.push(['kiemkho', 'kk13', 'Kiểm kho đếm thật', 'đếm thật, so với sổ', '', 'ngay']);   /* [KK13] */
   if(!tho) o.push(['soat', 'ss13Mo', 'Soát số ghi sai', 'tìm số ghi nhầm', '', 'ngay'], ['mua', 'mua13', 'Bệnh theo tháng', 'tháng nào hay bệnh gì', '', 'lich']);   /* [SS13][MUA13] */
+  o.push(['quet', 'quet14', 'Quét mã chuồng', 'mở đúng đàn để ghi', '', 'ngay'], ['qr', 'qr14', 'Mã QR dán chuồng', 'in mã dán cửa chuồng', '', 'ngay'], ['hoadon', 'hd14', 'Chụp hóa đơn nhập kho', 'nhập nhiều món 1 lần', '', 'ngay']);   /* [QR14][HD14] */
+  if(!tho) o.push(['tuan', 'bct14', 'Báo cáo tuần', '7 ngày qua, gửi Zalo', '', 'tien']);   /* [BCT14] */
   if(gon13()) o = o.filter(function(x){ return GON13.indexOf(x[1]) >= 0 || ['ai', 'cai', 'lieu'].indexOf(x[0]) >= 0; });   /* [GON13] */
   var NHOM_THEM = [['ngay', '📅 Việc hằng ngày'], ['tien', '💰 Tiền bạc'], ['lich', '🗓 Lịch thuốc và giống'], ['cai', '⚙️ Cài đặt']];
   var h = '<div class="card" style="background:transparent;border:0;box-shadow:none;padding:2px 0"><h2>Mọi công cụ</h2>'
@@ -5391,7 +5396,7 @@ D.addEventListener('click', function(e){
       case 'xemTien': chuyenTab('dan'); try{ var hh = $$('#tg-main .card h2').filter(function(x){ return /Lời lỗ cả trại/.test(x.textContent); })[0]; if(hh && hh.scrollIntoView) hh.scrollIntoView({ block:'start' }); }catch(e2){} break;
       case 'canNguon': try{ localStorage.setItem('tgp_can_nguon', c === 'gn' ? 'gn' : 'cgp'); }catch(e2){} ve(); break;
       case 'khungLai': (function(){ var k = khungKey(), f = KH.fr[k]; if(f){ try{ f.parentNode.removeChild(f); }catch(e3){} KH.fr[k] = null; } ve(); })(); break;
-      default: if(!bam7(a, id, c, t) && !bam8(a, id, c, t) && !bam9(a, id, c, t) && !bam10(a, id, c) && !bam11(a, id, c) && !bam12(a, id, c) && !bam13(a, id, c)) bam6(a, id, c, t);   /* [TGP25] chấm công · gà bệnh · nhiệt độ · xuất file · [TGP28] giá chợ · trứng */
+      default: if(!bam7(a, id, c, t) && !bam8(a, id, c, t) && !bam9(a, id, c, t) && !bam10(a, id, c) && !bam11(a, id, c) && !bam12(a, id, c) && !bam13(a, id, c) && !bam14(a, id, c)) bam6(a, id, c, t);   /* [TGP25] chấm công · gà bệnh · nhiệt độ · xuất file · [TGP28] giá chợ · trứng */
     }
   }catch(er){ baoLoi(er, 'bam ' + (t.getAttribute('data-a') || '')); toast('⚠ Có lỗi: ' + (er && er.message || er)); }
 });
@@ -6948,7 +6953,7 @@ function canhBaoNhap9(ngay){
     if(x.xong) return;
     var dd = x.datNgay ? TG.cachNgay(ngay, x.datNgay) : null, dn = TG.cachNgay(ngay, x.ngay);
     if(x.datNgay && !x.daDat && dd <= 2) out.push({ muc:dd < 0 ? 'vang' : 'xanh', chu:'Đặt giống cho lứa nhập ' + TG.dm(x.ngay) + (x.con ? ' (' + soVN(x.con, 0) + ' con' + (x.nguon ? ', ' + x.nguon : '') + ')' : x.nguon ? ' (' + x.nguon + ')' : '') + (dd < 0 ? ': đã quá ngày hẹn đặt ' + (-dd) + ' ngày.' : dd === 0 ? ': nên đặt hôm nay.' : ': nên đặt trước ' + TG.dm(x.datNgay) + '.'), viec:'nhap9' });
-    else if(dn >= 0 && dn <= 2) out.push({ muc:'xanh', chu:'Sắp nhập lứa mới ' + (dn === 0 ? 'hôm nay' : TG.dm(x.ngay)) + (x.con ? ' (' + soVN(x.con, 0) + ' con)' : '') + ': chuồng đã dọn, sát trùng, có trấu, đèn úm chưa?', viec:'nhap9' });
+    /* [CB14] nhắc chuẩn bị trước ngày nhập: xem canhBaoCb14 */
   });
   goiYNhap9(ngay).forEach(function(g){ var d = TG.cachNgay(ngay, g.dat); if(d >= 0 && d <= 2 && TG.cachNgay(ngay, g.ban) <= 30) out.push({ muc:'xanh', chu:'Đàn ' + g.f.name + ' bán khoảng ' + TG.dm(g.ban) + '. Muốn nhập lứa mới khoảng ' + TG.dm(g.nhap) + ' thì nên đặt giống khoảng ' + TG.dm(g.dat) + ' (Thêm → 🐣 Kế hoạch nhập lứa).', viec:'nhap9' }); });
   return out;
@@ -7835,7 +7840,7 @@ function canhBaoNay11(ngay){
   if(!laTho()) cb = cb.concat(canhBaoKho(ngay)); else cb = cb.concat(canhBaoKho(ngay).filter(function(c){ return /Cám/.test(c.chu); }));
   cb = cb.concat(canhBaoTroi(ngay), canhBaoDuTru7(ngay, cb));
   if(!laTho()) cb = cb.concat(canhBaoNo8(ngay), canhBaoNhap9(ngay));
-  cb = cb.concat(canhBaoLo9(ngay), canhBao11(ngay, ds), canhBao12(ngay), canhBao13(ngay));   /* [TGP37][TGP38] */
+  cb = cb.concat(canhBaoLo9(ngay), canhBao11(ngay, ds), canhBao12(ngay), canhBao13(ngay), canhBao14(ngay));   /* [TGP37][TGP38][TGP40] */
   var thuTu = { do:0, vang:1, xanh:2 }; cb.sort(function(a, b){ return thuTu[a.muc] - thuTu[b.muc]; });
   return cb;
 }
@@ -7853,7 +7858,7 @@ function veLa11(cb, ds){
   return h + '</div>';
 }
 function diLa11(c, id){
-  var m = { kho:function(){ chuyenTab('kho'); }, noDL:function(){ moNoDL8(); }, nhap9:function(){ moNhapKH9(); }, bc11:function(){ moBc11(); }, rv11:function(){ moRv11(); }, khach11:function(){ moKhach11(); }, gap12:function(){ moGap12(); }, dh12:function(){ moDonHang12(); }, kk13:function(){ moKK13(); }, mua13:function(){ moMua13(); } };
+  var m = { kho:function(){ chuyenTab('kho'); }, noDL:function(){ moNoDL8(); }, nhap9:function(){ moNhapKH9(); }, bc11:function(){ moBc11(); }, rv11:function(){ moRv11(); }, khach11:function(){ moKhach11(); }, gap12:function(){ moGap12(); }, dh12:function(){ moDonHang12(); }, cb14:function(){ chuyenTab('nay'); }, kk13:function(){ moKK13(); }, mua13:function(){ moMua13(); } };
   if(m[c]){ try{ m[c](); }catch(e){} return; }
   if(c === 'mt11' && id && !laTho()){ moMT11(id); return; }
   if(c === 'tc13' && id && A.lua[id]){ moTC13(id); return; }   /* [TC13] */
@@ -8259,7 +8264,7 @@ function canhBaoAi12(ngay){
 
 /* ─────────── nút trên Hôm nay + gom cảnh báo ─────────── */
 function veNut12(){
-  return '<div class="bar" style="margin:0 0 10px"><button class="btn do" type="button" data-a="gap12Mo" style="font-weight:800">🚨 Có chuyện gấp</button>'
+  return '<div class="bar" style="margin:0 0 10px"><button class="btn do" type="button" data-a="gap12Mo" style="font-weight:800">🚨 Có chuyện gấp</button>' + (danDangNuoi().length ? '<button class="btn" type="button" data-a="quet14">📷 Quét mã chuồng</button>' : '')   /* [QR14] */
     + (Wn.speechSynthesis ? '<button class="btn" type="button" data-a="doc12">' + (DOC12.dang ? '⏹ Dừng đọc' : '🔊 Đọc việc hôm nay') + '</button>' : '')
     + (coNghe12() ? '<button class="btn" type="button" data-a="noi12">🎤 Nói để ghi nhật ký</button>' : '') + '</div>';
 }
@@ -8563,6 +8568,415 @@ function bam13(a, id, c){
 IC.kk = IC.kho || IC.them; IC.soat = IC.them; IC.mua = IC.lich || IC.them;
 Wn.TGP.gon13 = gon13; Wn.TGP.dsKK13 = dsKK13; Wn.TGP.lech13 = lech13; Wn.TGP.moKK13 = moKK13; Wn.TGP.soat13 = soat13; Wn.TGP.moSoat13 = moSoat13; Wn.TGP.canhBaoTT13 = canhBaoTT13; Wn.TGP.TT13 = TT13;
 Wn.TGP.gomMua13 = gomMua13; Wn.TGP.canhBaoMua13 = canhBaoMua13; Wn.TGP.moMua13 = moMua13; Wn.TGP.luaTrong13 = luaTrong13; Wn.TGP.moTC13 = moTC13; Wn.TGP.sach13 = sach13; Wn.TGP.sachDong13 = sachDong13; Wn.TGP.canhBao13 = canhBao13; Wn.TGP.TC13_VIEC = TC13_VIEC; Wn.TGP.layNhiet13 = layNhiet13; Wn.TGP.ngoai13 = ngoai13;
+/* qrcode-generator 1.4.4 — Copyright (c) 2009 Kazuhiko Arase, MIT license (http://www.opensource.org/licenses/mit-license.php). Dùng để vẽ mã QR dán chuồng [QR14]. */
+var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1})},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}(function(){return qrcode});
+/* ═══════════════ [TGP40] 5 MÓN THEO SÁT ĐÀN (23/12/2026) — MINH TRÍ chọn cả 5.
+   36. [QR14] Mã QR dán chuồng: mỗi đàn 1 mã (link app + ?dan=mã đàn). In / lưu ảnh để dán. Quét trong app (📷 Quét mã chuồng) hoặc camera điện thoại ⇒ mở bảng việc nhanh của đàn đó.
+   37. [HD14] Chụp hóa đơn nhập kho: A.kho.hd14 [{ id, ngay, ncc, ai, anh:[ma], ds:[{ mh, ten, sl, gia }], tong, luc }] + phiếu nhập kho 'hd14_<id>_<i>'.
+       Trại QTC có AI (layAi) thì 🤖 AI đọc hóa đơn điền sẵn các dòng. Trại QT: ghi tay nhiều món 1 lần + giữ ảnh hóa đơn.
+   38. [BCT14] Báo cáo tuần: gom 7 ngày (chết, cám đổ, nước, cân, thuốc, bệnh, báo cáo thợ, kiểm kho, chuyện gấp, tiền nhập hàng). Thứ 2 máy chủ thấy thẻ ở Hôm nay để gửi Zalo.
+   39. [SO14] So với lứa tốt nhất: cùng ngày tuổi so hao hụt, cám/con, ký/con với lứa đã bán xong tốt nhất (lời/con cao nhất, không có thì hao hụt thấp nhất).
+   40. [CB14] Nhắc chuẩn bị trước lứa: theo 🐣 Kế hoạch nhập lứa, 9 việc có hạn trước ngày nhập; x.cb14 { việc:ngày đã làm }.
+   ═══════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ─────────── 36. MÃ QR DÁN CHUỒNG ─────────── */
+function linkDan14(id){ var p = String(location.pathname || '/').replace(/index\.html$/, ''); return location.origin + p + '?dan=' + encodeURIComponent(id); }
+function qrAnh14(chu){ try{ var q = qrcode(0, 'M'); q.addData(chu); q.make(); return q.createDataURL(8, 4); }catch(e){ return ''; } }
+function moQR14(){
+  var ds = danDangNuoi(); if(!ds.length){ toast('Chưa có đàn nào đang nuôi'); return; }
+  var h = '<p class="nho muted">Mỗi đàn 1 mã. In ra giấy (hoặc lưu ảnh đem đi in), bọc nilon, dán ở cửa chuồng. Thợ mở app bấm 📷 Quét mã chuồng ở Hôm nay, đưa camera vào mã là mở đúng đàn để ghi. Camera điện thoại quét cũng được (mở bằng Chrome).</p>'
+    + '<button class="btn pri full" type="button" data-a="qr14In">🖨 In mã tất cả các đàn</button>'
+    + ds.map(function(f){ var u = qrAnh14(linkDan14(f.id)); return '<div class="card" style="text-align:center;margin:10px 0"><b style="font-size:18px">' + esc(f.name) + '</b>' + (u ? '<img src="' + u + '" alt="Mã QR ' + esc(f.name) + '" style="display:block;width:200px;max-width:70%;margin:6px auto;background:#fff;image-rendering:pixelated">' : '<div class="nho">Chưa vẽ được mã.</div>') + '<button class="btn nho" type="button" data-a="qr14Anh" data-id="' + esc(f.id) + '">🖼 Lưu ảnh mã này</button></div>'; }).join('');
+  moSheet('🔳 Mã QR dán chuồng', h);
+}
+function htmlQR14(){
+  var tr = {}; try{ tr = traiCai8(); }catch(e){}
+  return '<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Ma QR chuong</title><style>body{font-family:system-ui,Arial,sans-serif;margin:10px;color:#111}.o{display:inline-block;width:46%;margin:1%;border:2px solid #222;border-radius:10px;padding:8px;text-align:center;vertical-align:top;page-break-inside:avoid}img{width:85%;image-rendering:pixelated}b{font-size:22px}</style></head><body>'
+    + danDangNuoi().map(function(f){ return '<div class="o"><b>' + esc(f.name) + '</b><img src="' + qrAnh14(linkDan14(f.id)) + '" alt=""><div>' + esc(tr.ten || 'Trại gà') + '</div><div style="font-size:13px">Mở app Trại Gà, bấm 📷 Quét mã chuồng</div></div>'; }).join('') + '</body></html>';
+}
+function inQR14(){
+  try{
+    var fr = D.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; D.body.appendChild(fr);
+    var d = fr.contentWindow.document; d.open(); d.write(htmlQR14()); d.close();
+    setTimeout(function(){ try{ fr.contentWindow.focus(); fr.contentWindow.print(); }catch(e){ toast('Máy này không in được, bấm 🖼 Lưu ảnh từng mã rồi đem đi in'); } setTimeout(function(){ try{ fr.remove(); }catch(e2){} }, 60000); }, 900);
+  }catch(e){ toast('Máy này không in được, bấm 🖼 Lưu ảnh từng mã rồi đem đi in'); }
+}
+function anhQR14(id){
+  var f = danTheoId(id), u = f ? qrAnh14(linkDan14(id)) : ''; if(!u){ toast('Chưa vẽ được mã'); return; }
+  var im = new Image();
+  im.onload = function(){
+    try{
+      var W = 600, cv = D.createElement('canvas'), g = cv.getContext('2d'); cv.width = W; cv.height = W + 110;
+      g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.imageSmoothingEnabled = false; g.drawImage(im, 40, 70, W - 80, W - 80);
+      g.fillStyle = '#111'; g.textAlign = 'center'; g.font = '700 40px system-ui,Arial,sans-serif'; g.fillText(f.name, W / 2, 50);
+      g.font = '400 24px system-ui,Arial,sans-serif'; g.fillText('Mở app Trại Gà, bấm 📷 Quét mã chuồng', W / 2, W + 40);
+      cv.toBlob(function(b){ if(b) taiTep(b, 'ma-qr-' + tenTep(f.name) + '.png'); else toast('Chưa lưu được ảnh'); }, 'image/png');
+    }catch(e){ toast('Chưa lưu được ảnh'); }
+  };
+  im.onerror = function(){ toast('Chưa lưu được ảnh'); };
+  im.src = u;
+}
+var QUET14 = { s:null, t:0, el:null };
+function coQuet14(){ return !!(Wn.BarcodeDetector && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
+function dungQuet14(){
+  clearInterval(QUET14.t); QUET14.t = 0;
+  try{ if(QUET14.s) QUET14.s.getTracks().forEach(function(k){ k.stop(); }); }catch(e){} QUET14.s = null;
+  try{ if(QUET14.el) QUET14.el.remove(); }catch(e){} QUET14.el = null;
+}
+function quet14(){
+  if(!coQuet14()){ toast('Máy này chưa quét trong app được. Mở camera điện thoại đưa vào mã dán ở chuồng.', 6000); return; }
+  dungQuet14();
+  var o = D.createElement('div'); o.id = 'quet14';
+  o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center';
+  o.innerHTML = '<video playsinline muted style="width:100%;max-height:75vh;object-fit:cover"></video><div style="color:#fff;margin:10px;font-size:18px;text-align:center">Đưa camera vào mã QR dán ở chuồng</div><button type="button" class="btn" data-a="quet14Dong" style="font-size:18px">✕ Đóng</button>';
+  D.body.appendChild(o); QUET14.el = o;
+  var v = o.querySelector('video'), bd = null;
+  try{ bd = new Wn.BarcodeDetector({ formats:['qr_code'] }); }catch(e){ dungQuet14(); toast('Máy này chưa quét trong app được. Mở camera điện thoại quét mã.', 6000); return; }
+  navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment' }, audio:false }).then(function(s){
+    if(QUET14.el !== o){ s.getTracks().forEach(function(k){ k.stop(); }); return; }
+    QUET14.s = s; v.srcObject = s; try{ var pl = v.play(); if(pl && pl.catch) pl.catch(function(){}); }catch(e){}
+    var dang = false;
+    QUET14.t = setInterval(function(){
+      if(dang || !(v.readyState >= 2)) return; dang = true;
+      bd.detect(v).then(function(r){ dang = false; var x = r && r[0] && r[0].rawValue; if(x){ dungQuet14(); xuLyMa14(String(x)); } }).catch(function(){ dang = false; });
+    }, 350);
+  }).catch(function(){ dungQuet14(); toast('Chưa mở được camera. Cho phép app dùng camera rồi thử lại.', 6000); });
+}
+function idTuMa14(s){ var m = /[?&]dan=([^&#\s]+)/.exec(String(s || '')); if(!m) return ''; try{ return decodeURIComponent(m[1]); }catch(e){ return ''; } }
+function xuLyMa14(s){
+  var id = idTuMa14(s);
+  if(!id){ toast('Mã này không phải mã chuồng của app'); return; }
+  if(!A.lua[id] || A.lua[id].ketThuc || !danTheoId(id)){ toast('Mã này là của đàn đã bán xong hoặc không phải trại này. In lại mã ở Thêm → 🔳 Mã QR dán chuồng.', 6000); return; }
+  moChuong14(id);
+}
+var QV14 = [['nk', '📝 Ghi nhật ký'], ['chet1', '💀 +1 chết'], ['doCam', '🌾 Nhập cám'], ['nhiet', '🌡 Nhiệt độ'], ['benh', '🤒 Gà bệnh'], ['canMau', '⚖️ Cân mẫu'], ['xem', '📋 Xem đàn']];
+function moChuong14(id){
+  var L = A.lua[id]; if(!L) return; var f = fCua(L), k = null; try{ k = kh(f, L, homNay()); }catch(e){}
+  var con = k ? k.viec.filter(function(x){ var r = (L.nk && L.nk[homNay()]) || {}; return !(r.v && r.v[x.id]); }) : [];
+  var h = '<p style="font-size:18px">' + (k && isFinite(k.N) ? 'Ngày tuổi <b>' + k.N + '</b> · còn <b>' + soVN(k.song, 0) + '</b> con' : '') + '</p>'
+    + (con.length ? '<div class="nho">Việc hôm nay chưa làm: ' + esc(con.map(function(x){ return x.ten; }).join(' · ')) + '</div>' : '<div class="nho">✓ Việc hôm nay đã đánh dấu xong.</div>')
+    + '<div class="grid2" style="margin-top:10px">' + QV14.map(function(x){ return '<button class="btn' + (x[0] === 'nk' ? ' pri' : '') + '" type="button" data-a="qrViec14" data-id="' + esc(id) + '" data-c="' + x[0] + '" style="min-height:52px;font-size:17px">' + x[1] + '</button>'; }).join('') + '</div>';
+  moSheet('🐔 ' + f.name, h);
+}
+function lamViec14(id, c){
+  var m = { nk:function(){ moNhatKy(id); }, chet1:function(){ themChet1(id); }, doCam:function(){ moDoCam(id); }, nhiet:function(){ moNhiet(id); }, benh:function(){ moGaBenh(id); }, canMau:function(){ moCanMau(id); }, xem:function(){ moDan11(id); } };
+  if(!m[c] || !A.lua[id]) return; dongSheet(); sauKhiDong(function(){ m[c](); });
+}
+function moTuLink14(){
+  var id = idTuMa14(location.search); if(!id) return;
+  try{ history.replaceState(null, '', location.pathname + location.hash); }catch(e){}
+  var n = 0;
+  (function thu(){
+    if(A.lua && A.lua[id] && danTheoId(id) && !A.lua[id].ketThuc){ moChuong14(id); return; }
+    if(++n < 24) setTimeout(thu, 500); else toast('Chưa thấy chuồng của mã này. Đăng nhập đúng tài khoản trại rồi quét lại.', 6000);
+  })();
+}
+setTimeout(function(){ try{ moTuLink14(); }catch(e){} }, 900);
+
+/* ─────────── 37. CHỤP HÓA ĐƠN NHẬP KHO ─────────── */
+var HD14 = { anh:[], lon:{}, doc:null }, HD14_DONG = 8;
+function dsHd14(){ return (Array.isArray(A.kho.hd14) ? A.kho.hd14 : []).filter(function(x){ return x && x.id && TG.ngayRaDate(x.ngay); }).sort(function(a, b){ return (+b.luc || 0) - (+a.luc || 0); }); }
+function nenLon14(file, cb){   /* bản rõ hơn (cạnh dài 1600px) chỉ để gửi AI đọc chữ, không lưu */
+  var url = ''; try{ url = URL.createObjectURL(file); }catch(e){ return cb(null); }
+  var img = new Image();
+  img.onload = function(){ try{ var M = 1600, w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, k = Math.min(1, M / Math.max(w, h, 1)), cv = D.createElement('canvas'); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k)); var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height); cb(cv.toDataURL('image/jpeg', 0.75)); }catch(e){ cb(null); } try{ URL.revokeObjectURL(url); }catch(e){} };
+  img.onerror = function(){ cb(null); try{ URL.revokeObjectURL(url); }catch(e){} };
+  img.src = url;
+}
+function veAnhHd14(){
+  var el = $('#hd14-anh'); if(!el) return;
+  el.innerHTML = HD14.anh.length ? HD14.anh.map(function(ma){ return '<span><img data-ma="' + esc(ma) + '" data-xem="1" alt="ảnh hóa đơn"><button type="button" data-a="hd14BoAnh" data-c="' + esc(ma) + '" aria-label="Bỏ ảnh">✕</button></span>'; }).join('') : '<span class="nho muted">Chưa có ảnh.</span>';
+  try{ napAnhTrang(); }catch(e){}
+}
+function moHd14(){
+  var tho = laTho(), mh = A.kho.mh.filter(function(m){ return m && m.id && !m.xoa; });
+  if(!mh.length){ toast('Kho chưa có mặt hàng. Thêm cám, thuốc ở Kho trước.'); return; }
+  HD14.anh = []; HD14.lon = {}; HD14.doc = null;
+  var ai = aiMo12(), op = '<option value="">— chọn món —</option>' + mh.map(function(m){ return '<option value="' + esc(m.id) + '">' + esc(m.ten) + ' (' + esc(m.dv || '') + ')</option>'; }).join('');
+  var h = '<div class="f"><label>📷 Ảnh hóa đơn (tối đa 3 ảnh)</label><div id="hd14-anh" class="tg6-anh"></div>'
+    + '<div class="grid2" style="margin-top:6px"><label class="btn">📷 Chụp hóa đơn<input type="file" class="hd14-tep" accept="image/*" capture="environment" hidden></label><label class="btn">🖼 Chọn ảnh có sẵn<input type="file" class="hd14-tep" accept="image/*" multiple hidden></label></div></div>'
+    + (ai ? '<button class="btn pri full" type="button" data-a="hd14Ai">🤖 AI đọc hóa đơn, điền sẵn các dòng</button><div id="hd14-ai" class="nho muted" style="margin:4px 0 8px">Mỗi lần đọc tính 1 lượt AI trong ngày. AI có thể đọc sai: xem lại từng dòng trước khi lưu.</div>'
+      : '<p class="nho muted">Ghi từng món theo hóa đơn bên dưới. Ảnh hóa đơn được giữ lại để xem sau.</p>')
+    + '<div class="grid2">' + oNgay('ngay', 'Ngày mua', homNay()) + oChu('ncc', 'Mua của ai (đại lý)', '', 'vd Đại lý Tư Hòa') + '</div>';
+  for(var i = 0; i < HD14_DONG; i++){
+    h += '<div class="' + (tho ? 'grid2' : 'grid3') + '" style="align-items:end' + (i >= 3 ? ';display:none' : '') + '" data-hd14="' + i + '"><div class="f"><label>Món ' + (i + 1) + '</label><select name="m_' + i + '">' + op + '</select></div>'
+      + oSo('sl_' + i, 'Số lượng', '', '') + (tho ? '' : oSo('gia_' + i, 'Giá 1 đơn vị (đ)', '', '')) + '</div>';
+  }
+  h += '<button class="btn nhe full" type="button" data-a="hd14Them" style="margin:4px 0 8px">➕ Thêm dòng</button>' + oChu('ghi', 'Ghi chú', '', 'số hóa đơn…');
+  var cu = dsHd14().slice(0, 5);
+  if(cu.length) h += '<h3>Hóa đơn đã nhập gần đây</h3><ul class="ds">' + cu.map(function(x){ return '<li><div class="c1"><b>' + TG.dm(x.ngay) + '</b>' + (x.ncc ? ' · ' + esc(x.ncc) : '') + ' · ' + esc(x.ai || '') + '<div class="nho">' + esc(x.ds.map(function(r){ return r.ten + ' ' + soVN(r.sl, 2); }).join(', ')) + (!tho && x.tong ? ' · ' + tien(x.tong) : '') + '</div>'
+    + ((x.anh || []).length ? '<div class="tg6-anh">' + x.anh.map(function(ma){ return '<span><img data-ma="' + esc(ma) + '" data-xem="1" alt="ảnh hóa đơn"></span>'; }).join('') + '</div>' : '') + '</div></li>'; }).join('') + '</ul>';
+  moSheet('🧾 Chụp hóa đơn nhập kho', h, function(fm){
+    var ng = giaTri(fm, 'ngay') || homNay(); if(!TG.ngayRaDate(ng) || ng > homNay()){ toast('Ngày mua chưa đúng (không ghi ngày tới)'); return false; }
+    var ds = [], loi = '';
+    for(var i = 0; i < HD14_DONG; i++){
+      var id = giaTri(fm, 'm_' + i), st = String(giaTri(fm, 'sl_' + i)).trim(); if(!id && !st) continue;
+      var m = mh.filter(function(q){ return q.id === id; })[0], sl = soNhap(st), sg = tho ? '' : String(giaTri(fm, 'gia_' + i)).trim(), gia = sg === '' ? (+(m && m.gia) || 0) : Math.round(soNhap(sg));   /* ô giá trống ⇒ giá đã ghi ở món */
+      if(!m){ loi = 'Dòng ' + (i + 1) + ': chọn món'; break; }
+      if(!(sl > 0 && sl < 1e6)){ loi = 'Dòng ' + (i + 1) + ': ghi số lượng'; break; }
+      if(!(gia >= 0 && gia < 1e9)){ loi = 'Dòng ' + (i + 1) + ': giá chưa đúng'; break; }
+      ds.push({ m:m, sl:Math.round(sl * 1000) / 1000, gia:gia });
+    }
+    if(loi){ toast(loi); return false; }
+    if(!ds.length){ toast('Ghi ít nhất 1 món'); return false; }
+    var hd = { id:TG.idMoi('hd'), ngay:ng, ncc:chuSach8(giaTri(fm, 'ncc'), 60), ai:tenNguoi(), anh:HD14.anh.slice(0, 3), ghi:chuSach8(giaTri(fm, 'ghi'), 120), luc:Date.now(),
+      ds:ds.map(function(r){ return { mh:r.m.id, ten:r.m.ten, sl:r.sl, gia:r.gia }; }) };
+    hd.tong = Math.round(ds.reduce(function(s, r){ return s + r.sl * r.gia; }, 0));
+    ds.forEach(function(r, i){
+      if(!tho && r.gia > 0) r.m.gia = r.gia;
+      A.kho.pk.push({ id:'hd14_' + hd.id + '_' + i, mh:r.m.id, ngay:ng, sl:r.sl, tien:Math.round(r.sl * r.gia), ghi:('🧾 Hóa đơn' + (hd.ncc ? ' ' + hd.ncc : '') + (hd.ghi ? ' · ' + hd.ghi : '')).slice(0, 120), ai:tenNguoi(), hd:hd.id });
+    });
+    if(!Array.isArray(A.kho.hd14)) A.kho.hd14 = [];
+    A.kho.hd14.push(hd); if(A.kho.hd14.length > 300) A.kho.hd14 = dsHd14().slice(0, 300);
+    luuKho(); HD14.anh = []; HD14.lon = {}; try{ guiAnhCho(); }catch(e){}
+    ve(); toast('Đã nhập kho ' + ds.length + ' món theo hóa đơn', 4000);
+  }, '💾 Nhập kho');
+  veAnhHd14();
+}
+D.addEventListener('change', function(e){
+  var ip = e.target; if(!ip || !ip.classList || !ip.classList.contains('hd14-tep')) return;
+  var fs = Array.prototype.slice.call(ip.files || []), n = 3 - HD14.anh.length; ip.value = '';
+  if(!fs.length) return; if(n <= 0){ toast('Tối đa 3 ảnh'); return; }
+  fs.slice(0, n).forEach(function(fl){
+    nenAnh(fl, function(d){
+      if(!d){ toast('Ảnh này không mở được, chụp lại nhé'); return; }
+      var ma = TG.idMoi('anh_');
+      anhCat({ ma:ma, lua:'hd14', ngay:homNay(), d:d, gui:0 }, function(ok){
+        if(!ok){ toast('⚠ Máy không lưu được ảnh (bộ nhớ đầy?)'); return; }
+        if(HD14.anh.length < 3){ HD14.anh.push(ma); veAnhHd14(); nenLon14(fl, function(big){ if(big) HD14.lon[ma] = big; }); }
+      });
+    });
+  });
+});
+function deHd14(){
+  var mh = A.kho.mh.filter(function(m){ return m && m.id && !m.xoa; }).map(function(m){ return m.ten + ' (' + (m.dv || '') + ')'; });
+  return 'Đây là ảnh hóa đơn mua hàng cho trại gà ở Việt Nam (cám, thuốc, vaccine, vật tư), có thể in hoặc viết tay. Đọc kỹ từng dòng và chỉ trả về DUY NHẤT một JSON, không viết gì khác:\n'
+    + '{"ncc":"tên người bán hoặc đại lý, không có thì rỗng","ngay":"YYYY-MM-DD, không có thì rỗng","dong":[{"ten":"tên hàng như trên hóa đơn","mon":"tên món y hệt trong danh sách kho nếu đúng là món đó, không chắc thì rỗng","sl":số lượng,"dv":"đơn vị","gia":giá 1 đơn vị bằng đồng,"tien":thành tiền bằng đồng}],"tong":tổng tiền bằng đồng}\n'
+    + 'Danh sách món trong kho: ' + mh.join('; ') + '.\nSố viết 350k hoặc 350 nghìn là 350000. Chữ nào không đọc được thì để rỗng hoặc 0, không đoán bừa.';
+}
+function docHd14(t){
+  t = String(t || '').replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+  var o; try{ o = JSON.parse(t); }catch(e){ var a = t.indexOf('{'), b = t.lastIndexOf('}'); if(a >= 0 && b > a){ try{ o = JSON.parse(t.slice(a, b + 1)); }catch(x){} } }
+  if(!o || typeof o !== 'object') return null;
+  var so = function(v){ if(typeof v === 'number') return isFinite(v) && v > 0 ? v : 0; var t = boDauThuong(String(v == null ? '' : v)), n = soNhap(t.replace(/[^\d.,]/g, '')); if(!(isFinite(n) && n > 0)) return 0; if(/\d\s*(k|nghin|ngan)\b/.test(t)) n *= 1000; else if(/\d\s*(tr|trieu)\b/.test(t)) n *= 1000000; return n; };
+  return { ncc:chuAi10(o.ncc, 60), ngay:TG.ngayRaDate(o.ngay) ? String(o.ngay).slice(0, 10) : '', tong:so(o.tong),
+    dong:(Array.isArray(o.dong) ? o.dong : []).slice(0, 20).map(function(r){ r = r || {}; var sl = so(r.sl), gia = so(r.gia), tien = so(r.tien); if(!gia && tien && sl) gia = Math.round(tien / sl); return { ten:chuAi10(r.ten, 80), mon:chuAi10(r.mon, 80), sl:sl, dv:chuAi10(r.dv, 20), gia:Math.round(gia) }; }).filter(function(r){ return r.ten || r.mon; }) };
+}
+function timMh14(r){
+  var mh = A.kho.mh.filter(function(m){ return m && m.id && !m.xoa; }), k = function(s){ return boDauThuong(String(s || '')).replace(/\s+/g, ' ').trim(); };
+  var a = k(r.mon), b = k(r.ten);
+  return (a && mh.filter(function(m){ return k(m.ten) === a; })[0]) || (b && mh.filter(function(m){ return k(m.ten) === b; })[0])
+    || (b && mh.filter(function(m){ var t = k(m.ten); return t.length >= 3 && (b.indexOf(t) >= 0 || t.indexOf(b) >= 0); })[0]) || null;
+}
+function hoiHd14(){
+  var fm = $('#tg-form'); if(!fm || !fm.elements.m_0) return;
+  if(!aiMo12()){ toast('Phần AI đang tắt'); return; }
+  if(!HD14.anh.length){ toast('Chụp ảnh hóa đơn trước'); return; }
+  var c = AI10.cai || {}; if(demAi10() >= (c.moiNgay || AI10_NGAY)){ toast('Máy này đã nhờ AI ' + (c.moiNgay || AI10_NGAY) + ' lần hôm nay. Mai dùng tiếp, hoặc ghi tay.'); return; }
+  if(navigator.onLine === false){ toast('Máy đang mất mạng'); return; }
+  var o = $('#hd14-ai'); if(o) o.textContent = '🤖 AI đang đọc hóa đơn… (khoảng nửa phút)';
+  var ds = [], xong = 0, ma = HD14.anh.slice(0, 3);
+  ma.forEach(function(m, i){
+    if(HD14.lon[m]){ ds[i] = HD14.lon[m]; if(++xong === ma.length) gui(); return; }
+    anhLay(m, function(r){ ds[i] = r && r.d && ANH_OK.test(r.d) ? r.d : ''; if(++xong === ma.length) gui(); });
+  });
+  function gui(){
+    var anh = ds.filter(Boolean); if(!anh.length){ if(o) o.textContent = 'Ảnh chưa mở được, chụp lại.'; return; }
+    var parts = [{ text:deHd14() }].concat(anh.map(function(d){ var m = /^data:(image\/(?:jpeg|png|webp));base64,/.exec(d); return { inline_data:{ mime_type:m ? m[1] : 'image/jpeg', data:String(d).replace(/^data:image\/(?:jpeg|png|webp);base64,/, '') } }; }));
+    var S = Wn.TGP_SYNC;
+    (S && typeof S.khamAi === 'function' ? S.khamAi(parts) : Promise.reject(new Error('khong-co'))).then(function(r){
+      var j = r.j || {}, o2 = $('#hd14-ai'), fm2 = $('#tg-form');
+      if(r.st !== 200){ if(o2) o2.textContent = r.st === 429 || j.loi === 'het-luot-ai' ? 'AI hết lượt miễn phí hôm nay. Ghi tay nhé.' : j.loi === 'tat' ? 'Chủ phần mềm đang tắt phần AI.' : 'AI chưa dùng được' + (j.ma ? ' (mã lỗi ' + String(+j.ma || '') + ')' : '') + '. Ghi tay nhé.'; return; }
+      congAi10(); var kq = docHd14(j.t);
+      if(!kq || !kq.dong.length){ if(o2) o2.textContent = 'AI không đọc ra món nào. Chụp rõ hơn (đủ sáng, thẳng) hoặc ghi tay.'; return; }
+      if(fm2 !== fm || !fm.elements.m_0){ return; }
+      HD14.doc = kq; dienHd14(fm, kq);
+    }).catch(function(){ var o3 = $('#hd14-ai'); if(o3) o3.textContent = 'Không gửi được ảnh, kiểm tra mạng rồi bấm lại.'; });
+  }
+}
+function dienHd14(fm, kq){
+  var tho = laTho(), i = 0, khong = [];
+  for(var q = 0; q < HD14_DONG; q++) if(giaTri(fm, 'm_' + q) || String(giaTri(fm, 'sl_' + q)).trim()) i = q + 1;
+  kq.dong.forEach(function(r){
+    var m = timMh14(r); if(!m){ khong.push(r.ten || r.mon); return; }
+    if(i >= HD14_DONG){ khong.push(r.ten || m.ten); return; }
+    fm.elements['m_' + i].value = m.id; if(r.sl) fm.elements['sl_' + i].value = String(r.sl).replace('.', ',');
+    if(!tho && r.gia && fm.elements['gia_' + i]) fm.elements['gia_' + i].value = String(r.gia);
+    var row = fm.querySelector('[data-hd14="' + i + '"]'); if(row) row.style.display = '';
+    i++;
+  });
+  if(kq.ncc && !String(giaTri(fm, 'ncc')).trim()) fm.elements.ncc.value = kq.ncc;
+  if(kq.ngay && kq.ngay <= homNay() && kq.ngay >= TG.congNgay(homNay(), -60)) fm.elements.ngay.value = kq.ngay;
+  var o = $('#hd14-ai');
+  if(o) o.innerHTML = '✅ AI đã điền ' + (kq.dong.length - khong.length) + ' dòng' + (!tho && kq.tong ? ', hóa đơn ghi tổng ' + esc(tien(kq.tong)) : '') + '. Xem lại số lượng, giá rồi bấm Nhập kho.'
+    + (khong.length ? '<br>⚠ Món chưa có trong kho (thêm ở Kho rồi chọn tay): <b>' + esc(khong.join(', ')) + '</b>' : '');
+}
+
+/* ─────────── 38. BÁO CÁO TUẦN ─────────── */
+function tuan14(den){ return { tu:TG.congNgay(den, -6), den:den }; }
+function soTuan14(t){
+  var o = { dan:[], tienNhap:0, chiChung:0, bc:0, ngayBc:{}, kk:0, kkLech:0, gap:0, rv:0, hd:0 }, tho = laTho(), trong = function(d){ return d >= t.tu && d <= t.den; };
+  danDangNuoi().forEach(function(f){
+    var L = A.lua[f.id]; if(!L) return;
+    var nk = TG.laObj(L.nk) ? L.nk : {}, chet = 0, loai = 0, nuoc = 0, nN = 0, nkNgay = 0, th = 0, cam = 0;
+    for(var d = t.tu; d <= t.den; d = TG.congNgay(d, 1)){ var r = nk[d]; if(!r) continue; nkNgay++; chet += +r.chet || 0; loai += +r.loai || 0; if(+r.nuoc > 0){ nuoc += +r.nuoc; nN++; } th += (Array.isArray(r.th) ? r.th : []).filter(function(x){ return x && x.dt; }).length; }
+    try{ TG.lanDoCam(L, A.kho).forEach(function(x){ if(trong(x.ngay)) cam += x.kg; }); }catch(e){}
+    var cm = (Array.isArray(L.cm) ? L.cm : []).filter(function(x){ return x && +x.n > 0 && +x.kg > 0 && TG.ngayRaDate(x.ngay) && x.ngay <= t.den; }).sort(function(a, b){ return String(a.ngay).localeCompare(String(b.ngay)); });
+    var cmT = cm.filter(function(x){ return trong(x.ngay); }), cuoi = cmT.length ? cmT[cmT.length - 1] : null, truoc = cuoi ? cm.filter(function(x){ return x.ngay < t.tu; }).pop() : null;
+    var benh = benhLua(L).filter(function(b){ return trong(b.ngay); }).length, k = null; try{ k = kh(f, L, t.den); }catch(e){}
+    o.dan.push({ f:f, L:L, N:k ? k.N : NaN, song:k ? k.song : 0, chet:chet, loai:loai, cam:cam, nuocTb:nN ? nuoc / nN : 0, nkNgay:nkNgay, th:th, benh:benh, kg:cuoi ? cuoi.kg / cuoi.n : 0, kgTruoc:truoc ? truoc.kg / truoc.n : 0 });
+  });
+  A.kho.pk.forEach(function(p){ if(p && +p.sl > 0 && trong(String(p.ngay || ''))) o.tienNhap += +p.tien || 0; });
+  (A.kho.cc || []).forEach(function(c){ if(!c || !(+c.tien > 0) || !TG.ngayRaDate(c.tu) || !TG.ngayRaDate(c.den) || c.den < c.tu) return; var a = c.tu > t.tu ? c.tu : t.tu, b = c.den < t.den ? c.den : t.den; if(b < a) return; o.chiChung += +c.tien * (TG.cachNgay(a, b) + 1) / (TG.cachNgay(c.tu, c.den) + 1); });
+  try{ dsBc11().forEach(function(x){ if(trong(x.ngay)){ o.bc++; o.ngayBc[x.ngay] = 1; } }); }catch(e){}
+  try{ dsKK13().forEach(function(x){ if(trong(x.ngay)){ o.kk++; if(lech13(x).length) o.kkLech++; } }); }catch(e){}
+  try{ o.gap = dsGap12().filter(function(x){ return trong(String(x.ngay || '')); }).length; }catch(e){}
+  try{ o.rv = (Array.isArray(A.kho.rv) ? A.kho.rv : []).filter(function(x){ return x && trong(String(x.ngay || '')); }).length; }catch(e){}
+  o.hd = dsHd14().filter(function(x){ return trong(x.ngay); }).length;
+  o.chiChung = Math.round(o.chiChung); o.tienNhap = Math.round(o.tienNhap);
+  return o;
+}
+function chuTuan14(t){
+  var o = soTuan14(t), tho = laTho(), tr = {}; try{ tr = traiCai8(); }catch(e){}
+  var d = ['📊 BÁO CÁO TUẦN ' + TG.dm(t.tu) + ' – ' + TG.dm(t.den) + (tr.ten ? ' · ' + tr.ten : '')];
+  if(!o.dan.length) d.push('Không có đàn nào đang nuôi.');
+  o.dan.forEach(function(x){
+    var tong = (+x.L.dau || 0) + (+x.L.dc || 0), pt = tong > 0 ? (x.chet + x.loai) / tong * 100 : 0;
+    d.push('', '🐔 ' + x.f.name + (isFinite(x.N) ? ' (ngày tuổi ' + x.N + ')' : '') + ': còn ' + soVN(x.song, 0) + ' con');
+    d.push('▪ Chết ' + x.chet + (x.loai ? ', loại ' + x.loai : '') + ' con' + (pt ? ' (' + soVN(pt, 1) + '% đàn)' : ''));
+    if(x.cam) d.push('▪ Cám đã đổ ' + soVN(x.cam, 0) + ' kg');
+    if(x.nuocTb) d.push('▪ Nước trung bình ' + soVN(x.nuocTb, 0) + ' lít/ngày');
+    if(x.kg) d.push('▪ Cân mẫu ' + soVN(x.kg, 2) + ' kg/con' + (x.kgTruoc ? ' (tuần trước ' + soVN(x.kgTruoc, 2) + ')' : ''));
+    if(x.th || x.benh) d.push('▪ ' + (x.th ? 'Dùng thuốc ngoài lịch ' + x.th + ' lần' : '') + (x.th && x.benh ? ', ' : '') + (x.benh ? 'ghi gà bệnh ' + x.benh + ' lần' : ''));
+    if(x.nkNgay < 7) d.push('▪ ⚠ Có ' + (7 - x.nkNgay) + ' ngày không ghi nhật ký');
+  });
+  d.push('', '👷 Báo cáo cuối ngày: ' + Object.keys(o.ngayBc).length + '/7 ngày' + (o.kk ? ' · kiểm kho ' + o.kk + ' lần' + (o.kkLech ? ' (' + o.kkLech + ' lần lệch)' : '') : ' · chưa kiểm kho') + (o.gap ? ' · chuyện gấp ' + o.gap + ' lần' : '') + (o.rv ? ' · người xe ra vào ' + o.rv + ' lượt' : ''));
+  if(!tho) d.push('💰 Tiền nhập hàng vào kho: ' + tien(o.tienNhap) + (o.chiChung ? ' · chi chung (điện, lương…) khoảng ' + tien(o.chiChung) : '') + (o.hd ? ' · ' + o.hd + ' hóa đơn' : ''));
+  return d.join('\n');
+}
+var BCT14 = 'tgp_bct14_v1';
+function veBct14(ngay){
+  if(laTho() || !danDangNuoi().length) return '';
+  var th = new Date(ngay + 'T12:00:00').getDay(); if(th !== 1 && th !== 2) return '';   /* thứ 2 (và thứ 3 nếu thứ 2 chưa mở app) */
+  var den = TG.congNgay(ngay, th === 1 ? -1 : -2); if(LS(BCT14, '') === den) return '';
+  return '<div class="card"><div class="row"><h2 style="margin:0">📊 Báo cáo tuần đã soạn xong</h2></div><div class="nho">Tuần ' + TG.dm(TG.congNgay(den, -6)) + ' – ' + TG.dm(den) + ': chết, cám, nước, cân, thuốc, thợ, tiền nhập hàng.</div>'
+    + '<div class="bar"><button class="btn pri" type="button" data-a="bct14" data-c="' + den + '">📊 Xem và gửi</button><button class="btn nhe" type="button" data-a="bct14An" data-c="' + den + '">Ẩn</button></div></div>';
+}
+function moBct14(den){
+  den = TG.ngayRaDate(den) ? den : homNay(); var t = tuan14(den), chu = chuTuan14(t);
+  var h = '<div class="tabs2"><button type="button" data-a="bct14" data-c="' + homNay() + '" class="' + (den === homNay() ? 'chon' : '') + '">7 ngày tới hôm nay</button><button type="button" data-a="bct14" data-c="' + TG.congNgay(homNay(), -7) + '" class="' + (den === TG.congNgay(homNay(), -7) ? 'chon' : '') + '">7 ngày trước đó</button></div>'
+    + '<textarea id="zl11-chu" rows="16" style="width:100%;font-size:15px">' + esc(chu) + '</textarea>'
+    + '<div class="bar"><button class="btn pri" type="button" data-a="bct14Gui">📤 Gửi (Zalo…)</button><button class="btn" type="button" data-a="bct14Chep">📋 Chép</button></div>';
+  dongSheetNeu14(function(){ moSheet('📊 Báo cáo tuần', h); });
+  if(den !== homNay() && den !== TG.congNgay(homNay(), -7)) try{ LSet(BCT14, den); }catch(e){}   /* mở từ thẻ thứ 2 ⇒ thẻ ẩn */
+}
+function dongSheetNeu14(fn){ if($('#tg-sheet') && $('#tg-sheet').classList.contains('mo')){ dongSheet(); sauKhiDong(fn); } else fn(); }
+
+/* ─────────── 39. SO VỚI LỨA TỐT NHẤT ─────────── */
+function soLua14(L, N){   /* số tích lũy tới ngày tuổi N */
+  var f = fCua(L), tong = (+L.dau || 0) + (+L.dc || 0), nk = TG.laObj(L.nk) ? L.nk : {}, chet = 0, cam = 0;
+  Object.keys(nk).forEach(function(d){ var n = TG.tuoi(f.hatch, d); if(isFinite(n) && n <= N) chet += (+nk[d].chet || 0) + (+nk[d].loai || 0); });
+  try{ TG.lanDoCam(L, A.kho).forEach(function(x){ var n = TG.tuoi(f.hatch, x.ngay); if(isFinite(n) && n <= N) cam += x.kg; }); }catch(e){}
+  var cm = (Array.isArray(L.cm) ? L.cm : []).filter(function(x){ return x && +x.n > 0 && +x.kg > 0 && TG.ngayRaDate(x.ngay); }).map(function(x){ return { n:TG.tuoi(f.hatch, x.ngay), kg:x.kg / x.n }; }).filter(function(x){ return isFinite(x.n) && x.n <= N; });
+  var gan = cm.sort(function(a, b){ return b.n - a.n; })[0] || null;
+  return { tong:tong, hh:tong > 0 ? chet / tong * 100 : NaN, camCon:tong > 0 ? cam / tong : NaN, cam:cam, can:gan };
+}
+function canLuc14(L, N){   /* ký/con lứa cũ quanh ngày tuổi N (cân mẫu gần nhất trong ±7 ngày) */
+  var f = fCua(L), b = null;
+  (Array.isArray(L.cm) ? L.cm : []).forEach(function(x){ if(!(x && +x.n > 0 && +x.kg > 0 && TG.ngayRaDate(x.ngay))) return; var n = TG.tuoi(f.hatch, x.ngay); if(!isFinite(n) || Math.abs(n - N) > 7) return; if(!b || Math.abs(n - N) < Math.abs(b.n - N)) b = { n:n, kg:x.kg / x.n }; });
+  return b;
+}
+function luaTot14(L0){
+  var ds = [];
+  for(var id in A.lua) if(TG.own(A.lua, id)){
+    var L = A.lua[id]; if(!L || L.xoa || !L.ketThuc || id === (L0 && L0.id) || !laGa(L) || !(+L.dau > 0)) continue;
+    var c = TG.laObj(L.chot) ? L.chot : null, hh = soLua14(L, 9999).hh;
+    ds.push({ L:L, loiCon:c && isFinite(+c.loi) ? +c.loi / ((+L.dau || 0) + (+L.dc || 0) || 1) : null, hh:hh });
+  }
+  if(!ds.length) return null;
+  var coLoi = ds.filter(function(x){ return x.loiCon != null; });
+  if(!laTho() && coLoi.length) return coLoi.sort(function(a, b){ return b.loiCon - a.loiCon; })[0];
+  return ds.filter(function(x){ return isFinite(x.hh); }).sort(function(a, b){ return a.hh - b.hh; })[0] || ds[0];
+}
+function so14(L){
+  if(!L || L.ketThuc || !laGa(L)) return null;
+  var f = fCua(L), N = TG.tuoi(f.hatch, homNay()); if(!isFinite(N) || N < 3) return null;
+  var t = luaTot14(L); if(!t) return null;
+  var a = soLua14(L, N), b = soLua14(t.L, N), out = { t:t, N:N, dong:[], xau:[] };
+  if(isFinite(a.hh) && isFinite(b.hh)){ out.dong.push(['Hao hụt (chết + loại)', soVN(a.hh, 1) + '%', soVN(b.hh, 1) + '%']); if(a.hh > b.hh + 2 && a.hh > b.hh * 1.5) out.xau.push('chết nhiều hơn (' + soVN(a.hh, 1) + '% so với ' + soVN(b.hh, 1) + '%)'); }
+  if(a.cam > 0 && b.cam > 0){ out.dong.push(['Cám đã đổ mỗi con', soVN(a.camCon * 1000, 0) + ' g', soVN(b.camCon * 1000, 0) + ' g']); }
+  if(a.can){ var bc = canLuc14(t.L, a.can.n); if(bc){ out.dong.push(['Ký/con (cân ngày ' + a.can.n + ')', soVN(a.can.kg, 2), soVN(bc.kg, 2) + ' (ngày ' + bc.n + ')']); if(a.can.kg < bc.kg * 0.9) out.xau.push('gà nhẹ hơn (' + soVN(a.can.kg, 2) + ' so với ' + soVN(bc.kg, 2) + ' kg/con)'); } }
+  return out;
+}
+function veSo14(id, L){
+  var s = so14(L); if(!s) return '';
+  var tl = s.t.L, ten = tl.ten || fCua(tl).name || '';
+  return '<h3>🏆 So với lứa tốt nhất (cùng ngày tuổi ' + s.N + ')</h3><div class="nho muted">Lứa ' + esc(ten) + ' (bán xong ' + TG.dm(tl.ketThuc) + (s.t.loiCon != null && !laTho() ? ', lời ' + esc(tien(Math.round(s.t.loiCon))) + '/con' : '') + ').</div>'
+    + (s.dong.length ? '<div class="cuon"><table class="bang"><tr><th></th><th>Lứa này</th><th>Lứa tốt nhất</th></tr>' + s.dong.map(function(r){ return '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>'; }).join('') + '</table></div>' : '<div class="nho muted">Chưa đủ số để so (ghi nhật ký, cân mẫu đều thì app so được).</div>')
+    + (s.xau.length ? '<div class="cb vang"><span class="ic">🟠</span><span class="t">Lứa này thua lứa tốt nhất: ' + esc(s.xau.join('; ')) + '. Xem lại cám, nước, nhiệt độ chuồng, thuốc.</span></div>' : s.dong.length ? '<div class="cb xanh"><span class="ic">✅</span><span class="t">Lứa này đang theo kịp lứa tốt nhất.</span></div>' : '');
+}
+function canhBaoSo14(ngay){
+  var out = []; if(laTho()) return out;
+  danDangNuoi().forEach(function(f){ var L = A.lua[f.id]; if(!L) return; var s = null; try{ s = so14(L); }catch(e){} if(s && s.xau.length) out.push({ muc:'vang', chu:'🏆 Thua lứa tốt nhất cùng ngày tuổi ' + s.N + ': ' + s.xau.join('; ') + '.', viec:'so14', dan:f }); });
+  return out;
+}
+
+/* ─────────── 40. NHẮC CHUẨN BỊ TRƯỚC LỨA ─────────── */
+var CB14 = [['giong', 'Đặt giống, chốt ngày giao gà', 10], ['cam', 'Mua cám gà con (cám úm)', 5], ['vac', 'Mua vaccine gà con, cất tủ lạnh', 3], ['thuoc', 'Mua thuốc úm, vitamin, điện giải', 3], ['trau', 'Mua trấu, lót chuồng úm', 3],
+  ['sat', 'Sát trùng chuồng lần cuối', 3], ['den', 'Thử đèn úm, rèm, quây úm, máng ăn uống', 2], ['suoi', 'Bật đèn sưởi ấm chuồng trước khi gà về', 1], ['nuoc', 'Pha sẵn nước đường, điện giải chờ gà về', 0]];
+function cbXong14(x, k){ return !!(TG.laObj(x.cb14) && x.cb14[k]) || (k === 'giong' && x.daDat); }
+function khCb14(ngay){ var ds = []; try{ ds = dsNhap9(); }catch(e){} return ds.filter(function(x){ var d = TG.cachNgay(ngay, x.ngay); return !x.xong && d >= -1 && d <= 14; }); }
+function veCb14(ngay){
+  var ds = khCb14(ngay); if(!ds.length) return '';
+  return ds.map(function(x){
+    var d = TG.cachNgay(ngay, x.ngay), n = CB14.filter(function(c){ return cbXong14(x, c[0]); }).length;
+    return '<div class="card"><div class="row"><h2 style="margin:0">🐣 Chuẩn bị nhập gà ' + (d === 0 ? 'hôm nay' : d < 0 ? 'hôm qua' : TG.dm(x.ngay) + ' (còn ' + d + ' ngày)') + '</h2></div><div class="nho muted">' + (x.con ? soVN(x.con, 0) + ' con' : '') + (x.nguon ? ' · ' + esc(x.nguon) : '') + ' · đã xong ' + n + '/' + CB14.length + ' việc. Bấm từng việc để đánh dấu.</div><ul class="viec">'
+      + CB14.map(function(c){ var xg = cbXong14(x, c[0]), han = TG.congNgay(x.ngay, -c[2]), tre = !xg && han <= ngay; return '<li class="' + (xg ? 'xong' : '') + '" data-a="cb14" data-id="' + esc(x.id) + '" data-c="' + c[0] + '"><span class="ck">' + (xg ? '✓' : '') + '</span><span class="vt">' + esc(c[1]) + '</span><span class="ai"' + (tre ? ' style="color:var(--warn);font-weight:700"' : '') + '>' + (xg ? (typeof x.cb14[c[0]] === 'string' ? TG.dm(x.cb14[c[0]]) : 'đã đặt') : c[2] ? 'trước ' + TG.dm(han) : 'ngày gà về') + '</span></li>'; }).join('') + '</ul></div>';
+  }).join('');
+}
+function danhCb14(id, k){
+  var x = (Array.isArray(A.kho.khNhap) ? A.kho.khNhap : []).filter(function(q){ return q && q.id === id; })[0]; if(!x || !CB14.some(function(c){ return c[0] === k; })) return;
+  if(!TG.laObj(x.cb14)) x.cb14 = {};
+  if(x.cb14[k]) delete x.cb14[k]; else if(k === 'giong' && x.daDat){ x.daDat = false; } else { x.cb14[k] = homNay(); if(k === 'giong') x.daDat = true; }
+  luuKho(); ve();
+}
+function canhBaoCb14(ngay){
+  var out = [];
+  khCb14(ngay).forEach(function(x){
+    var tre = CB14.filter(function(c){ return !cbXong14(x, c[0]) && TG.congNgay(x.ngay, -c[2]) <= ngay; });
+    if(!tre.length) return;
+    var d = TG.cachNgay(ngay, x.ngay);
+    out.push({ muc:d <= 1 ? 'vang' : 'xanh', chu:'🐣 Nhập gà ' + (d === 0 ? 'hôm nay' : d < 0 ? 'hôm qua' : TG.dm(x.ngay)) + ': còn ' + tre.length + ' việc chuẩn bị tới hạn (' + tre.slice(0, 3).map(function(c){ return c[1].toLowerCase(); }).join('; ') + (tre.length > 3 ? '…' : '') + ').', viec:'cb14' });
+  });
+  return out;
+}
+
+/* ─────────── gom + bấm ─────────── */
+function canhBao14(ngay){ var out = canhBaoCb14(ngay); try{ out = out.concat(canhBaoSo14(ngay)); }catch(e){} return out; }
+function bam14(a, id, c){
+  switch(a){
+    case 'qr14': moQR14(); return true;
+    case 'qr14In': inQR14(); return true;
+    case 'qr14Anh': anhQR14(id); return true;
+    case 'quet14': quet14(); return true;
+    case 'quet14Dong': dungQuet14(); return true;
+    case 'qrViec14': lamViec14(id, c); return true;
+    case 'hd14': (function(){ dongSheetNeu14(moHd14); })(); return true;
+    case 'hd14Ai': hoiHd14(); return true;
+    case 'hd14Them': (function(){ var r = $$('#tg-form [data-hd14]').filter(function(x){ return x.style.display === 'none'; })[0]; if(r) r.style.display = ''; else toast('Tối đa ' + HD14_DONG + ' dòng. Lưu rồi chụp tiếp hóa đơn sau.'); })(); return true;
+    case 'hd14BoAnh': HD14.anh = HD14.anh.filter(function(x){ return x !== c; }); delete HD14.lon[c]; anhBo(c); veAnhHd14(); return true;
+    case 'bct14': if(laTho()){ toast('Báo cáo tuần chỉ mở trên máy chủ.'); return true; } moBct14(c); return true;
+    case 'bct14An': try{ LSet(BCT14, c); }catch(e){} ve(); return true;
+    case 'bct14Gui': guiChu11(($('#zl11-chu') || {}).value || '', 'Báo cáo tuần trại gà'); return true;
+    case 'bct14Chep': chep11(($('#zl11-chu') || {}).value || ''); return true;
+    case 'cb14': danhCb14(id, c); return true;
+  }
+  return false;
+}
+try{ GON13.push('quet14', 'hd14'); }catch(e){}
+Wn.TGP.linkDan14 = linkDan14; Wn.TGP.qrAnh14 = qrAnh14; Wn.TGP.moQR14 = moQR14; Wn.TGP.xuLyMa14 = xuLyMa14; Wn.TGP.moChuong14 = moChuong14; Wn.TGP.idTuMa14 = idTuMa14; Wn.TGP.quet14 = quet14;
+Wn.TGP.aiMo12 = aiMo12; Wn.TGP.HD14 = HD14; Wn.TGP.moHd14 = moHd14; Wn.TGP.dsHd14 = dsHd14; Wn.TGP.docHd14 = docHd14; Wn.TGP.timMh14 = timMh14; Wn.TGP.hoiHd14 = hoiHd14;
+Wn.TGP.chuTuan14 = chuTuan14; Wn.TGP.tuan14 = tuan14; Wn.TGP.moBct14 = moBct14; Wn.TGP.so14 = so14; Wn.TGP.luaTot14 = luaTot14; Wn.TGP.canhBao14 = canhBao14; Wn.TGP.khCb14 = khCb14; Wn.TGP.CB14 = CB14; Wn.TGP.danhCb14 = danhCb14;
 napTatCa(); apTheme(); apCoChu();
 /* máy này từng đăng nhập ⇒ chờ bản lứa trên máy chủ rồi mới tự tạo lứa (tránh tạo lứa trùng); mất mạng quá 12 giây thì thôi chờ */
 try{ if(localStorage.getItem('tgp_chu_v1')){ A.choLua = true; setTimeout(function(){ if(!A.uid && A.choLua){ A.choLua = false; hoaGiai(); ve(); } }, 12000); } }catch(e){}
@@ -8742,6 +9156,17 @@ var BAI = [
     'Chi tiết đàn → 🎯 Mục tiêu lời → Đặt mong lời mỗi con bao nhiêu (máy chủ). App nhân với số con lúc thả ra mục tiêu cả lứa.\n• App so với lời ước khi bán (theo đoán ngày bán lời nhất, cần có giá bán dự kiến hoặc giá gà ngoài chợ): hơn hay kém mục tiêu bao nhiêu, thanh màu cho dễ nhìn.\n• Kém mục tiêu thì app tính giá bán cần khoảng bao nhiêu mỗi ký để đạt. Kém trên 10% thì Hôm nay nhắc.\n• Lứa đã xong thì so bằng lời thật.' },
   { id:'ravao11', ten:'🚪 Sổ người, xe ra vào trại (chống bệnh)', tu:'ra vao nguoi ra vao xe ra vao so ra vao sat trung khach vao trai xe vao trai an toan sinh hoc chong benh', chi:'ravao11', nd:
     'Hôm nay → thẻ 📝 Cuối ngày → 🚪 Người, xe ra vào (hoặc Thêm → 🚪 Sổ người, xe ra vào). Thợ cũng ghi được.\n• Ghi: người hay xe, giờ vào, ai, vào làm gì (mua gà, giao cám, thú y…), biển số xe, đã sát trùng chưa, mấy ngày nay có tới trại gà khác, chợ gà, lò mổ không.\n• Người, xe từ trại khác, chợ gà dễ mang bệnh vào: hạn chế cho vào chuồng, bắt rửa tay, nhúng ủng, phun xe.\n• Chưa sát trùng hoặc mới từ trại khác vào thì Hôm nay nhắc. Gà bệnh thì xem sổ này mấy ngày trước để biết bệnh từ đâu vào.' },
+  /* [TGP40] mã QR chuồng · chụp hóa đơn · báo cáo tuần · so lứa tốt nhất · chuẩn bị trước lứa */
+  { id:'qr14', ten:'🔳 Mã QR dán chuồng', tu:'ma qr qr chuong dan chuong quet ma ma vach in ma quet chuong', chi:'qr14', nd:
+    'Thêm → 🔳 Mã QR dán chuồng: mỗi đàn 1 mã. Bấm 🖨 In mã tất cả các đàn, hoặc 🖼 Lưu ảnh từng mã đem ra tiệm in. Bọc nilon, dán ở cửa chuồng.\n• Thợ mở app, bấm 📷 Quét mã chuồng ở Hôm nay, đưa camera vào mã: app mở bảng việc của đúng đàn đó (ghi nhật ký, +1 chết, nhập cám, nhiệt độ, gà bệnh, cân mẫu).\n• Camera điện thoại quét cũng được, mở bằng Chrome (máy đã đăng nhập app). Zalo quét thì mở trang khác, không có số liệu.\n• Bán xong đàn thì mã đó hết dùng; lứa mới in mã mới.' },
+  { id:'hd14', ten:'🧾 Chụp hóa đơn nhập kho', tu:'chup hoa don hoa don nhap kho nhap nhieu mon anh hoa don ai doc hoa don', chi:'hd14', nd:
+    'Kho → 🧾 Chụp hóa đơn nhập kho (hoặc Thêm). Chụp ảnh hóa đơn (tối đa 3 ảnh), chọn từng món trong kho, ghi số lượng, giá, bấm 💾 Nhập kho: nhập nhiều món 1 lần, ảnh hóa đơn được giữ để xem lại.\n• Trại có bật AI xem ảnh: bấm 🤖 AI đọc hóa đơn, app điền sẵn các dòng. AI có thể đọc sai, xem lại từng dòng trước khi lưu. Món chưa có trong kho thì thêm ở Kho trước.\n• Máy thợ không thấy giá: app lấy giá đã ghi sẵn ở món đó.' },
+  { id:'bct14', ten:'📊 Báo cáo tuần', tu:'bao cao tuan tong ket tuan tuan qua 7 ngay qua bao cao hang tuan', chi:'bct14', nd:
+    'Máy chủ: thứ 2 mở app thì Hôm nay có thẻ 📊 Báo cáo tuần đã soạn xong. Hoặc Thêm → 📊 Báo cáo tuần bất cứ lúc nào.\n• Gom 7 ngày: mỗi đàn chết bao nhiêu (% đàn), cám đã đổ, nước trung bình, cân mẫu so tuần trước, thuốc ngoài lịch, gà bệnh, ngày không ghi nhật ký; số ngày thợ báo cáo, kiểm kho, chuyện gấp; tiền nhập hàng, chi chung.\n• Bấm 📤 Gửi chọn Zalo, hoặc 📋 Chép.' },
+  { id:'so14', ten:'🏆 So với lứa tốt nhất', tu:'so voi lua tot nhat lua tot nhat so sanh lua lua nay thua lua truoc', chi:'so14', nd:
+    'Máy chủ: Đàn → Chi tiết đàn đang nuôi → 🏆 So với lứa tốt nhất. App chọn lứa đã bán xong lời mỗi con cao nhất (chưa có lời thì lứa hao hụt ít nhất), so cùng ngày tuổi: hao hụt, cám đã đổ mỗi con, ký mỗi con (theo cân mẫu).\n• Chết nhiều hơn rõ rệt hoặc gà nhẹ hơn 10% thì 🔔 Hôm nay có gì lạ nhắc.\n• Phải có ít nhất 1 lứa đã 🏁 Kết thúc lứa thì mới so được.' },
+  { id:'cb14', ten:'🐣 Nhắc chuẩn bị trước lứa', tu:'chuan bi truoc lua chuan bi nhap ga chuan bi ga ve can gi truoc khi nhap ga', chi:'cb14', nd:
+    'Chủ lên 🐣 Kế hoạch nhập lứa (Thêm). Trước ngày nhập 14 ngày, Hôm nay hiện thẻ 🐣 Chuẩn bị nhập gà với 9 việc có hạn: đặt giống (trước 10 ngày), mua cám gà con (5 ngày), vaccine cất tủ lạnh, thuốc úm, trấu, sát trùng lần cuối (3 ngày), thử đèn úm rèm máng (2 ngày), bật đèn sưởi (1 ngày), pha nước đường điện giải (ngày gà về).\n• Bấm từng việc để đánh dấu xong (thợ cũng đánh dấu được). Tới hạn chưa làm thì app nhắc.' },
   /* [TGP38] chế độ gọn · kiểm kho · soát số · bệnh theo thời tiết · theo tháng · trống chuồng · gà sạch · nhiệt độ ngoài trời */
   { id:'gon13', ten:'👷 Chế độ gọn cho máy thợ', tu:'che do gon may tho gon gang tho gia tho khong biet chu bot nut an bot', chi:'gon13', nd:
     'Máy chủ: Cài đặt → 👷 Máy thợ: chế độ gọn (mặc định đang bật).\n• Bật thì máy thợ chỉ thấy việc hôm nay, 3 nút lớn 🚨 🔊 🎤, các đàn cần làm, và ở mục Thêm chỉ còn: báo cáo cuối ngày, chuyện gấp, ra vào, khám bệnh, số điện, tóm tắt, đơn đặt hàng, kiểm kho, tính liều, trợ lý.\n• Tắt thì máy thợ thấy đủ như trước (vẫn không thấy tiền).' },
@@ -8798,6 +9223,11 @@ var CHI = {
   dutrucam:[{ tab:'kho', sel:'#tg-dutru7', chu:'Đây là dự trù cám: mỗi đàn còn ăn bao nhiêu bao tới ngày bán, cám trong kho đủ tới ngày nào, cần đặt thêm bao nhiêu.' }],
   donchuong:[{ tab:'cai', sel:'#tg-vs7', chu:'Ghi mấy ngày dọn chuồng, sát trùng, thay trấu 1 lần rồi bấm Lưu. Tới ngày, việc tự hiện ở Hôm nay.' }],
   giacho:[{ tab:'them', sel:'.tg-luoi [data-a="giaCho"]', chu:'Bấm 💰 Giá gà ngoài chợ để ghi giá mỗi lần biết giá, xem giá lên xuống.' }],
+  qr14:[{ tab:'them', sel:'.tg-luoi [data-a="qr14"]', chu:'Bấm 🔳 Mã QR dán chuồng để in mã.' }, { tab:'nay', sel:'[data-a="quet14"]', chu:'Thợ bấm 📷 Quét mã chuồng, đưa camera vào mã.' }],   /* [TGP40] */
+  hd14:[{ tab:'kho', sel:'[data-a="hd14"]', chu:'Bấm 🧾 Chụp hóa đơn nhập kho.' }],
+  bct14:[{ tab:'them', sel:'.tg-luoi [data-a="bct14"]', chu:'Bấm 📊 Báo cáo tuần.' }],
+  so14:[{ tab:'dan', sel:'#tg-main', chu:'Mở Chi tiết đàn đang nuôi, kéo xuống phần 🏆 So với lứa tốt nhất.' }],
+  cb14:[{ tab:'them', sel:'.tg-luoi [data-a="nhapKH"]', chu:'Lên 🐣 Kế hoạch nhập lứa, gần ngày nhập Hôm nay hiện việc cần chuẩn bị.' }],
   gon13:[{ tab:'cai', sel:'[data-a="gon13"]', chu:'Bấm để bật hoặc tắt chế độ gọn cho máy thợ.' }],   /* [TGP38] */
   kk13:[{ tab:'them', sel:'.tg-luoi [data-a="kk13"]', chu:'Bấm 📦 Kiểm kho đếm thật, ghi số đếm được từng món.' }],
   ss13:[{ tab:'them', sel:'.tg-luoi [data-a="ss13Mo"]', chu:'Bấm 🔎 Soát số ghi sai.' }],
@@ -8870,6 +9300,26 @@ function traLoi(cau){
   var moi = function(fn){ if(!ds.length){ out.push('Chưa có đàn nào đang nuôi. Thêm đàn ở thẻ 🐔 Đàn.'); return; } ds.forEach(function(f){ var L = A.lua[f.id]; if(L) out.push(fn(f, L)); }); };
   var tieu = function(f){ return '▪ ' + f.name + ': '; };
   var k12 = ' ' + k.replace(/[^a-z0-9]+/g, ' ') + ' ';   /* [TGP37] trước các bài viết chung (để "mất điện", "đặt hàng" không lạc sang bài số điện, đặt thuốc) */
+  /* [TGP40] mã QR · hóa đơn · báo cáo tuần · so lứa tốt nhất · chuẩn bị trước lứa */
+  if(coTu(k12, [' ma qr ', ' qr chuong ', ' quet ma ', ' dan chuong ', ' in ma '])) return '🔳 Thêm → 🔳 Mã QR dán chuồng: in mã từng đàn dán ở cửa chuồng. Thợ bấm 📷 Quét mã chuồng ở Hôm nay, đưa camera vào mã là mở đúng đàn để ghi.';
+  if(coTu(k12, [' hoa don ', ' chup hoa don ', ' nhap nhieu mon '])){
+    var h40 = P().dsHd14()[0];
+    return '🧾 Kho → 🧾 Chụp hóa đơn nhập kho: chụp ảnh hóa đơn, chọn từng món, ghi số lượng' + (tho ? '' : ', giá') + ', bấm Nhập kho.' + (P().aiMo12 && P().aiMo12() ? ' Có nút 🤖 AI đọc hóa đơn điền sẵn, nhớ xem lại.' : '') + (h40 ? '\nHóa đơn gần nhất ' + TG.dm(h40.ngay) + (h40.ncc ? ' (' + h40.ncc + ')' : '') + ': ' + h40.ds.map(function(r){ return r.ten + ' ' + soVN(r.sl, 2); }).join(', ') + '.' : '');
+  }
+  if(coTu(k12, [' bao cao tuan ', ' tong ket tuan ', ' tuan qua ', ' 7 ngay qua '])){
+    if(tho) return 'Báo cáo tuần chỉ mở trên máy chủ.';
+    return P().chuTuan14(P().tuan14(ngay)) + '\n\nMở Thêm → 📊 Báo cáo tuần để gửi qua Zalo.';
+  }
+  if(coTu(k12, [' lua tot nhat ', ' so voi lua ', ' so sanh lua ', ' thua lua '])){
+    if(tho) return 'So với lứa tốt nhất chỉ xem trên máy chủ.';
+    var s40 = P().danDangNuoi().map(function(f){ var L = A.lua[f.id], s = L ? P().so14(L) : null; return s ? '▪ ' + f.name + ' (ngày tuổi ' + s.N + '): ' + (s.dong.map(function(r){ return r[0] + ' ' + r[1] + ' / tốt nhất ' + r[2]; }).join('; ') || 'chưa đủ số') + (s.xau.length ? '. ⚠ ' + s.xau.join('; ') : '') : ''; }).filter(Boolean);
+    return s40.length ? '🏆 So với lứa tốt nhất cùng ngày tuổi:\n' + s40.join('\n') : '🏆 Cần ít nhất 1 lứa đã 🏁 Kết thúc lứa và đàn đang nuôi có ghi nhật ký thì app mới so được.';
+  }
+  if(coTu(k12, [' chuan bi truoc lua ', ' chuan bi nhap ga ', ' chuan bi ga ve ', ' truoc khi nhap ga '])){
+    var c40 = P().khCb14(ngay);
+    if(!c40.length) return '🐣 Lên 🐣 Kế hoạch nhập lứa (Thêm, máy chủ). Trước ngày nhập 14 ngày, Hôm nay hiện 9 việc chuẩn bị: đặt giống, cám gà con, vaccine, thuốc úm, trấu, sát trùng, đèn úm, sưởi, nước đường.';
+    return c40.map(function(x){ var con = P().CB14.filter(function(c){ return !((x.cb14 || {})[c[0]] || (c[0] === 'giong' && x.daDat)); }); return '🐣 Nhập gà ' + TG.dm(x.ngay) + ': ' + (con.length ? 'còn ' + con.length + ' việc: ' + con.map(function(c){ return c[1].toLowerCase(); }).join('; ') : 'đã chuẩn bị xong.'); }).join('\n');
+  }
   /* [TGP38] kiểm kho · soát số · thời tiết · theo tháng · trống chuồng · gà sạch · nhiệt độ ngoài trời · chế độ gọn */
   if(coTu(k12, [' kiem kho ', ' dem kho ', ' kho lech ', ' kiem ke '])){
     var kk38 = P().dsKK13()[0];
@@ -9347,6 +9797,11 @@ function lamGiup(cau){
     setTimeout(function(){ P().moGiaCho7(g7 ? { gia:g7 } : null); }, 50);
     return { chu:'Đã mở 💰 Giá gà ngoài chợ' + (g7 ? ', điền sẵn ' + soVN(g7, 0) + 'đ/kg hôm nay' : '') + '. Xem lại rồi bấm 💾 Lưu giá.' };
   }
+  /* [TGP40] làm giúp: quét mã · mã QR · hóa đơn · báo cáo tuần */
+  if(/quet ma/.test(kk)){ setTimeout(function(){ P().quet14(); }, 50); return { chu:'Đang mở camera quét mã chuồng.' }; }
+  if(/ma qr|in ma/.test(kk)){ setTimeout(function(){ P().moQR14(); }, 50); return { chu:'Đã mở 🔳 Mã QR dán chuồng.' }; }
+  if(/hoa don/.test(kk)){ setTimeout(function(){ P().moHd14(); }, 50); return { chu:'Đã mở 🧾 Chụp hóa đơn nhập kho.' }; }
+  if(/bao cao tuan/.test(kk)){ if(P().laTho()) return { chu:'Báo cáo tuần chỉ mở trên máy chủ.' }; setTimeout(function(){ P().moBct14(P().homNay()); }, 50); return { chu:'Đã mở 📊 Báo cáo tuần.' }; }
   /* [TGP38] làm giúp: kiểm kho · soát số · bệnh theo tháng */
   if(/kiem kho|dem kho/.test(kk)){ setTimeout(function(){ P().moKK13(); }, 50); return { chu:'Đã mở 📦 Kiểm kho đếm thật.' }; }
   if(/soat so|ghi sai/.test(kk)){ if(P().laTho()) return { chu:'Soát số ghi sai chỉ mở trên máy chủ.' }; setTimeout(function(){ P().moSoat13(); }, 50); return { chu:'Đã mở 🔎 Soát số ghi sai.' }; }
@@ -10432,7 +10887,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP39";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP40";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -11314,7 +11769,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-23-TGP39";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-23-TGP40";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
