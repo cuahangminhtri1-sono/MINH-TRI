@@ -2631,7 +2631,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-23-TGP29';
+window.TGP_VER = '2026-12-23-TGP30';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -7054,9 +7054,9 @@ function moNguon9(){ if(laTho()){ toast('Chỉ máy chủ xem được.'); retur
 /* ─────────── 13. SỐ ĐIỆN RA TIỀN ĐIỆN ─────────── */
 function dsDien9(){ return (Array.isArray(A.kho.dien) ? A.kho.dien : []).filter(function(x){ return x && x.id && TG.ngayRaDate(x.ngay) && +x.so >= 0; }).sort(function(a, b){ return String(a.ngay).localeCompare(String(b.ngay)) || (+a.so - +b.so); }); }
 function khoangDien9(){
-  var ds = dsDien9(), g = +A.cai.giaDien || 0, out = [];
+  var g = +A.cai.giaDien || 0, out = [], ds = dsDien9().filter(function(x, i, m){ return !i || m[i - 1].ngay !== x.ngay; });   /* 1 ngày ghi nhiều lần: lấy lần đầu ngày làm mốc, không mất số điện giữa các lần */
   for(var i = 1; i < ds.length; i++){
-    var a = ds[i - 1], b = ds[i], kwh = +b.so - +a.so; if(a.ngay === b.ngay) continue;
+    var a = ds[i - 1], b = ds[i], kwh = +b.so - +a.so;
     out.push({ id:b.id, tu:a.ngay, den:TG.congNgay(b.ngay, -1), kwh:kwh, tien:kwh > 0 ? Math.round(kwh * g) : 0, lui:kwh < 0 });
   }
   return out;
@@ -8892,7 +8892,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP29";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP30";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -9774,7 +9774,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-23-TGP29";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-23-TGP30";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
