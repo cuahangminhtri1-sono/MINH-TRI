@@ -7190,7 +7190,7 @@ if(D.readyState === 'loading') D.addEventListener('DOMContentLoaded', khoiDong);
 <!-- ═════ [QTC21] GÀ NÒI QTC — tài khoản TÍNH PHÍ như Gà Nòi QT bản bán · mua gói · gia hạn · khoá · tin từ xa · hộp thư hỗ trợ · báo về (chỉ thêm, không sửa dòng nào của app) ═════ -->
 <script type="module">
 /* ══════════════════════════════════════════════════════════════════════════════════════════
-   GÀ NÒI QTC — CỔNG TÀI KHOẢN TÍNH PHÍ (bản 2026-12-23-QTC41) — chép khuôn cổng Gà Nòi QT bản bán (GNP13), đổi sang app qtc.
+   GÀ NÒI QTC — CỔNG TÀI KHOẢN TÍNH PHÍ (bản 2026-12-23-QTC42) — chép khuôn cổng Gà Nòi QT bản bán (GNP13), đổi sang app qtc.
    Từ QTC21, Gà Nòi QTC tính phí như mọi app khác (bỏ kiểu tự mở miễn phí của QTC19 · QTC20). Ghép với app Quản Trị — chung Firebase so-no-cc57a:
      • Giấy phép   accounts/{uid}/lic/qtc          (Quản Trị gia hạn / khoá / vĩnh viễn · dùng thử CHỈ khi chủ bật billing/config.thuQtc —
                                                     mặc định TẮT · giấy phép miễn phí đời cũ { mienPhi, vinhVien } ⇒ đã ngưng, phải mua gói)
@@ -7215,7 +7215,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__gnpChay = true;
-const APP = "qtc", TEN = "Gà Nòi QTC", APP_VER = "2026-12-23-QTC41";
+const APP = "qtc", TEN = "Gà Nòi QTC", APP_VER = "2026-12-23-QTC42";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -8194,7 +8194,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-const APP_ID = "qtc", APP_VERSION = "2026-12-23-QTC41";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+const APP_ID = "qtc", APP_VERSION = "2026-12-23-QTC42";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -9447,7 +9447,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, doc, setDoc, writeBatch, onSnapshot, serverTimestamp, increment, Bytes } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 (function(){
 "use strict";
-const GT = { app:"qtc", fbTen:"[DEFAULT]", buildMac:"2026-12-23-QTC41", ver:"GTT3" };
+const GT = { app:"qtc", fbTen:"[DEFAULT]", buildMac:"2026-12-23-QTC42", ver:"GTT3" };
 if (window.__GTT__) return;
 const API = window.__GTT__ = { ver: GT.ver, app: GT.app };
 const PROJ = "so-no-cc57a";
@@ -10026,7 +10026,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 (function(){
 "use strict";
-const KX = { app:"qtc", fbTen:"[DEFAULT]", ten:"Gà Nòi QTC", buildMac:"2026-12-23-QTC41", ver:"KX1" };
+const KX = { app:"qtc", fbTen:"[DEFAULT]", ten:"Gà Nòi QTC", buildMac:"2026-12-23-QTC42", ver:"KX1" };
 if (window.__KX1__) return;
 const API = window.__KX1__ = { ver: KX.ver, app: KX.app };
 const PROJ = "so-no-cc57a", CHU = "cuahangminhtri1@gmail.com", HOT = "0977823979", K_CN = "kx1_cn_" + KX.app;
@@ -11492,7 +11492,7 @@ import { getFirestore, doc, setDoc, deleteDoc, getDocs, collection, query, where
 if (window.__CGT2_NET__) return;
 const PROJ = "so-no-cc57a";
 const CG = window.QTC_TACH ? "canga_truc_qtc" : "canga_truc";   /* [QTC-TACH] QTC ghi kho riêng */
-const NET = window.__CGT2_NET__ = { ver: "CGT2", app: "qtc", ban: "2026-12-23-QTC41", uid: "", email: "", loi: "", san: false };
+const NET = window.__CGT2_NET__ = { ver: "CGT2", app: "qtc", ban: "2026-12-23-QTC42", uid: "", email: "", loi: "", san: false };
 try { const q = new URLSearchParams(location.search); if (q.get("view") || q.get("ct") || q.get("vt")) { NET.loi = "trang khách"; return; } } catch (e) {}
 const ngheTK = [];
 function baoTK(){ ngheTK.slice().forEach(f => { try { f(NET.uid); } catch (e) {} }); }
@@ -11701,7 +11701,7 @@ const ID_OK = /^[A-Za-z0-9_-]{1,64}$/, MAY_OK = /^[a-z0-9]{8,40}$/;
 (function (G) {
   'use strict';
   var SMT = G.SMT = G.SMT || {};
-  SMT.VER = '2026-12-23-SMT9';
+  SMT.VER = '2026-12-23-SMT10';
 
   /* ───────────── TIỆN ÍCH SỐ ───────────── */
   function boDau(s) {
@@ -11745,6 +11745,7 @@ const ID_OK = /^[A-Za-z0-9_-]{1,64}$/, MAY_OK = /^[a-z0-9]{8,40}$/;
       nhan = /^(tỷ|ty|tỉ|ti)$/.test(dv) ? 1e9 : /^(triệu|trieu|tr)$/.test(dv) ? 1e6 : /^(nghìn|nghin|ngàn|ngan|k)$/.test(dv) ? 1e3 : 1;
       s = m[1].trim();
     }
+    if (/\d \d/.test(s) && !/[+*/^()]/.test(s) && !/^-?\d{1,3}( \d{3})+([.,]\d+)?$/.test(s)) return NaN;   /* [SMT10] "3 4" là 2 số, không phải 34 */
     s = s.replace(/ /g, '');
     if (/[+*/^()]|.-/.test(s)) { var r = tinhBT(s, { goc: 'do' }); return r.loi ? NaN : r.v * nhan; }
     s = chuanSoChu(s);
@@ -16259,7 +16260,7 @@ const ID_OK = /^[A-Za-z0-9_-]{1,64}$/, MAY_OK = /^[a-z0-9]{8,40}$/;
   /* ═════ TRỢ LÝ TÌM MÁY ═════ */
   function boDau(s) { return S.boDau(String(s || '').toLowerCase()); }
   /* [SMT4] câu hay gõ (giữ dấu tiếng Việt cho khỏi lẫn cân / căn / cần, gà / ngày) ⇒ ưu tiên máy đúng */
-  var UU_TIM = [[/xây nhà|nhà cấp|dự toán/, 'dutoan'], [/đá \d ?x ?\d|xi măng/, 'betong'], [/chuyển hàng|chở hàng|số chuyến/, 'chuyen'], [/vay nóng|lãi (theo )?ngày/, 'laidon'], [/lãi (suất )?vay|vay ngân hàng/, 'vaygiam'], [/đổi đô( |$)/, 'tygia', 20], [/dòng tiền/, 'npv', 20], [/trộn (cám|thức ăn|thuốc|vữa|hóa chất)|phối trộn/, 'photron'], [/(tính|chấm|ngày) công(?! (thợ|giờ))/, 'ngaycong'], [/py?ta?go|pitago|pythago|tam giác vuông|cạnh huyền/, 'pytago'], [/xăng|dầu diesel/, 'xang'], [/độ (c|f|k)( |$)/, 'donvi'], [/cân nặng (chuẩn|lý tưởng|hợp lý)|béo phì|thừa cân/, 'bmi'], [/rụng trứng|trễ kinh|kỳ kinh/, 'dusinh'], [/cho (gà|vịt|heo|lợn|bò|dê|chó|mèo|cá) uống|thuốc.*cho (gà|vịt|heo|lợn|bò|dê|chó|mèo)|thú y|kháng sinh/, 'thuocthuy'], [/thép|sắt (phi|tròn)|\bphi\s*\d/, 'thep'], [/hoàn vốn|\bnpv\b|\birr\b/, 'npv'], [/thùng hàng|bao nhiêu thùng/, 'quydoithung'], [/quãng đường|vận tốc|km\/h|(khoảng cách|tốc độ)\s*[\d.,]+\s*km/, 'chuyendong'], [/(tỉ|tỷ) lệ\s*1\s*:|bản đồ/, 'tilebd'], [/phân (lân|đạm|kali|urê|ure|npk|bón|dap|dap)/, 'npk'], [/công đất|công tầm|\bsào\b|chỉ vàng|cây vàng/, 'dvvn'], [/máy lạnh|tủ lạnh|máy giặt|nóng lạnh|[\d.,]+\s*ngựa|\bbtu\b/, 'dientb'], [/thưởng tết|lương tháng 13|tháng lương 13/, 'thuong13'], [/(cá|tôm|lươn|ếch|vịt|heo|bò|dê)\s*[\d.,]+\s*(vạn\s*)?con|thả\s*[\d.,]+\s*(vạn\s*)?con/, 'matdonuoi'], [/điện (1|3|một|ba) pha|dây điện|sụt áp/, 'daydien'], [/môn bài|thuế khoán/, 'hkd'], [/tncn|thuế thu nhập cá nhân/, 'tncn'], [/tiền nước|nước sinh hoạt|khối nước/, 'nuoc'], [/hụi|chơi họ|\bphường\b/, 'hui'], [/lương\s*[\d.,]+\s*(tr|triệu|k|nghìn|ngàn)|lương (gross|net|thực nhận|thực lãnh)|người phụ thuộc/, 'grossnet'], [/^(?!.*trộn).*(cám|thức ăn)/, 'khauphan'], [/đô la|đô-la|\busd\b|đô mỹ/, 'tygia'], [/^(?!.*vay).*(lãi.*ngân hàng|ngân hàng.*lãi)|lãi tiết kiệm/, 'tietkiem'],
+  var UU_TIM = [[/xây nhà|nhà cấp|dự toán/, 'dutoan'], [/đá \d ?x ?\d|xi măng/, 'betong'], [/chuyển hàng|chở hàng|số chuyến/, 'chuyen'], [/vay nóng|lãi (theo )?ngày/, 'laidon'], [/lãi (suất )?vay|vay ngân hàng/, 'vaygiam'], [/(^| )đô( |$)/, 'tygia', 20], [/dòng tiền/, 'npv', 20], [/trộn (cám|thức ăn|thuốc|vữa|hóa chất)|phối trộn/, 'photron'], [/(tính|chấm|ngày) công(?! (thợ|giờ))/, 'ngaycong'], [/py?ta?go|pitago|pythago|tam giác vuông|cạnh huyền/, 'pytago'], [/xăng|dầu diesel/, 'xang'], [/độ (c|f|k)( |$)/, 'donvi'], [/cân nặng (chuẩn|lý tưởng|hợp lý)|béo phì|thừa cân/, 'bmi'], [/rụng trứng|trễ kinh|kỳ kinh/, 'dusinh'], [/cho (gà|vịt|heo|lợn|bò|dê|chó|mèo|cá) uống|thuốc.*cho (gà|vịt|heo|lợn|bò|dê|chó|mèo)|thú y|kháng sinh/, 'thuocthuy'], [/thép|sắt (phi|tròn)|\bphi\s*\d/, 'thep'], [/hoàn vốn|\bnpv\b|\birr\b/, 'npv'], [/thùng hàng|bao nhiêu thùng/, 'quydoithung'], [/quãng đường|vận tốc|km\/h|(khoảng cách|tốc độ)\s*[\d.,]+\s*km/, 'chuyendong'], [/(tỉ|tỷ) lệ\s*1\s*[:/]|bản đồ/, 'tilebd'], [/phân (lân|đạm|kali|urê|ure|npk|bón|dap|dap)/, 'npk'], [/công đất|công tầm|\bsào\b|chỉ vàng|cây vàng/, 'dvvn'], [/máy lạnh|tủ lạnh|máy giặt|nóng lạnh|[\d.,]+\s*ngựa|\bbtu\b/, 'dientb'], [/thưởng tết|lương tháng 13|tháng lương 13/, 'thuong13'], [/(cá|tôm|lươn|ếch|vịt|heo|bò|dê)\s*[\d.,]+\s*(vạn\s*)?con|thả\s*[\d.,]+\s*(vạn\s*)?con/, 'matdonuoi'], [/điện (1|3|một|ba) pha|dây điện|sụt áp/, 'daydien'], [/môn bài|thuế khoán/, 'hkd'], [/tncn|thuế thu nhập cá nhân/, 'tncn'], [/tiền nước|nước sinh hoạt|khối nước/, 'nuoc'], [/hụi|chơi họ|\bphường\b/, 'hui'], [/lương\s*[\d.,]+\s*(tr|triệu|k|nghìn|ngàn)|lương (gross|net|thực nhận|thực lãnh)|người phụ thuộc/, 'grossnet'], [/^(?!.*trộn).*(cám|thức ăn)/, 'khauphan'], [/đô la|đô-la|\busd\b|đô mỹ/, 'tygia'], [/^(?!.*vay).*(lãi.*ngân hàng|ngân hàng.*lãi)|lãi tiết kiệm/, 'tietkiem'],
     [/căn bậc|khai căn/, 'khoahoc'], [/công thợ|tiền công|giờ công/, 'congio'], [/cân (heo|gà|lợn|bò|vịt|cá|hàng)|trừ bì|trừ bao/, 'kltinh'], [/tính tuổi|bao nhiêu tuổi|tuổi của/, 'ngay']];
   function laThuocNguoi(q) { var l = String(q || '').toLowerCase(); return /thuốc|liều/.test(l) && /trẻ|em bé|người|bệnh nhân/.test(l); }
   function timMay(q) {
@@ -16308,11 +16309,13 @@ const ID_OK = /^[A-Za-z0-9_-]{1,64}$/, MAY_OK = /^[a-z0-9]{8,40}$/;
   function chonO(ds, q, s) {
     var sau = chuSau(q, s);
     if (sau && !/^\d/.test(sau)) { var dung = ds.filter(function (o) { return nhanO(o).indexOf('(' + sau + ')') >= 0; })[0]; if (dung) return dung; }
+    if (sau && !/^\d/.test(sau) && !/^(d|dong|vnd)$/.test(sau) && !/(tỷ|tỉ|ty|ti|triệu|trieu|tr|nghìn|nghin|ngàn|ngan|k)\d{0,3}$/i.test(s)) return ds.filter(function (o) { return hopO(o, q, s) && nhanO(o).indexOf(sau + ' /') < 0; })[0] || null;   /* [SMT10] */
+    if (!sau && /(^|\s)giá(\s|$)/i.test(q)) { var gia = ds.filter(function (o) { return S.laTien(o); })[0]; if (gia) return gia; }   /* [SMT10] "giá xăng 25000" ⇒ ô giá */
     return ds[0] && hopO(ds[0], q, s) ? ds[0] : null;
   }
   function soTrongCau(q) {   /* [SMT4] đọc đúng "2 tỷ", "2 tỉ", "1tr2" */
-    var tl = /(tỉ|tỷ) lệ|bản đồ/i.test(q) && String(q || '').match(/(^|[^\d.,])1\s*:\s*(\d[\d.]*)/); if (tl) return tl[2];   /* [SMT7] "tỉ lệ 1:500" lấy 500 */
-    var m = String(q || '').match(/-?\d[\d.,\s]*(?:(?:tỷ|tỉ|ty|ti|triệu|trieu|tr|nghìn|nghin|ngàn|ngan|k)(?![a-zà-ỹđ])(?:\d{1,3})?)?(?![0-9])/i);   /* [SMT6] "120kg" đọc được 120 */
+    var tl = /(tỉ|tỷ) lệ|bản đồ/i.test(q) && String(q || '').match(/(^|[^\d.,])1\s*[:/]\s*(\d[\d.]*)/); if (tl) return tl[2];   /* [SMT7] "tỉ lệ 1:500" lấy 500 */
+    var m = String(q || '').match(/-?(?:\d{1,3}(?: \d{3}){2,}(?![\d.,])|\d[\d.,]*)\s*(?:(?:tỷ|tỉ|ty|ti|triệu|trieu|tr|nghìn|nghin|ngàn|ngan|k)(?![a-zà-ỹđ])(?:\d{1,3}|\s*\d{1,3}\s*(?:triệu|trieu|tr|nghìn|nghin|ngàn|ngan|k)(?![a-zà-ỹđ]))?)?(?![0-9])/i);   /* [SMT10] "2 tỷ 300 triệu" đọc trọn, "3 4" chỉ lấy 3 */   /* [SMT6] "120kg" đọc được 120 */
     if (!m) return null;
     var x = S.docSo(m[0].trim()); return isFinite(x) ? String(m[0]).trim() : null;
   }
