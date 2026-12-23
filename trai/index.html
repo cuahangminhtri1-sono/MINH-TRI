@@ -2631,7 +2631,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-23-TGP30';
+window.TGP_VER = '2026-12-23-TGP31';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -4948,6 +4948,7 @@ function veThem(){
   if(!tho) o.push(['nhapkh', 'nhapKH', 'Kế hoạch nhập lứa', 'ngày đặt giống, ngày nhập gà', '', 'lich'], ['nguon', 'nguonGiong', 'So sánh nguồn giống', 'trại giống nào tốt nhất', '', 'lich'],
     ['chuong', 'chuongCai', 'Chuông nhắc giờ', 'giờ cho ăn, cho thuốc', '', 'ngay']);   /* [TGP29] */
   o.push(['dien', 'dien9', 'Số điện', 'ghi đồng hồ điện, ra tiền điện', '', 'ngay'], ['solo', 'soLo', 'Sổ lô thuốc, vaccine', 'số lô, hạn dùng, đàn nào dùng', '', 'lich']);   /* [TGP29] */
+  o.push(['kham', 'kham10', 'Khám bệnh gà', 'chọn dấu hiệu, app gợi ý bệnh', '', 'lich']);   /* [KHAM10] */
   if(!tho) o.push(['gn', 'tab', 'App Gà Nòi', (gnNguon() === 'qtc' ? 'Gà Nòi QTC' : 'Gà Nòi QT') + ' · lịch thuốc 120 ngày', '', 'lich'], ['lich', 'lichRieng', 'Tự soạn lịch thuốc', 'lịch thuốc của riêng bạn', '', 'lich'],
     ['giong', 'moGiong', 'Bộ nhớ giống', 'cân nặng, cám học từ đàn cũ', '', 'lich']);   /* [TGP13] */
   if(!tho) o.push(['tho', 'tab:cai', 'Máy của thợ', 'thợ chỉ thấy việc, không thấy tiền', '', 'cai']);
@@ -5382,7 +5383,7 @@ D.addEventListener('click', function(e){
       case 'xemTien': chuyenTab('dan'); try{ var hh = $$('#tg-main .card h2').filter(function(x){ return /Lời lỗ cả trại/.test(x.textContent); })[0]; if(hh && hh.scrollIntoView) hh.scrollIntoView({ block:'start' }); }catch(e2){} break;
       case 'canNguon': try{ localStorage.setItem('tgp_can_nguon', c === 'gn' ? 'gn' : 'cgp'); }catch(e2){} ve(); break;
       case 'khungLai': (function(){ var k = khungKey(), f = KH.fr[k]; if(f){ try{ f.parentNode.removeChild(f); }catch(e3){} KH.fr[k] = null; } ve(); })(); break;
-      default: if(!bam7(a, id, c, t) && !bam8(a, id, c, t) && !bam9(a, id, c, t)) bam6(a, id, c, t);   /* [TGP25] chấm công · gà bệnh · nhiệt độ · xuất file · [TGP28] giá chợ · trứng */
+      default: if(!bam7(a, id, c, t) && !bam8(a, id, c, t) && !bam9(a, id, c, t) && !bam10(a, id, c)) bam6(a, id, c, t);   /* [TGP25] chấm công · gà bệnh · nhiệt độ · xuất file · [TGP28] giá chợ · trứng */
     }
   }catch(er){ baoLoi(er, 'bam ' + (t.getAttribute('data-a') || '')); toast('⚠ Có lỗi: ' + (er && er.message || er)); }
 });
@@ -5805,6 +5806,7 @@ function moGaBenh(fid, bid, mau){
   var dh = b ? (b.dh || []) : (mau.dh || []);
   var h = '<div class="grid2">' + oNgay('ngay', 'Ngày', b ? b.ngay : homNay()) + oSo('con', 'Số con bệnh', b ? b.con : (mau.con || ''), 'vd 5') + '</div>'
     + '<div class="f"><label>Dấu hiệu (bấm chọn, chọn nhiều được)</label><div class="tg6-chip">' + DAU_HIEU.map(function(x){ return '<label><input type="checkbox" name="dh" value="' + x[0] + '"' + (dh.indexOf(x[0]) >= 0 ? ' checked' : '') + '><span>' + x[1] + '</span></label>'; }).join('') + '</div></div>'
+    + '<button class="btn nhe full" type="button" data-a="kham10" data-id="' + esc(fid) + '" style="margin-bottom:8px">🩺 Chưa biết bệnh gì? Bấm để khám thử</button>'   /* [KHAM10] */
     + '<div class="f"><label>📝 Ghi thêm (đã cho thuốc gì, cách ly chưa…)</label><textarea name="ghi" placeholder="vd: tách 5 con ra ô riêng">' + esc(b ? b.ghi || '' : mau.ghi || '') + '</textarea></div>'
     + '<div class="f"><label>📷 Ảnh (tối đa 4 ảnh)</label><div id="benh6-anh" class="tg6-anh"></div>'
     + '<div class="grid2" style="margin-top:6px"><label class="btn">📷 Chụp ảnh<input type="file" class="benh6-tep" accept="image/*" capture="environment" hidden></label><label class="btn">🖼 Chọn ảnh có sẵn<input type="file" class="benh6-tep" accept="image/*" multiple hidden></label></div></div>'
@@ -5867,14 +5869,14 @@ function xoaBenh(fid, bid){
 }
 function veBenhLua(id, f, L){
   var ds = benhLua(L), h = '<div class="row"><h2 style="margin:0">Gà bệnh</h2><span class="sp"></span><button class="btn pri nho" data-a="benh" data-id="' + esc(id) + '">+ Ghi</button></div>';
-  if(!ds.length) return h + '<div class="rong">Chưa ghi gà bệnh lần nào.<br><span class="nho">Thấy gà ủ rũ, bỏ ăn, phân lạ… bấm 🤒 Gà bệnh, chọn dấu hiệu, chụp ảnh gửi cho chủ hoặc người bán thuốc xem.</span></div>';
+  if(!ds.length) return h + '<div class="rong">Chưa ghi gà bệnh lần nào.<br><span class="nho">Thấy gà ủ rũ, bỏ ăn, phân lạ… bấm 🤒 Gà bệnh, chọn dấu hiệu, chụp ảnh gửi cho chủ hoặc người bán thuốc xem.</span></div><div class="bar"><button class="btn" data-a="kham10" data-id="' + esc(id) + '">🩺 Khám bệnh: chọn dấu hiệu, app gợi ý bệnh</button></div>';   /* [KHAM10] */
   h += '<ul class="ds">' + ds.map(function(b){
     return '<li class="bam" data-a="benh" data-id="' + esc(id) + '" data-c="' + esc(b.id) + '"><div class="c1"><b>' + TG.dmy(b.ngay) + '</b>' + (b.gio ? ' ' + esc(b.gio) : '') + ' · ngày tuổi ' + TG.tuoi(f.hatch, b.ngay)
       + (b.khoi ? ' · <span style="color:var(--ok)">đã khỏi</span>' : '') + '<div class="nho">' + (b.con ? '<b>' + b.con + ' con</b> · ' : '') + esc((b.dh || []).map(tenDH).join(', ')) + '</div>'
       + (b.ghi ? '<div class="nho muted">' + esc(b.ghi) + '</div>' : '') + (b.ai ? '<div class="nho muted">Người ghi: ' + esc(b.ai) + '</div>' : '')
       + ((b.anh || []).length ? '<div class="tg6-anh">' + b.anh.map(function(ma){ return '<span><img data-ma="' + esc(ma) + '" data-xem="1" alt="ảnh"></span>'; }).join('') + '</div>' : '') + '</div></li>';
   }).join('') + '</ul>';
-  return h + '<div class="bar">' + '<button class="btn" data-a="dungThuoc" data-id="' + esc(id) + '">💊 Ghi thuốc chữa</button>' + nutDatThuoc() + '</div>';
+  return h + '<div class="bar">' + '<button class="btn" data-a="kham10" data-id="' + esc(id) + '">🩺 Khám bệnh</button><button class="btn" data-a="dungThuoc" data-id="' + esc(id) + '">💊 Ghi thuốc chữa</button>' + nutDatThuoc() + '</div>';   /* [KHAM10] */
 }
 
 /* ─────────── 4. NHIỆT ĐỘ CHUỒNG ─────────── */
@@ -7207,6 +7209,284 @@ Wn.TGP.caiNhap9 = caiNhap9; Wn.TGP.dsNhap9 = dsNhap9; Wn.TGP.goiYNhap9 = goiYNha
 Wn.TGP.gioChuong9 = gioChuong9; Wn.TGP.mayBat9 = mayBat9; Wn.TGP.reo9 = reo9; Wn.TGP.xetChuong9 = xetChuong9; Wn.TGP.noiDung9 = noiDung9;
 Wn.TGP.soNguon9 = soNguon9; Wn.TGP.moNguon9 = moNguon9; Wn.TGP.dsDien9 = dsDien9; Wn.TGP.khoangDien9 = khoangDien9; Wn.TGP.dienCC9 = dienCC9; Wn.TGP.moDien9 = moDien9;
 Wn.TGP.loKho9 = loKho9; Wn.TGP.moSoLo9 = moSoLo9; Wn.TGP.laThuoc9 = laThuoc9; Wn.TGP.canhBaoLo9 = canhBaoLo9;
+/* ═══════════ [TGP31] KHÁM BỆNH GÀ THEO DẤU HIỆU (cách 1, chạy không cần mạng) ═══════════
+   [KHAM10] chọn dấu hiệu bên ngoài + "mổ ra thấy gì" ⇒ gợi ý 3 bệnh dễ gặp nhất (khả năng cao / vừa / thấp, không ghi %).
+   Chỉ để tham khảo, không ghi liều thuốc. Gà chết nhanh, chết nhiều ⇒ báo gọi thú y.            */
+var KH10_NGOAI = [
+  ['urru', 'Ủ rũ, xù lông'], ['boan', 'Bỏ ăn, ăn ít'], ['uongnhieu', 'Uống nước nhiều'], ['gay', 'Gầy dần, chết rải rác'],
+  ['phantrang', 'Phân trắng'], ['phanxanh', 'Phân xanh'], ['phanvang', 'Phân vàng, phân sáp'], ['phanmau', 'Phân có máu'], ['tieuchay', 'Tiêu chảy, phân lỏng'], ['dinhdit', 'Phân trắng dính đít (gà con)'],
+  ['khokhe', 'Khò khè, hắt hơi'], ['thohamo', 'Thở há mỏ, thở gấp'], ['homau', 'Ho ra máu, máu dính mỏ'], ['nuocmui', 'Chảy nước mũi, nước mắt'], ['mohoi', 'Miệng, mũi có nhớt hôi'],
+  ['sungmat', 'Sưng mặt, sưng mắt'], ['mao', 'Mào tím, mào tái'], ['chanxh', 'Chân, da chân đỏ tím (xuất huyết)'], ['dau', 'Mụn đậu ở mào, mép'],
+  ['que', 'Què, liệt chân'], ['sungkhop', 'Sưng khớp, sưng gan bàn chân'], ['veo', 'Vẹo cổ, đi xoay vòng'], ['tumlai', 'Gà con túm lại chỗ ấm, kêu nhiều'],
+  ['chetdot', 'Chết đột ngột'], ['chetnhieu', 'Chết nhiều, lây nhanh cả đàn']
+];
+var KH10_MO = [
+  ['Diều, dạ dày', [['dtxh', 'Dạ dày tuyến (trước mề) có chấm máu đầu đinh']]],
+  ['Ruột', [['ruotxh', 'Ruột có đốm máu, vết loét'], ['manhmau', 'Ruột thừa (2 ống cuối ruột) sưng, có máu, cục máu'], ['ruotnon', 'Ruột non phình, thành dày, có đốm trắng hoặc đỏ'],
+    ['ruothoai', 'Ruột non có màng vàng nâu, hôi, như khăn lông'], ['giun', 'Thấy giun, sán trong ruột']]],
+  ['Túi gần hậu môn, cơ, thận', [['fabsung', 'Túi nhỏ trên hậu môn sưng to, phù vàng hoặc có máu'], ['duixh', 'Cơ đùi, cơ ngực có vệt máu'], ['thansung', 'Thận sưng, có chất trắng như vôi']]],
+  ['Gan, tim', [['gandom', 'Gan sưng, có đốm trắng'], ['gandong', 'Gan màu đồng, sưng to'], ['timxh', 'Mỡ quanh tim có chấm máu'], ['timtrang', 'Tim, phổi có nốt trắng (gà con)'],
+    ['bamang', 'Tim, gan phủ lớp bã trắng như phô mai']]],
+  ['Phổi, khí quản, đầu', [['tuikhi', 'Túi khí đục, có bã vàng'], ['kqnhot', 'Khí quản có nhớt, đỏ'], ['kqmau', 'Khí quản có cục máu, bã máu'], ['phoinot', 'Phổi có nốt vàng xanh như mốc'],
+    ['xoangba', 'Dưới mắt, xoang mũi có bã']]],
+  ['Khác', [['longdo', 'Lòng đỏ chưa tiêu, hôi (gà con)'], ['uthan', 'Nội tạng có khối u trắng, dây thần kinh đùi sưng'], ['bthuong', 'Mổ ra không thấy gì lạ']]]
+];
+/* bệnh: dấu hiệu (key: điểm), tuổi hay gặp [từ, đến] ngày, lời khuyên (không ghi liều) */
+var KH10_BENH = [
+  { id:'newcastle', ten:'Newcastle (gà rù, dịch tả gà)', tuoi:[10, 9999], lay:1,
+    d:{ urru:2, boan:1, phanxanh:3, phantrang:1, khokhe:2, veo:3, mao:1, chetnhieu:3, dtxh:5, ruotxh:3, kqnhot:1 },
+    lam:'Bệnh do vi rút, kháng sinh không chữa được. Gọi thú y ngay để làm vaccine khẩn cấp cho cả đàn theo hướng dẫn. Tách gà bệnh, sát trùng chuồng, không bán gà bệnh, chôn hoặc đốt gà chết.' },
+  { id:'cum', ten:'Cúm gia cầm', tuoi:[0, 9999], lay:1, nguy:1,
+    d:{ chetnhieu:4, chetdot:2, sungmat:3, mao:3, chanxh:4, phanxanh:1, khokhe:1, timxh:2, dtxh:2, ruotxh:1 },
+    lam:'Nghi cúm thì báo thú y xã ngay. Không bán, không giết mổ, không ăn gà bệnh, gà chết. Người chăm đeo khẩu trang, găng tay, rửa tay xà phòng, sốt thì đi khám.' },
+  { id:'gumboro', ten:'Gumboro', tuoi:[18, 60], lay:1,
+    d:{ urru:2, phantrang:3, tieuchay:1, boan:1, chetnhieu:2, fabsung:5, duixh:3, thansung:2 },
+    lam:'Bệnh do vi rút, kháng sinh không chữa được. Cho uống điện giải, vitamin, nước sạch, giữ ấm. Hỏi thú y về kháng thể và lịch vaccine Gumboro cho lứa sau.' },
+  { id:'cautrung', ten:'Cầu trùng', tuoi:[12, 70],
+    d:{ phanmau:4, urru:2, boan:1, tieuchay:1, gay:1, mao:1, manhmau:5, ruotnon:3 },
+    lam:'Dùng thuốc trị cầu trùng (hỏi thú y hoặc người bán thuốc, ghi liều tay). Giữ chuồng khô, thay trấu ướt, cho thêm vitamin K và điện giải.' },
+  { id:'bachly', ten:'Bạch lỵ (gà con)', tuoi:[0, 21],
+    d:{ dinhdit:4, phantrang:3, tumlai:2, urru:1, chetnhieu:1, longdo:3, gandom:2, timtrang:3 },
+    lam:'Hỏi thú y loại kháng sinh trị Salmonella. Giữ ấm, nước sạch. Hỏi lại trại giống, lứa sau nên mua giống sạch bệnh.' },
+  { id:'thuonghan', ten:'Thương hàn (gà lớn)', tuoi:[30, 9999],
+    d:{ phanvang:3, urru:1, mao:2, boan:1, uongnhieu:1, gandong:5, gandom:1 },
+    lam:'Hỏi thú y kháng sinh phù hợp. Sát trùng máng ăn, máng uống, diệt chuột.' },
+  { id:'thht', ten:'Tụ huyết trùng (toi gà)', tuoi:[45, 9999], lay:1,
+    d:{ chetdot:3, mao:2, sungmat:1, phanxanh:1, tieuchay:1, sungkhop:1, khokhe:1, timxh:4, gandom:3 },
+    lam:'Hỏi thú y kháng sinh trị tụ huyết trùng, dùng sớm cho cả đàn. Sát trùng chuồng, hỏi thú y lịch vaccine.' },
+  { id:'ecoli', ten:'E. coli (nhiễm trùng ruột, viêm túi khí)', tuoi:[0, 9999],
+    d:{ tieuchay:2, urru:1, phanvang:1, khokhe:1, gay:1, bamang:4, tuikhi:2, longdo:2 },
+    lam:'Hỏi thú y kháng sinh phù hợp. Rửa máng uống, nước phải sạch, chuồng thoáng, không để trấu ẩm.' },
+  { id:'crd', ten:'CRD (hen gà, hô hấp mãn tính)', tuoi:[14, 9999],
+    d:{ khokhe:4, nuocmui:2, sungmat:1, gay:1, boan:1, tuikhi:3, kqnhot:2, xoangba:1, bamang:1 },
+    lam:'Hỏi thú y kháng sinh trị hô hấp. Chuồng thoáng, giảm bụi, giảm khí hôi (thay trấu). Bệnh hay ghép với E. coli.' },
+  { id:'coryza', ten:'Sổ mũi truyền nhiễm (sưng phù đầu)', tuoi:[21, 9999], lay:1,
+    d:{ sungmat:4, nuocmui:3, mohoi:2, khokhe:1, boan:1, xoangba:3 },
+    lam:'Tách gà bệnh, hỏi thú y kháng sinh phù hợp. Rửa máng uống mỗi ngày.' },
+  { id:'ilt', ten:'Viêm thanh khí quản (ILT)', tuoi:[28, 9999], lay:1,
+    d:{ thohamo:4, khokhe:2, homau:4, kqmau:5 },
+    lam:'Bệnh do vi rút, kháng sinh chỉ chống bệnh ghép. Gọi thú y để tính vaccine. Chuồng thoáng, giảm bụi.' },
+  { id:'ib', ten:'Viêm phế quản truyền nhiễm (IB)', tuoi:[0, 9999], lay:1,
+    d:{ khokhe:3, nuocmui:1, thohamo:1, phantrang:1, uongnhieu:1, kqnhot:2, thansung:3 },
+    lam:'Bệnh do vi rút. Giữ ấm, cho điện giải, vitamin. Hỏi thú y vaccine IB và thuốc chống bệnh ghép.' },
+  { id:'dau', ten:'Đậu gà', tuoi:[14, 9999],
+    d:{ dau:5, mohoi:1 },
+    lam:'Giữ mụn sạch (có thể chấm thuốc sát trùng). Diệt muỗi. Hỏi thú y vaccine đậu cho gà chưa bệnh.' },
+  { id:'marek', ten:'Marek', tuoi:[42, 9999],
+    d:{ que:4, gay:2, veo:1, uthan:5 },
+    lam:'Chưa có thuốc chữa. Loại gà bệnh. Lứa sau mua giống đã tiêm vaccine Marek ở trại giống.' },
+  { id:'nec', ten:'Viêm ruột hoại tử', tuoi:[14, 70],
+    d:{ chetdot:2, tieuchay:2, phanmau:1, urru:2, ruothoai:5 },
+    lam:'Hỏi thú y kháng sinh trị viêm ruột. Hay đi sau cầu trùng: trị cầu trùng luôn nếu có. Giữ trấu khô.' },
+  { id:'nam', ten:'Nấm phổi', tuoi:[0, 35],
+    d:{ thohamo:4, khokhe:1, uongnhieu:1, urru:1, phoinot:5 },
+    lam:'Bỏ cám, trấu bị mốc. Thay trấu khô sạch, phun sát trùng chuồng. Hỏi thú y thuốc trị nấm.' },
+  { id:'giun', ten:'Giun sán', tuoi:[30, 9999],
+    d:{ gay:3, mao:1, tieuchay:1, giun:5 },
+    lam:'Hỏi thú y hoặc người bán thuốc thuốc tẩy giun sán. Thay trấu, dọn phân.' },
+  { id:'vitamin', ten:'Thiếu vitamin (vẹo cổ, run, liệt)', tuoi:[0, 60],
+    d:{ veo:4, que:2, bthuong:2 },
+    lam:'Bổ sung vitamin nhóm B, vitamin E theo hướng dẫn trên gói. Nếu cả đàn ủ rũ, phân xanh, chết nhiều thì nghĩ Newcastle trước, gọi thú y.' },
+  { id:'nong', ten:'Sốc nóng, thiếu nước', tuoi:[0, 9999],
+    d:{ thohamo:3, chetdot:2, uongnhieu:2, bthuong:1, thansung:1 },
+    lam:'Mở bạt, bật quạt, cho uống nước mát đủ, thêm điện giải. Không cho ăn lúc trưa nắng gắt.' },
+  { id:'ngodoc', ten:'Ngộ độc (cám mốc, thuốc, muối)', tuoi:[0, 9999],
+    d:{ chetdot:2, que:1, chetnhieu:1, urru:1, uongnhieu:1, bthuong:1 },
+    lam:'Ngưng cám đang dùng, xem bao cám có mốc không. Thay nước sạch. Nhớ lại mới cho uống thuốc gì, liều có quá không.' }
+];
+function tenKham10(k){
+  var x = KH10_NGOAI.filter(function(q){ return q[0] === k; })[0]; if(x) return x[1];
+  for(var i = 0; i < KH10_MO.length; i++){ var y = KH10_MO[i][1].filter(function(q){ return q[0] === k; })[0]; if(y) return y[1]; }
+  return k;
+}
+function laMo10(k){ return KH10_MO.some(function(g){ return g[1].some(function(q){ return q[0] === k; }); }); }
+/* chấm điểm: cộng điểm dấu hiệu khớp; ngoài tuổi hay gặp thì giảm nửa; chỉ giữ bệnh có ≥1 dấu hiệu khớp */
+function khamTinh10(chon, tuoi){
+  chon = Array.isArray(chon) ? chon : [];
+  var coMo = chon.some(laMo10);
+  var ds = KH10_BENH.map(function(b){
+    var diem = 0, khop = [], chinh = 0;
+    chon.forEach(function(k){ var w = b.d[k]; if(w){ diem += w; khop.push(k); if(w >= 4) chinh++; } });
+    var ngoaiTuoi = isFinite(tuoi) && tuoi >= 0 && (tuoi < b.tuoi[0] || tuoi > b.tuoi[1]);
+    if(ngoaiTuoi) diem = diem / 2;
+    /* gợi ý xem thêm: dấu hiệu nặng ký của bệnh này chưa chọn (ưu tiên mổ khám) */
+    var them = Object.keys(b.d).filter(function(k){ return chon.indexOf(k) < 0 && b.d[k] >= 3; }).sort(function(x, y){ return (laMo10(y) - laMo10(x)) || (b.d[y] - b.d[x]); }).slice(0, 2);
+    return { b:b, diem:diem, khop:khop, chinh:chinh, ngoaiTuoi:ngoaiTuoi, them:them };
+  }).filter(function(x){ return x.khop.length; }).sort(function(a, b){ return b.diem - a.diem || b.chinh - a.chinh; });
+  var top = ds[0] ? ds[0].diem : 0;
+  ds.forEach(function(x, i){
+    x.muc = (x.diem >= 7 && x.chinh && (i === 0 || x.diem >= top * 0.85)) ? 'cao' : (x.diem >= 4 && x.diem >= top * 0.5) ? 'vua' : 'thap';
+  });
+  return { ds:ds.slice(0, 3), coMo:coMo, gap:chon.indexOf('chetnhieu') >= 0 || (chon.indexOf('chetdot') >= 0 && chon.length <= 3) || (ds[0] && (ds[0].b.nguy || ds[0].b.lay) && ds[0].muc === 'cao') };
+}
+var KH10_MUC = { cao:['Khả năng cao', 'var(--bad)'], vua:['Có thể', 'var(--warn)'], thap:['Ít khả năng', 'var(--muted)'] };
+function veKham10(chon, tuoi){
+  var r = khamTinh10(chon, tuoi), h = '';
+  if(!chon.length) return '<p class="nho muted">Bấm chọn dấu hiệu ở trên, app gợi ý bệnh ngay ở đây.</p>';
+  if(r.gap) h += '<div class="card" style="border-left:4px solid var(--bad);margin:8px 0"><b>⚠️ Gọi thú y ngay.</b> Gà chết nhanh, chết nhiều hoặc nghi bệnh lây mạnh: mang 2–3 con mới chết (bỏ túi ni lông, để mát) đi xét nghiệm. Không bán, không vứt xác bừa.</div>';
+  if(!r.ds.length) return h + '<p class="nho">Chưa khớp bệnh nào app biết. Chụp ảnh, ghi vào sổ gà bệnh và hỏi thú y.</p>';
+  h += r.ds.map(function(x, i){
+    var m = KH10_MUC[x.muc];
+    return '<div class="card" style="margin:8px 0"><div class="row"><b>' + (i + 1) + '. ' + esc(x.b.ten) + '</b><span class="sp"></span><span class="nho" style="color:' + m[1] + ';font-weight:700">' + m[0] + '</span></div>'
+      + '<div class="nho">Khớp: ' + esc(x.khop.map(tenKham10).join(', ')) + '</div>'
+      + (x.ngoaiTuoi ? '<div class="nho muted">Bệnh này ít gặp ở gà ' + tuoi + ' ngày tuổi.</div>' : '')
+      + (x.them.length ? '<div class="nho muted">Xem thêm cho chắc: ' + esc(x.them.map(tenKham10).join('; ')) + '</div>' : '')
+      + '<div class="nho" style="margin-top:4px">👉 ' + esc(x.b.lam) + '</div></div>';
+  }).join('');
+  if(!r.coMo) h += '<p class="nho">💡 Nhìn bên ngoài nhiều bệnh rất giống nhau. Có gà mới chết thì mổ 1–2 con, chọn ở mục "Mổ ra thấy gì" để app đoán chắc hơn.</p>';
+  return h + '<p class="nho muted">App chỉ đoán theo dấu hiệu, không chắc 100%. Muốn chắc phải nhờ thú y mổ khám, xét nghiệm. Liều thuốc hỏi thú y, tự ghi tay.</p>';
+}
+var KH10 = { fid:'', chon:[] };
+function tuoiKham10(){ var L = KH10.fid && A.lua[KH10.fid], f = L && fCua(L); return f ? TG.tuoi(f.hatch, homNay()) : NaN; }
+function moKham10(fid, chon){
+  var ds = danDangNuoi(); if(!fid && ds.length === 1) fid = ds[0].id;
+  KH10.fid = fid && A.lua[fid] ? fid : ''; KH10.chon = Array.isArray(chon) ? chon.filter(function(k){ return tenKham10(k) !== k; }) : [];
+  var chip = function(k, t){ return '<label><input type="checkbox" name="kh10" value="' + k + '"' + (KH10.chon.indexOf(k) >= 0 ? ' checked' : '') + '><span>' + esc(t) + '</span></label>'; };
+  var h = '<p class="nho muted">Bấm chọn những gì thấy. App gợi ý bệnh dễ gặp nhất, chỉ để tham khảo.</p>'
+    + (ds.length ? '<div class="f"><label>Đàn</label><select name="lua10" id="kh10-lua"><option value="">(không chọn đàn)</option>' + ds.map(function(f){ return '<option value="' + esc(f.id) + '"' + (f.id === KH10.fid ? ' selected' : '') + '>' + esc(f.name) + ' · ' + TG.tuoi(f.hatch, homNay()) + ' ngày tuổi</option>'; }).join('') + '</select></div>' : '')
+    + '<div class="f"><label>👀 Bên ngoài thấy gì</label><div class="tg6-chip">' + KH10_NGOAI.map(function(x){ return chip(x[0], x[1]); }).join('') + '</div></div>'
+    + '<details class="f"' + (KH10.chon.some(laMo10) ? ' open' : '') + '><summary><b>🔪 Mổ ra thấy gì</b> (mổ gà mới chết, bấm để mở)</summary>'
+    + KH10_MO.map(function(g){ return '<div class="nho" style="margin:8px 0 2px;font-weight:700">' + esc(g[0]) + '</div><div class="tg6-chip">' + g[1].map(function(x){ return chip(x[0], x[1]); }).join('') + '</div>'; }).join('')
+    + '<p class="nho muted">Đeo găng tay khi mổ. Mổ xong chôn hoặc đốt xác, rửa tay xà phòng.</p></details>'
+    + '<div id="kh10-kq">' + veKham10(KH10.chon, tuoiKham10()) + '</div>'
+    + '<div id="kh10-ai"></div>';   /* [AI10] AI xem ảnh — chỉ hiện khi Quản Trị bật */
+  moSheet('🩺 Khám bệnh gà', h, function(fm){
+    var fid2 = KH10.fid; if(!fid2){ toast('Chọn đàn để ghi vào sổ gà bệnh'); return false; }
+    if(!KH10.chon.length && !(AI10.kq && AI10.kq.benh)){ toast('Chọn ít nhất 1 dấu hiệu'); return false; }
+    var r = khamTinh10(KH10.chon, tuoiKham10()), dh = KH10.chon.filter(function(k){ return DAU_HIEU.some(function(q){ return q[0] === k; }); });
+    var khac = KH10.chon.filter(function(k){ return dh.indexOf(k) < 0; }).map(tenKham10);
+    var ghi = ('Khám trên app: nghi ' + (r.ds.length ? r.ds.map(function(x){ return x.b.ten + ' (' + KH10_MUC[x.muc][0].toLowerCase() + ')'; }).join(', ') : 'chưa rõ') + '.' + ghiAi10() + (khac.length ? ' Thấy: ' + khac.join(', ') + '.' : '')).slice(0, 300);
+    moSau8(function(){ moGaBenh(fid2, null, { dh:dh, ghi:ghi }); themAnhAi10(fid2); });
+  }, '📝 Ghi vào sổ gà bệnh');
+  var fm = $('#tg-form'); if(!fm) return;
+  napAi10();
+  fm.addEventListener('change', function(e){
+    var t = e.target; if(!t) return;
+    if(t.name === 'kh10'){ KH10.chon = $$('input[name="kh10"]', fm).filter(function(x){ return x.checked; }).map(function(x){ return x.value; }); }
+    else if(t.name === 'lua10') KH10.fid = t.value && A.lua[t.value] ? t.value : '';
+    else return;
+    var o = $('#kh10-kq'); if(o) o.innerHTML = veKham10(KH10.chon, tuoiKham10());
+  });
+}
+/* đọc chữ (trợ lý) ra dấu hiệu */
+var KH10_CHU = [['u ru', 'urru'], ['xu long', 'urru'], ['bo an', 'boan'], ['an it', 'boan'], ['uong nhieu', 'uongnhieu'], ['gay', 'gay'], ['phan trang', 'phantrang'], ['phan xanh', 'phanxanh'], ['phan vang', 'phanvang'],
+  ['phan mau', 'phanmau'], ['phan co mau', 'phanmau'], ['tieu chay', 'tieuchay'], ['phan long', 'tieuchay'], ['dinh dit', 'dinhdit'], ['bet dit', 'dinhdit'], ['kho khe', 'khokhe'], ['hat hoi', 'khokhe'], ['ha mo', 'thohamo'], ['tho gap', 'thohamo'],
+  ['ho ra mau', 'homau'], ['nuoc mui', 'nuocmui'], ['nuoc mat', 'nuocmui'], ['nhot', 'mohoi'], ['sung mat', 'sungmat'], ['sung dau', 'sungmat'], ['mao tim', 'mao'], ['mao tai', 'mao'], ['chan do', 'chanxh'], ['chan tim', 'chanxh'], ['mun', 'dau'], ['dau ga', 'dau'],
+  ['que', 'que'], ['liet', 'que'], ['sung khop', 'sungkhop'], ['veo co', 'veo'], ['xoay vong', 'veo'], ['tum lai', 'tumlai'], ['chet dot ngot', 'chetdot'], ['chet nhieu', 'chetnhieu'], ['chet hang loat', 'chetnhieu'],
+  ['da day tuyen', 'dtxh'], ['ruot thua', 'manhmau'], ['manh trang', 'manhmau'], ['tui fabricius', 'fabsung'], ['tui tren hau mon', 'fabsung'], ['gan mau dong', 'gandong'], ['gan co dom', 'gandom'], ['tim xuat huyet', 'timxh'],
+  ['khi quan co mau', 'kqmau'], ['phoi co not', 'phoinot'], ['phoi moc', 'phoinot'], ['giun', 'giun'], ['san', 'giun'], ['khoi u', 'uthan']];
+function khamChu10(kk){ var out = []; kk = ' ' + String(kk || '') + ' '; KH10_CHU.forEach(function(x){ if(kk.indexOf(' ' + x[0] + ' ') >= 0 && out.indexOf(x[1]) < 0) out.push(x[1]); }); return out; }
+function bam10(a, id, c){
+  if(bamAi10(a, c)) return true;
+  if(a !== 'kham10') return false;
+  var fm = $('#tg-form');
+  if(fm && fm.elements.dh){   /* bấm từ trong ô Gà bệnh: mang dấu hiệu đã chọn sang */
+    var chon = $$('input[name="dh"]', fm).filter(function(x){ return x.checked; }).map(function(x){ return x.value; });
+    moSau8(function(){ moKham10(id || '', chon); });
+  } else moKham10(id || '');
+  return true;
+}
+/* ═══════════ [AI10] KHÁM BỆNH BẰNG ẢNH — AI GEMINI (cách 2) ═══════════
+   Chỉ hiện khi app Quản Trị bật công tắc cho app này (billing/ai.trai · .traiqtc) và đã dán khoá.
+   Ảnh nén ≤ 800px gửi qua hàm máy chủ khamga (khoá Gemini nằm ở máy chủ, không ở app). Máy chủ đếm số lần mỗi tài khoản mỗi ngày. Không ghi liều thuốc. */
+var AI10 = { anh:[], cai:null, dang:0, kq:null }, AI10_NGAY = 5, K_AI10 = 'tgp_ai10_dem';
+function demAi10(){ try{ var o = JSON.parse(localStorage.getItem(K_AI10) || '{}'); return o.d === homNay() ? (+o.n || 0) : 0; }catch(e){ return 0; } }
+function congAi10(){ try{ localStorage.setItem(K_AI10, JSON.stringify({ d:homNay(), n:demAi10() + 1 })); }catch(e){} }
+function veAi10(){
+  var o = $('#kh10-ai'); if(!o) return;
+  var c = AI10.cai; if(!c || !c.mo){ o.innerHTML = ''; return; }
+  var toi = c.moiNgay || AI10_NGAY, con = Math.max(0, toi - demAi10());
+  o.innerHTML = '<details class="f" open><summary><b>📷 Nhờ AI xem ảnh</b> (cần mạng)</summary>'
+    + '<p class="nho muted">Chụp rõ, đủ sáng: dáng gà, phân, chỗ mổ (ruột, dạ dày, gan, túi gần hậu môn…). Tối đa 4 ảnh. Ảnh được gửi cho Google (Gemini) xem, Google có thể dùng ảnh để cải thiện AI.</p>'
+    + '<div class="tg6-anh">' + (AI10.anh.length ? AI10.anh.map(function(d, i){ return '<span><img src="' + d + '" alt="ảnh"><button type="button" data-a="ai10Bo" data-c="' + i + '" aria-label="Bỏ ảnh">✕</button></span>'; }).join('') : '<span class="nho muted">Chưa có ảnh.</span>') + '</div>'
+    + '<div class="grid2" style="margin-top:6px"><label class="btn">📷 Chụp ảnh<input type="file" class="ai10-tep" accept="image/*" capture="environment" hidden></label><label class="btn">🖼 Chọn ảnh có sẵn<input type="file" class="ai10-tep" accept="image/*" multiple hidden></label></div>'
+    + '<button class="btn pri full" type="button" data-a="ai10Hoi" style="margin-top:8px"' + (AI10.dang ? ' disabled' : '') + '>' + (AI10.dang ? '⏳ AI đang xem ảnh…' : '🤖 Nhờ AI xem (' + con + ' lần còn lại hôm nay)') + '</button>'
+    + '<div id="kh10-aikq">' + veKqAi10() + '</div></details>';
+  $$('.ai10-tep', o).forEach(function(ip){ ip.addEventListener('change', function(){
+    var fs = Array.prototype.slice.call(ip.files || []), n = 4 - AI10.anh.length; ip.value = '';
+    if(!fs.length) return; if(n <= 0){ toast('Tối đa 4 ảnh'); return; }
+    fs.slice(0, n).forEach(function(fl){ nenAnh(fl, function(d){ if(!d){ toast('Ảnh này không mở được, chụp lại nhé'); return; } if(AI10.anh.length < 4){ AI10.anh.push(d); veAi10(); } }); });
+  }); });
+}
+var AI10_MUC = { cao:['Khả năng cao', 'var(--bad)'], vua:['Có thể', 'var(--warn)'], thap:['Ít khả năng', 'var(--muted)'] };
+function veKqAi10(){
+  var r = AI10.kq; if(!r) return '';
+  if(r.loi) return '<p class="nho" style="color:var(--bad)">' + esc(r.loi) + '</p>';
+  var h = '<div class="card" style="margin:8px 0"><b>🤖 AI xem ảnh</b>' + (r.nhanXet ? '<div class="nho">' + esc(r.nhanXet) + '</div>' : '');
+  if(r.goiThuY) h += '<div class="nho" style="color:var(--bad);font-weight:700;margin-top:4px">⚠️ Nên gọi thú y ngay.</div>';
+  h += (r.benh || []).map(function(b, i){ var m = AI10_MUC[b.muc] || AI10_MUC.thap; return '<div style="margin-top:6px"><b>' + (i + 1) + '. ' + esc(b.ten) + '</b> <span class="nho" style="color:' + m[1] + ';font-weight:700">' + m[0] + '</span>' + (b.lyDo ? '<div class="nho">' + esc(b.lyDo) + '</div>' : '') + '</div>'; }).join('');
+  if(r.nenLam) h += '<div class="nho" style="margin-top:6px">👉 ' + esc(r.nenLam) + '</div>';
+  if(r.chupThem) h += '<div class="nho muted" style="margin-top:4px">📷 Chụp thêm: ' + esc(r.chupThem) + '</div>';
+  return h + '<p class="nho muted" style="margin-top:6px">AI có thể đoán sai. Muốn chắc phải nhờ thú y. Liều thuốc hỏi thú y, tự ghi tay.</p></div>';
+}
+function chuAi10(s, n){ return String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, n || 300); }
+function docKqAi10(t){
+  t = String(t || '').replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+  var o; try{ o = JSON.parse(t); }catch(e){ var a = t.indexOf('{'), b = t.lastIndexOf('}'); if(a >= 0 && b > a){ try{ o = JSON.parse(t.slice(a, b + 1)); }catch(x){} } }
+  if(!o || typeof o !== 'object') return null;
+  var ds = Array.isArray(o.benh) ? o.benh : [];
+  return { nhanXet:chuAi10(o.nhan_xet, 400), goiThuY:o.goi_thu_y === true, nenLam:chuAi10(o.nen_lam, 400), chupThem:chuAi10(o.chup_them, 200),
+    benh:ds.slice(0, 3).map(function(b){ b = b || {}; var m = String(b.muc || '').toLowerCase(); return { ten:chuAi10(b.ten, 80), muc:m === 'cao' || m === 'vua' ? m : 'thap', lyDo:chuAi10(b.ly_do, 300) }; }).filter(function(b){ return b.ten; }) };
+}
+function deAi10(){
+  var t = tuoiKham10(), chon = KH10.chon.map(tenKham10);
+  return 'Bạn là bác sĩ thú y gia cầm ở Việt Nam, đang giúp người nuôi gà (gà ta, gà nòi thả vườn, nuôi thịt). Xem các ảnh (dáng gà, phân, hoặc nội tạng khi mổ khám) và đoán bệnh.\n'
+    + (isFinite(t) ? 'Gà ' + t + ' ngày tuổi.\n' : '')
+    + (chon.length ? 'Người nuôi thấy: ' + chon.join('; ') + '.\n' : '')
+    + 'Quy tắc: viết tiếng Việt thật dễ hiểu cho người lớn tuổi, câu ngắn, không dùng tiếng Anh. KHÔNG ghi tên thuốc cụ thể hay liều thuốc. Nếu ảnh mờ, không phải gà hoặc không đủ để đoán thì nói rõ, đừng đoán bừa. Bệnh nguy hiểm, lây mạnh (cúm gia cầm, Newcastle…) hoặc gà chết nhiều thì goi_thu_y = true.\n'
+    + 'Chỉ trả về JSON đúng dạng: {"nhan_xet":"thấy gì trong ảnh","benh":[{"ten":"tên bệnh","muc":"cao|vua|thap","ly_do":"vì sao"}],"goi_thu_y":true,"nen_lam":"việc nên làm ngay","chup_them":"nên chụp thêm gì cho chắc"}. Tối đa 3 bệnh, xếp từ dễ nhất.';
+}
+function hoiAi10(){
+  var c = AI10.cai; if(!c || !c.mo || AI10.dang) return;
+  if(!AI10.anh.length){ toast('Chụp hoặc chọn ít nhất 1 ảnh'); return; }
+  if(demAi10() >= (c.moiNgay || AI10_NGAY)){ AI10.kq = { loi:'Máy này đã nhờ AI ' + (c.moiNgay || AI10_NGAY) + ' lần hôm nay. Mai dùng tiếp, hoặc dùng cách bấm chọn dấu hiệu ở trên.' }; veAi10(); return; }
+  if(Wn.navigator && Wn.navigator.onLine === false){ AI10.kq = { loi:'Máy đang mất mạng. Có mạng rồi bấm lại.' }; veAi10(); return; }
+  var parts = [{ text:deAi10() }].concat(AI10.anh.map(function(d){ return { inline_data:{ mime_type:'image/jpeg', data:String(d).replace(/^data:image\/jpeg;base64,/, '') } }; }));
+  AI10.dang = 1; AI10.kq = null; veAi10();
+  var S = Wn.TGP_SYNC;
+  (S && typeof S.khamAi === 'function' ? S.khamAi(parts) : Promise.reject(new Error('khong-co')))
+  .then(function(x){
+    var j = x.j || {}, loi = '', ma = j.loi || '';
+    if(x.st === 401) loi = 'Cần đăng nhập lại tài khoản rồi bấm lại.';
+    else if(ma === 'tat') loi = 'Chủ phần mềm đang tắt phần AI xem ảnh. Dùng cách bấm chọn dấu hiệu ở trên.';
+    else if(ma === 'het-han') loi = 'Tài khoản đã hết hạn nên chưa dùng AI xem ảnh được.';
+    else if(ma === 'het-luot-khach') loi = 'Tài khoản đã nhờ AI ' + (j.toiDa || AI10_NGAY) + ' lần hôm nay. Mai dùng tiếp, hoặc dùng cách bấm chọn dấu hiệu ở trên.';
+    else if(ma === 'het-luot-ai' || x.st === 429) loi = 'AI đang hết lượt miễn phí hôm nay. Mai thử lại, hoặc dùng cách bấm chọn dấu hiệu ở trên.';
+    else if(ma === 'du-lieu') loi = 'Ảnh gửi không đúng. Chụp lại rồi bấm lại.';
+    else if(x.st >= 400) loi = 'AI chưa dùng được. Báo chủ phần mềm kiểm lại phần AI trong app Quản Trị.';
+    var r = loi ? null : docKqAi10(j.t);
+    if(x.st === 200) congAi10();   /* chỉ đếm lần AI trả lời */
+    AI10.kq = r || { loi:loi || 'AI trả lời không đọc được. Bấm lại, hoặc chụp ảnh rõ hơn.' };
+  }).catch(function(e){
+    var c2 = e && (e.code || e.message);
+    AI10.kq = { loi:c2 === 'dang-nhap' ? 'Cần đăng nhập tài khoản mới dùng AI xem ảnh được.' : c2 === 'het-gio' ? 'AI trả lời lâu quá. Kiểm tra mạng rồi bấm lại.' : 'Không gửi được ảnh. Kiểm tra mạng rồi bấm lại.' };
+  }).then(function(){ AI10.dang = 0; veAi10(); });
+}
+function napAi10(){
+  AI10.anh = []; AI10.kq = null; AI10.dang = 0;
+  var S = Wn.TGP_SYNC; if(!S || typeof S.layAi !== 'function'){ AI10.cai = null; return; }
+  S.layAi().then(function(c){ AI10.cai = c; veAi10(); }).catch(function(){ AI10.cai = null; });
+}
+function ghiAi10(){
+  var r = AI10.kq; if(!r || r.loi || !(r.benh || []).length) return '';
+  return ' AI xem ảnh: nghi ' + r.benh.map(function(b){ return b.ten + ' (' + (AI10_MUC[b.muc] || AI10_MUC.thap)[0].toLowerCase() + ')'; }).join(', ') + '.';
+}
+/* lưu ảnh đã gửi AI vào lần ghi gà bệnh (như ảnh chụp ở ô Gà bệnh) */
+function themAnhAi10(fid){
+  AI10.anh.slice(0, 4).forEach(function(d){
+    if(BENH6.anh.length >= 4) return;
+    var ma = TG.idMoi('anh_');
+    anhCat({ ma:ma, lua:fid, ngay:homNay(), d:d, gui:0 }, function(ok){ if(ok && BENH6.anh.length < 4){ BENH6.anh.push(ma); BENH6.moi.push(ma); veAnhBenh(); } });
+  });
+}
+function bamAi10(a, c){
+  if(a === 'ai10Hoi'){ hoiAi10(); return true; }
+  if(a === 'ai10Bo'){ var i = +c; if(i >= 0 && i < AI10.anh.length){ AI10.anh.splice(i, 1); veAi10(); } return true; }
+  return false;
+}
+Wn.TGP.AI10 = AI10; Wn.TGP.docKqAi10 = docKqAi10; Wn.TGP.hoiAi10 = hoiAi10;
+
+Wn.TGP.moKham10 = moKham10; Wn.TGP.khamTinh10 = khamTinh10; Wn.TGP.khamChu10 = khamChu10; Wn.TGP.tenKham10 = tenKham10; Wn.TGP.KH10_BENH = KH10_BENH;
 napTatCa(); apTheme(); apCoChu();
 /* máy này từng đăng nhập ⇒ chờ bản lứa trên máy chủ rồi mới tự tạo lứa (tránh tạo lứa trùng); mất mạng quá 12 giây thì thôi chờ */
 try{ if(localStorage.getItem('tgp_chu_v1')){ A.choLua = true; setTimeout(function(){ if(!A.uid && A.choLua){ A.choLua = false; hoaGiai(); ve(); } }, 12000); } }catch(e){}
@@ -7335,7 +7615,7 @@ var BAI = [
   { id:'chamcong', ten:'👷 Chấm công thợ, lương, tiền ứng', tu:'cham cong luong tho tien cong ngay cong ung tien tra luong no tho nua ngay nghi', chi:'chamcong', nd:
     'Thêm → 👷 Chấm công thợ (hoặc Cài đặt → Người làm → 📋 Chấm công, lương).\n• Danh sách thợ: ➕ Thêm thợ, ghi tên và tiền công 1 ngày.\n• Chấm từng ngày: mỗi thợ bấm Cả ngày / Nửa ngày / Nghỉ. Tiền công ngày đó tự vào chi phí các lứa đang nuôi, chia theo số con × số ngày như chi chung trại.\n• Lương tháng: số ngày công, tiền công từng thợ; 💵 Ghi tiền ứng, ✅ Ghi trả lương; app tính còn phải trả bao nhiêu.\n• Máy của thợ: thợ tự bấm ✋ Tôi đi làm cả ngày ở thẻ Hôm nay (không thấy tiền).\n• Đổi tiền công thì ngày đã chấm giữ giá cũ. Đã chấm công thì không ghi lương thợ ở Chi chung trại nữa.' },
   { id:'gabenh', ten:'🤒 Ghi gà bệnh có ảnh', tu:'ga benh om dau hieu chup anh hinh anh tieu chay phan trang kho khe u ru xu long', chi:'gabenh', nd:
-    'Thẻ đàn ở Hôm nay → 🤒 Gà bệnh (thợ cũng ghi được). Ghi số con bệnh, bấm chọn dấu hiệu (ủ rũ, phân trắng, khò khè…), ghi thêm, bấm 📷 Chụp / chọn ảnh (tối đa 4 ảnh).\nẢnh tự gửi lên máy chủ, chủ mở trên máy mình là thấy (mất mạng thì có mạng tự gửi). Xem lại: Chi tiết đàn → 🤒 Gà bệnh, bấm ảnh để xem to. Khỏi rồi thì mở lần ghi đó, đánh dấu Đã khỏi.\nApp nhắc ở Hôm nay khi có gà bệnh mới ghi. Ghi thuốc chữa ở 💊 Dùng thuốc.' },
+    'Chưa biết bệnh gì: Thêm → 🩺 Khám bệnh gà, chọn dấu hiệu, app gợi ý bệnh.\nThẻ đàn ở Hôm nay → 🤒 Gà bệnh (thợ cũng ghi được). Ghi số con bệnh, bấm chọn dấu hiệu (ủ rũ, phân trắng, khò khè…), ghi thêm, bấm 📷 Chụp / chọn ảnh (tối đa 4 ảnh).\nẢnh tự gửi lên máy chủ, chủ mở trên máy mình là thấy (mất mạng thì có mạng tự gửi). Xem lại: Chi tiết đàn → 🤒 Gà bệnh, bấm ảnh để xem to. Khỏi rồi thì mở lần ghi đó, đánh dấu Đã khỏi.\nApp nhắc ở Hôm nay khi có gà bệnh mới ghi. Ghi thuốc chữa ở 💊 Dùng thuốc.' },
   { id:'nhietdo', ten:'🌡 Nhiệt độ chuồng, báo nóng / lạnh', tu:'nhiet do nong lanh chuong um suoi den quat troi thoi tiet du bao ret', chi:'nhietdo', nd:
     'Thẻ đàn ở Hôm nay → 🌡 Nhiệt độ: ghi sáng, trưa, tối (°C, đo ngang lưng gà). App so với mức nên giữ theo ngày tuổi: 1–3 ngày 32–35°C, 4–7 ngày 30–33°C, tuần 2: 28–31°C, tuần 3: 26–29°C, tuần 4: 24–27°C, gà lớn 18–30°C. Nóng hay lạnh quá thì báo ở Hôm nay kèm cách xử lý.\nXem lại: Chi tiết đàn → 🌡 Nhiệt độ.\nBáo trước trời nóng, đêm lạnh: Cài đặt → 🌤 Báo trời nóng, lạnh → 📍 Lưu vị trí trại (đứng ở trại bấm). App gửi vị trí đã làm tròn cho trang dự báo thời tiết để lấy nhiệt độ 3 ngày tới.' },
   { id:'xuatfile', ten:'📄 Xuất file báo cáo lứa', tu:'xuat file bao cao lua gui doi tac excel in giay pdf luu file tai file', chi:'xuatfile', nd:
@@ -7370,6 +7650,9 @@ var BAI = [
     'Thêm → ⚡ Số điện (hoặc 📦 Kho → ⚡ Số điện). Mỗi ngày hoặc mỗi tuần xem đồng hồ điện, ghi con số. Thợ cũng ghi được.\n• Chủ ghi giá 1 số điện (vd 2500). App lấy số sau trừ số trước ra số điện đã dùng, nhân giá ra tiền.\n• Tiền điện tự vào Chi chung trại (khoản Điện nước) và chia cho các lứa theo số con × số ngày. Không cần ghi tiền điện tay nữa; đã ghi tay trùng ngày thì app nhắc xoá kẻo tính 2 lần.' },
   { id:'solo', ten:'🏷 Sổ lô thuốc, vaccine, hạn dùng', tu:'lo thuoc so lo vaccine han dung het han lo nao dan nao dung truy xuat', chi:'solo', nd:
     'Nhập thuốc, vaccine: 📦 Kho → bấm mặt hàng → ⬇️ Nhập, ghi số lô (in trên chai, gói) và hạn dùng của lô.\n• Xuất cho đàn: chọn lô (app chọn sẵn lô hết hạn trước). Thuốc trừ tự động (bấm ✓ lịch, 💊 Dùng thuốc) thì app lấy lô hết hạn trước.\n• 📦 Kho → 🏷 Sổ lô thuốc, vaccine: mỗi lô còn bao nhiêu, hạn ngày nào, đã dùng cho đàn nào. Gõ số lô để tìm.\n• Chi tiết đàn → 🤒 Gà bệnh: bảng thuốc, vaccine đàn đã dùng kèm số lô.\n• Lô sắp hết hạn (còn 15 ngày) hoặc đã hết hạn thì Hôm nay báo.' },
+  /* [TGP31] khám bệnh gà theo dấu hiệu */
+  { id:'khambenh', ten:'🩺 Khám bệnh gà (chọn dấu hiệu, app gợi ý bệnh)', tu:'kham benh benh gi chan doan mo kham mo ra thay gi ga bi gi nghi benh trieu chung dau hieu benh ai xem anh gui anh gemini', chi:'khambenh', nd:
+    'Thêm → 🩺 Khám bệnh gà (hoặc Chi tiết đàn → 🤒 Gà bệnh → 🩺 Khám bệnh). Thợ cũng dùng được, không cần mạng.\n• Chọn đàn (app biết ngày tuổi), bấm chọn những gì thấy bên ngoài: phân màu gì, khò khè, sưng mặt, què, chết nhiều…\n• Có gà mới chết thì mổ 1–2 con, mở mục 🔪 Mổ ra thấy gì, chọn: dạ dày tuyến có chấm máu, ruột thừa có máu, túi trên hậu môn sưng… Mổ xong chôn hoặc đốt xác, rửa tay.\n• App gợi ý 3 bệnh dễ gặp nhất: Khả năng cao / Có thể / Ít khả năng, kèm việc nên làm và dấu hiệu nên xem thêm cho chắc.\n• Có mục 📷 Nhờ AI xem ảnh (khi chủ phần mềm bật): chụp tối đa 4 ảnh rõ, đủ sáng (dáng gà, phân, chỗ mổ), bấm 🤖 Nhờ AI xem. Cần mạng, mỗi tài khoản vài lần mỗi ngày. Ảnh gửi cho Google (Gemini) xem.\n• Bấm 📝 Ghi vào sổ gà bệnh để lưu cùng ảnh.\n• App chỉ đoán theo dấu hiệu, không chắc 100%. Gà chết nhanh, chết nhiều thì gọi thú y, mang gà đi xét nghiệm. App không ghi liều thuốc: hỏi thú y, tự ghi tay.' },
 ];
 /* Chỉ tận tay: từng bước tô sáng đúng chỗ bấm */
 var CHI = {
@@ -7394,6 +7677,7 @@ var CHI = {
   dutrucam:[{ tab:'kho', sel:'#tg-dutru7', chu:'Đây là dự trù cám: mỗi đàn còn ăn bao nhiêu bao tới ngày bán, cám trong kho đủ tới ngày nào, cần đặt thêm bao nhiêu.' }],
   donchuong:[{ tab:'cai', sel:'#tg-vs7', chu:'Ghi mấy ngày dọn chuồng, sát trùng, thay trấu 1 lần rồi bấm Lưu. Tới ngày, việc tự hiện ở Hôm nay.' }],
   giacho:[{ tab:'them', sel:'.tg-luoi [data-a="giaCho"]', chu:'Bấm 💰 Giá gà ngoài chợ để ghi giá mỗi lần biết giá, xem giá lên xuống.' }],
+  khambenh:[{ tab:'them', sel:'.tg-luoi [data-a="kham10"]', chu:'Bấm 🩺 Khám bệnh gà, chọn dấu hiệu, app gợi ý bệnh.' }],   /* [TGP31] */
   nhaplua:[{ tab:'them', sel:'.tg-luoi [data-a="nhapKH"]', chu:'Bấm 🐣 Kế hoạch nhập lứa: xem gợi ý ngày nhập, ngày đặt giống của từng đàn.' }],   /* [TGP29] */
   chuong:[{ tab:'them', sel:'.tg-luoi [data-a="chuongCai"]', chu:'Bấm ⏰ Chuông nhắc giờ để đặt giờ cho ăn, cho thuốc.' }, { tab:'nay', sel:'[data-a="ch9Bat"]', chu:'Máy nào muốn reo thì bấm ⏰ Bật chuông ở đây.' }],
   nguongiong:[{ tab:'them', sel:'.tg-luoi [data-a="nguonGiong"]', chu:'Bấm 🐣 So sánh nguồn giống để xem trại giống nào cho lời nhiều nhất.' }],
@@ -7598,6 +7882,19 @@ function traLoi(cau){
   }
   /* [TGP28] dọn chuồng · nước uống · dự trù cám · giá chợ · trứng (trước các nhánh chung "cam", "kho", "gia") */
   var k7 = ' ' + k.replace(/[^a-z0-9]+/g, ' ') + ' ';
+  /* [TGP31] khám bệnh: hỏi "bệnh gì" kèm dấu hiệu ⇒ gợi ý 3 bệnh */
+  if(coTu(k7, [' benh gi ', ' kham benh ', ' mo kham ', ' mo ra ', ' chan doan ', ' bi gi ', ' benh nao ', ' nghi benh ', ' ai xem anh '])){
+    var c10 = P().khamChu10(k7), ds10 = P().danDangNuoi(), t10 = ds10.length === 1 ? TG.tuoi(ds10[0].hatch, ngay) : NaN;
+    if(!c10.length) return 'Mở Thêm → 🩺 Khám bệnh gà, bấm chọn dấu hiệu (và "mổ ra thấy gì" nếu có gà chết), app gợi ý bệnh dễ gặp nhất. Hoặc nói dấu hiệu cho mình, vd "phân có máu, ủ rũ là bệnh gì".' + (/ anh /.test(k7) ? '\nCó ảnh thì trong Khám bệnh mở mục 📷 Nhờ AI xem ảnh (khi chủ phần mềm bật, cần mạng).' : '');
+    var r10 = P().khamTinh10(c10, t10), M10 = { cao:'khả năng cao', vua:'có thể', thap:'ít khả năng' };
+    out.push('Dấu hiệu: ' + c10.map(P().tenKham10).join(', ') + (isFinite(t10) ? ' (gà ' + t10 + ' ngày tuổi)' : '') + '.');
+    if(r10.gap) out.push('⚠️ Gà chết nhanh, chết nhiều hoặc nghi bệnh lây mạnh: gọi thú y ngay, mang 2–3 con mới chết đi xét nghiệm.');
+    if(!r10.ds.length) out.push('Chưa khớp bệnh nào app biết. Chụp ảnh, ghi sổ gà bệnh và hỏi thú y.');
+    r10.ds.forEach(function(x, i){ out.push((i + 1) + '. ' + x.b.ten + ': ' + M10[x.muc] + '. ' + x.b.lam); });
+    if(!r10.coMo) out.push('Nhìn bên ngoài nhiều bệnh giống nhau. Mổ 1–2 con mới chết, mở Thêm → 🩺 Khám bệnh gà → 🔪 Mổ ra thấy gì để đoán chắc hơn.');
+    out.push('Chỉ để tham khảo, không chắc 100%. Liều thuốc hỏi thú y, tự ghi tay.');
+    return out.join('\n');
+  }
   /* [TGP29] */
   if(coTu(k7, [' nhap lua ', ' dat giong ', ' nhap ga moi ', ' lua moi ', ' khi nao nhap ', ' chuong trong '])){
     if(tho) return 'Kế hoạch nhập lứa chỉ chủ trại xem được.';
@@ -7828,6 +8125,13 @@ function lamGiup(cau){
     if(!(g7 >= 1000 && g7 < 10000000)) g7 = 0;
     setTimeout(function(){ P().moGiaCho7(g7 ? { gia:g7 } : null); }, 50);
     return { chu:'Đã mở 💰 Giá gà ngoài chợ' + (g7 ? ', điền sẵn ' + soVN(g7, 0) + 'đ/kg hôm nay' : '') + '. Xem lại rồi bấm 💾 Lưu giá.' };
+  }
+  /* [TGP31] làm giúp: mở Khám bệnh, chọn sẵn dấu hiệu nói ra */
+  if(/kham benh|benh gi|mo kham|chan doan/.test(kk)){
+    var c10 = P().khamChu10(kk), ds10 = P().danDangNuoi(), f10 = ds10.length === 1 ? ds10[0].id : '';
+    ds10.forEach(function(f){ if(!f10 && kk.indexOf(TG.boDau(String(f.name || '')).toLowerCase()) >= 0) f10 = f.id; });
+    setTimeout(function(){ P().moKham10(f10, c10); }, 50);
+    return { chu:'Đã mở 🩺 Khám bệnh gà' + (c10.length ? ', chọn sẵn: ' + c10.map(P().tenKham10).join(', ') : '') + '. Bấm chọn thêm dấu hiệu, app gợi ý bệnh ở dưới.' };
   }
   /* [TGP29] làm giúp: số điện · kế hoạch nhập · chuông · lô thuốc */
   if(/so dien|dong ho dien/.test(kk)){
@@ -8892,7 +9196,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP30";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP31";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -9774,7 +10078,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-23-TGP30";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-23-TGP31";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -11033,7 +11337,42 @@ async function dangChung(e){
   await hetGio(setDoc(doc(db, C_BNC, e.id), x), 20000);
 }
 async function goChung(id){ if(!laAdmin()) throw new Error("chi-quan-tri"); if(!ID_DOC.test(String(id || ""))) throw new Error("ma-hong"); await hetGio(deleteDoc(doc(db, C_BNC, String(id))), 20000); }
-Wn.TGP_SYNC = { doi, trangThai:() => ({ uid:S.uid, cho:Object.keys(S.cho), chan:S.chan }), laAdmin, dangChung, goChung, guiAnh, layAnh };
+/* [AI10] Khám bệnh bằng ảnh: đọc công tắc billing/ai (luật billing/{doc}: đăng nhập đọc, admin ghi) — nhớ 5 phút.
+   Hai đường: có link hàm máy chủ (url) ⇒ gửi ảnh qua máy chủ, khoá nằm ở máy chủ; chưa có ⇒ gọi thẳng Gemini bằng khoá
+   của dự án Google RIÊNG không gắn thẻ (máy khách đọc được khoá ⇒ lỡ bị chép chỉ hết lượt miễn phí, không mất tiền). */
+let AI10C = null, AI10L = 0;
+async function layAi(){
+  if(!S.uid || !QTC_T) return null;   /* anh chốt: AI xem ảnh CHỈ có ở Trại QTC */
+  if(AI10C && Date.now() - AI10L < 300000) return AI10C;
+  const s = await hetGio(getDoc(doc(db, "billing", "ai")), 12000);
+  const d = s.exists() ? (s.data() || {}) : {};
+  const url = typeof d.url === "string" && /^https:\/\/[a-z0-9.\-]+\.(run\.app|cloudfunctions\.net)(\/[A-Za-z0-9_\-\/]*)?$/.test(d.url) ? d.url : "";
+  const key = typeof d.key === "string" && /^[A-Za-z0-9_\-]{20,80}$/.test(d.key) ? d.key : "";
+  const model = typeof d.model === "string" && /^[a-z0-9.\-]{3,60}$/.test(d.model) ? d.model : "gemini-2.5-flash";
+  AI10C = { mo:(QTC_T ? d.traiqtc === true : d.trai === true) && !!(url || key), url, key, model, moiNgay:Math.max(1, Math.min(50, Number(d.moiNgay) || 5)) };
+  AI10L = Date.now(); return AI10C;
+}
+async function khamAi(parts){
+  if(!S.uid || !auth.currentUser){ const e = new Error("dang-nhap"); e.code = "dang-nhap"; throw e; }
+  const c = await layAi(); if(!c || !c.mo) return { st:403, j:{ loi:"tat" } };
+  if(c.url){
+    const tk = await auth.currentUser.getIdToken();
+    const r = await hetGio(fetch(c.url, { method:"POST", headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + tk },
+      body:JSON.stringify({ app:QTC_T ? "traiqtc" : "trai", parts }) }), 70000);
+    const j = await r.json().catch(() => ({}));
+    if(r.status === 403 && j.loi === "tat") AI10C = null;
+    return { st:r.status, j };
+  }
+  const r = await hetGio(fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(c.model) + ":generateContent", {
+    method:"POST", headers:{ "Content-Type":"application/json", "x-goog-api-key":c.key },
+    body:JSON.stringify({ contents:[{ role:"user", parts }], generationConfig:{ temperature:0.2, maxOutputTokens:4096, responseMimeType:"application/json" } }) }), 70000);
+  const j = await r.json().catch(() => ({}));
+  if(r.status === 429) return { st:429, j:{ loi:"het-luot-ai" } };
+  if(!r.ok){ AI10C = null; return { st:r.status, j:{ loi:"ai-loi" } }; }
+  let t = ""; try{ t = (j.candidates[0].content.parts || []).map(p => p.text || "").join(""); }catch(e){}
+  return { st:200, j:{ t:String(t).slice(0, 20000) } };
+}
+Wn.TGP_SYNC = { doi, trangThai:() => ({ uid:S.uid, cho:Object.keys(S.cho), chan:S.chan }), laAdmin, dangChung, goChung, guiAnh, layAnh, layAi, khamAi };
 Wn.addEventListener("storage", e => { if(e && e.key === K_GN) kiemDanKhac(); });
 Wn.addEventListener("online", () => { if(S.uid){ S.loMang = false; henGui(300); } });
 let qtcPh = 0;   /* [QTC-TACH] QTC: lần đầu chờ chép y nguyên dữ liệu cũ sang kho riêng rồi mới nối (đã chép ⇒ nối ngay như cũ) */
