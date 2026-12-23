@@ -2631,7 +2631,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-23-TGP46';
+window.TGP_VER = '2026-12-23-TGP47';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -9359,7 +9359,12 @@ function noi17(t, sau){
 /* trả lời: hiện chữ + đọc to; hoi = true ⇒ đọc xong tự nghe tiếp */
 function tl17(nghe, chu, nut, hoi){
   khung17(nghe, chu, nut);
-  noi17(chu, hoi ? function(){ if(NC17.cho) nghe17(true); } : null);
+  noi17(chu, hoi ? function(){ if(NC17.cho) nghe17(true); } : anSau17);
+}
+/* [TGP47] trả lời xong, không hỏi gì thêm ⇒ 30 giây sau tự cất khung chữ cho khỏi che màn hình */
+function anSau17(){
+  clearTimeout(NC17.an);
+  NC17.an = setTimeout(function(){ if(NC17.cho || NC17.nghe || NC17.noi) return; var p = D.getElementById('nc17p'); if(p) p.hidden = true; }, 30000);
 }
 
 /* ── nghe ── */
@@ -9412,7 +9417,7 @@ function canDan17(nghe, cau, tiep){
 /* ── xử lý câu nói ── */
 function xuLy17(cau){
   cau = String(cau || '').trim(); if(!cau) return;
-  var k = kd17(cau), raw = cau.toLowerCase(), cho = NC17.cho;
+  var k = kd17(cau), raw = cau.toLowerCase().replace(/[.,!?;:…]+/g, ' ').replace(/\s+/g, ' ').trim(), cho = NC17.cho;   /* [TGP47] "Đúng." có dấu chấm vẫn nhận */
   if(cho && Date.now() - cho.luc > 180000) cho = NC17.cho = null;
   if(cho){
     if(cho.loai === 'xn'){
@@ -9663,14 +9668,14 @@ function chamDau17(e){
   if(!c.bat || !c.tuDoc || !daVao17() || (t && t.closest && t.closest('#nc17,#nc17p,#tg-sheet,input,textarea,select'))){ daDocGap17(gapMoi17()); return; }
   if(Date.now() - c.docLuc < 3 * 3600000 || !danDangNuoi().length){ return; }
   c.docLuc = Date.now(); luuNc17(c);
-  setTimeout(function(){ if(NC17.nghe) return; var t2 = 'Chào ' + (laTho() ? tenNguoi() : 'anh') + '. ' + viecDoc12(homNay()); khung17('', t2); noi17(t2); daDocGap17(gapMoi17()); }, 300);
+  setTimeout(function(){ if(NC17.nghe) return; var t2 = 'Chào ' + (laTho() ? tenNguoi() : 'anh') + '. ' + viecDoc12(homNay()); khung17('', t2); noi17(t2, anSau17); daDocGap17(gapMoi17()); }, 300);
 }
 function canhGap17(){
   if(!NC17.chamDau || D.hidden || NC17.nghe || NC17.noi || NC17.cho || !daVao17()) return;
   var ds = gapMoi17(); if(!ds.length) return;
   daDocGap17(ds);
   var t = 'Có chuyện gấp: ' + ds.slice(0, 3).map(function(x){ return (x.dan ? x.dan.name + ', ' : '') + x.chu; }).join('. ');
-  khung17('', t); noi17(t);
+  khung17('', t); noi17(t, anSau17);
 }
 function batDau17(){
   dungNc17();
@@ -11652,7 +11657,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP46";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP47";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -12534,7 +12539,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-23-TGP46";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-23-TGP47";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
