@@ -2631,7 +2631,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-23-TGP40';
+window.TGP_VER = '2026-12-23-TGP41';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -8691,6 +8691,7 @@ function veAnhHd14(){
 function moHd14(){
   var tho = laTho(), mh = A.kho.mh.filter(function(m){ return m && m.id && !m.xoa; });
   if(!mh.length){ toast('Kho chưa có mặt hàng. Thêm cám, thuốc ở Kho trước.'); return; }
+  HD14.anh.forEach(function(ma){ try{ anhBo(ma); }catch(e){} });   /* ảnh lần trước chụp mà không bấm Nhập kho ⇒ bỏ */
   HD14.anh = []; HD14.lon = {}; HD14.doc = null;
   var ai = aiMo12(), op = '<option value="">— chọn món —</option>' + mh.map(function(m){ return '<option value="' + esc(m.id) + '">' + esc(m.ten) + ' (' + esc(m.dv || '') + ')</option>'; }).join('');
   var h = '<div class="f"><label>📷 Ảnh hóa đơn (tối đa 3 ảnh)</label><div id="hd14-anh" class="tg6-anh"></div>'
@@ -8943,7 +8944,7 @@ function danhCb14(id, k){
 function canhBaoCb14(ngay){
   var out = [];
   khCb14(ngay).forEach(function(x){
-    var tre = CB14.filter(function(c){ return !cbXong14(x, c[0]) && TG.congNgay(x.ngay, -c[2]) <= ngay; });
+    var tre = CB14.filter(function(c){ return !cbXong14(x, c[0]) && TG.congNgay(x.ngay, -c[2]) <= ngay && !(c[0] === 'giong' && x.datNgay && !laTho()); });   /* đặt giống đã có dòng nhắc riêng (kế hoạch nhập lứa) */
     if(!tre.length) return;
     var d = TG.cachNgay(ngay, x.ngay);
     out.push({ muc:d <= 1 ? 'vang' : 'xanh', chu:'🐣 Nhập gà ' + (d === 0 ? 'hôm nay' : d < 0 ? 'hôm qua' : TG.dm(x.ngay)) + ': còn ' + tre.length + ' việc chuẩn bị tới hạn (' + tre.slice(0, 3).map(function(c){ return c[1].toLowerCase(); }).join('; ') + (tre.length > 3 ? '…' : '') + ').', viec:'cb14' });
@@ -10887,7 +10888,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP40";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP41";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -11769,7 +11770,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-23-TGP40";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-23-TGP41";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
