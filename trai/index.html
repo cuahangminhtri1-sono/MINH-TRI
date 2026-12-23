@@ -2642,7 +2642,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-23-TGP49';
+window.TGP_VER = '2026-12-23-TGP50';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -9734,23 +9734,55 @@ function viecVac18(f, L, ngay, vid){
   if(/nhỏ|tiêm|chích|chủng|xịt|phun/i.test(t) && !/uống|pha nước|nước uống/i.test(t)) return null;   /* nhỏ mắt, tiêm… không pha nước */
   return { x:x, N:k.N, con:Math.max(0, Math.round(+k.song || 0)) };
 }
-/* gợi ý nước pha vaccine: ml/con ngày tuổi gần nhất đã ghi (bộ nhớ giống, chưa có thì các lứa cùng giống) × số con */
+/* [TGP50] gợi ý nước pha vaccine khi cho uống sớm hay trễ hơn lần đã ghi:
+   1) có lần ghi trước và sau tuổi này ⇒ lấy số ở giữa theo ngày tuổi; chỉ có 1 phía ⇒ lần gần tuổi nhất
+   2) chỉnh theo cân nặng con gà (nước uống theo cân nặng mũ 0,75): cân nặng đàn này lấy theo thứ tự anh dặn —
+      cân mẫu thật của đàn → số các lứa trước (bộ nhớ giống, đường tăng trọng) → bảng cân chuẩn gà nòi;
+      cân nặng lúc ghi lấy theo bộ số giống của ngày tuổi đó (chưa có thì bảng chuẩn)
+   3) không có cân nặng nào ⇒ chỉnh theo cám ăn mỗi con nếu có, không thì giữ số ml một con */
 function goiYNuoc18(L, N, con){
   if(!L || !(con > 0) || !isFinite(N)) return null;
   var b = null; try{ b = boGiong(khoaGiong(L)); }catch(e){ b = null; }
   var R = b && Array.isArray(b.ngay) ? b.ngay : [], co = R.filter(function(r){ return r && r.vn > 0; });
   if(!co.length) return null;
-  var tot = co[0]; co.forEach(function(r){ var a = Math.abs(r.N - N), c = Math.abs(tot.N - N); if(a < c || (a === c && r.N < tot.N)) tot = r; });
-  var ml = tot.vn, rN = R[Math.max(0, Math.min(R.length - 1, Math.round(N)))], chinh = false;
-  if(tot.N !== N && rN && rN.cam > 0 && tot.cam > 0){ ml = ml * rN.cam / tot.cam; chinh = true; }
+  N = Math.round(N);
+  var f = fCua(L), ga = laGa(L), wNay = 0, nguonW = '';
+  try{ var cu = TG.canUoc(L, f.hatch, TG.congNgay(f.hatch, N), duong(L)); wNay = +cu.kg || 0; nguonW = cu.nguon; }catch(e){}
+  if(!(wNay > 0) && ga){ wNay = +TG.canChuan(N) || 0; nguonW = 'chuan'; }
+  var wLuc = function(r){ var w = +r.w || 0; if(!(w > 0) && ga) w = +TG.canChuan(r.N) || 0; return w; };
+  var camLuc = function(n){ var r = R[Math.max(0, Math.min(R.length - 1, n))]; return r && r.cam > 0 ? +r.cam : 0; };
+  var chinh = '';
+  var uoc = function(r){
+    var ml = +r.vn, wa = wLuc(r);
+    if(r.N === N && !(wNay > 0 && wa > 0 && Math.abs(wNay / wa - 1) > 0.05)) return ml;
+    if(wNay > 0 && wa > 0){ chinh = 'can'; return ml * Math.pow(wNay / wa, 0.75); }
+    var c0 = camLuc(r.N), c1 = camLuc(N); if(c0 > 0 && c1 > 0){ if(!chinh) chinh = 'cam'; return ml * c1 / c0; }
+    return ml;
+  };
+  var truoc = null, sau = null, dung = null;
+  co.forEach(function(r){ if(r.N === N) dung = r; else if(r.N < N){ if(!truoc || r.N > truoc.N) truoc = r; } else if(!sau || r.N < sau.N) sau = r; });
+  var ml, lan;
+  if(dung){ ml = uoc(dung); lan = [dung.N]; }
+  else if(truoc && sau){ var a = uoc(truoc), c = uoc(sau), t = (N - truoc.N) / (sau.N - truoc.N); ml = a + (c - a) * t; lan = [truoc.N, sau.N]; }
+  else{ var g = truoc || sau; ml = uoc(g); lan = [g.N]; }
+  if(!(ml > 0)) return null;
   var lit = Math.round(ml * con / 1000 * 2) / 2; if(!(lit > 0)) lit = Math.round(ml * con / 1000 * 10) / 10;
-  return { lit:lit, ml:Math.round(ml * 10) / 10, N0:tot.N, so:tot.nvn || 1, chinh:chinh, nguon:b.nguon === 'bonho' ? 'bộ nhớ giống ' + b.ten : 'các lứa ' + b.ten + ' trước' };
+  var soLan = lan.reduce(function(s, n){ var r = R[n]; return s + ((r && r.nvn) || 1); }, 0);
+  return { lit:lit, ml:Math.round(ml * 10) / 10, N0:lan[0], N1:lan[1], lan:lan, so:soLan, chinh:chinh, nguonW:nguonW, kgNay:Math.round(wNay * 1000) / 1000,
+           nguon:b.nguon === 'bonho' ? 'bộ nhớ giống ' + b.ten : 'các lứa ' + b.ten + ' trước' };
 }
-function chuGoiY18(g){ return g ? 'khoảng ' + soVN(g.lit, 1) + ' lít (' + soVN(g.ml, 1) + ' ml một con, theo lần ghi ở ' + g.N0 + ' ngày tuổi' + (g.chinh ? ', đã chỉnh theo tuổi' : '') + ')' : ''; }
+function chuGoiY18(g){
+  if(!g) return '';
+  var NW = { mau:'theo cân mẫu thật của đàn', giong:'theo số các lứa trước', rieng:'theo số các lứa trước', chuan:'theo bảng cân chuẩn gà nòi' };
+  var tu = g.lan.length > 1 ? 'Tính từ 2 lần ghi ở ' + g.lan[0] + ' và ' + g.lan[1] + ' ngày tuổi, lấy số ở giữa' : 'Tính từ lần ghi ở ' + g.N0 + ' ngày tuổi';
+  var ch = g.chinh === 'can' ? ', chỉnh theo cân nặng gà ' + (g.kgNay > 0 ? soVN(g.kgNay, 2) + ' kg một con ' : '') + (NW[g.nguonW] || '') : g.chinh === 'cam' ? ', chỉnh theo cám gà ăn' : '';
+  return 'khoảng ' + soVN(g.lit, 1) + ' lít, tức ' + soVN(g.ml, 1) + ' ml một con. ' + tu + ch + '.';
+}
 function oNuocVac18(fid, ngay, vid, vv){
   var L = A.lua[fid], r = L && L.nk && L.nk[ngay], xg = r && r.v && r.v[vid], cu = xg && +xg.ln > 0 ? +xg.ln : '';
   var g = goiYNuoc18(L, vv.N, vv.con);
-  return oSo('nv18', '💧 Nước pha vaccine cho uống (lít)', cu, g ? chuGoiY18(g) : 'chưa có số lần trước')
+  return oSo('nv18', '💧 Nước pha vaccine cho uống (lít)', cu, g ? 'khoảng ' + soVN(g.lit, 1) : 'chưa có số lần trước')
+    + (g ? '<div class="nho" style="margin:-6px 0 6px">💧 App tính: ' + esc(chuGoiY18(g)) + '</div>' : '')   /* [TGP50] ghi rõ tính từ lần nào */
     + '<span class="goi" style="margin-top:-6px;display:block">Ghi số lít nước thật đã pha cho ' + soVN(vv.con, 0) + ' con uống. App cất vào bộ nhớ giống, lần sau tự tính theo số con. Số app tính chỉ để tham khảo.</span>';
 }
 function luuNuocVac18(fm, fid, ngay, vid, vv){
@@ -9782,7 +9814,7 @@ function nuocVac18(f, x, xg){
   if(xg) return '';
   var L = A.lua[f.id], vv = L ? viecVac18(f, L, homNay(), x.id) : null; if(!vv) return '';
   var g = goiYNuoc18(L, vv.N, vv.con);
-  return g ? ' <span class="nho" style="color:var(--accent,inherit)">💧 nước pha khoảng ' + soVN(g.lit, 1) + ' lít</span>' : '';
+  return g ? ' <span class="nho" style="color:var(--accent,inherit)">💧 nước pha khoảng ' + soVN(g.lit, 1) + ' lít (theo lần ghi ' + g.lan.join(' và ') + ' ngày tuổi' + (g.chinh === 'can' ? ', chỉnh theo cân nặng' : g.chinh === 'cam' ? ', chỉnh theo cám' : '') + ')</span>' : '';   /* [TGP50] */
 }
 /* trong bảng bộ nhớ giống */
 function veNuocGiong18(b){
@@ -10004,7 +10036,7 @@ var BAI = [
     'Hôm nay → thẻ 📝 Cuối ngày → 🚪 Người, xe ra vào (hoặc Thêm → 🚪 Sổ người, xe ra vào). Thợ cũng ghi được.\n• Ghi: người hay xe, giờ vào, ai, vào làm gì (mua gà, giao cám, thú y…), biển số xe, đã sát trùng chưa, mấy ngày nay có tới trại gà khác, chợ gà, lò mổ không.\n• Người, xe từ trại khác, chợ gà dễ mang bệnh vào: hạn chế cho vào chuồng, bắt rửa tay, nhúng ủng, phun xe.\n• Chưa sát trùng hoặc mới từ trại khác vào thì Hôm nay nhắc. Gà bệnh thì xem sổ này mấy ngày trước để biết bệnh từ đâu vào.' },
   /* [TGP48] nước pha vaccine cho uống */
   { id:'vn18', ten:'💧 Nước pha vaccine cho uống', tu:'nuoc pha vaccine pha vaccine bao nhieu nuoc nuoc vaccine luong nuoc cho uong vaccine lit nuoc vaccine', chi:'vn18', nd:
-    'Hôm nay bấm ✓ việc vaccine cho uống ⇒ phiếu hiện ô 💧 Nước pha vaccine (lít). Ghi số lít nước thật đã pha cho đàn uống.\n• App cất vào bộ nhớ giống theo ngày tuổi (ml nước một con).\n• Lần sau tới ngày vaccine cho uống, cạnh việc đó hiện 💧 nước pha khoảng mấy lít, tính theo số con đang có. Khác ngày tuổi thì app chỉnh theo lượng cám gà ăn.\n• Vaccine nhỏ mắt, tiêm thì không hỏi nước.\n• Số app tính chỉ để tham khảo, mỗi lần vẫn ghi số thật.' },
+    'Hôm nay bấm ✓ việc vaccine cho uống ⇒ phiếu hiện ô 💧 Nước pha vaccine (lít). Ghi số lít nước thật đã pha cho đàn uống.\n• App cất vào bộ nhớ giống theo ngày tuổi (ml nước một con).\n• Lần sau tới ngày vaccine cho uống, cạnh việc đó hiện 💧 nước pha khoảng mấy lít, tính theo số con đang có. Cho uống sớm hay trễ hơn lần đã ghi: có ghi ở 2 tuổi trước và sau thì app lấy số ở giữa, rồi chỉnh theo cân nặng gà (cân mẫu thật của đàn trước, rồi số các lứa trước, cuối cùng bảng cân chuẩn gà nòi). Cạnh số lít app ghi rõ tính từ lần ghi nào. Ghi càng nhiều lần ở nhiều tuổi khác nhau thì càng đúng.\n• Vaccine nhỏ mắt, tiêm thì không hỏi nước.\n• Số app tính chỉ để tham khảo, mỗi lần vẫn ghi số thật.' },
   /* [TGP46] nói chuyện với app bằng giọng nói */
   { id:'nc17', ten:'🎤 Nói chuyện với app (nút 🎤 to)', tu:'noi chuyen voi app noi chuyen giong noi nut micro to nut mic to hoi bang giong noi ra lenh bang giong noi khong can go tu doc doc to dung khong', chi:'nc17', nd:
     'Bấm nút 🎤 to ở góc dưới bên trái rồi nói. Ví dụ:\n• Hỏi: "hôm nay làm gì", "có gì lạ không", "chuồng 1 còn bao nhiêu con", "kho còn bao nhiêu cám". App đọc to câu trả lời.\n• Ghi: "chuồng 1 chết 2 con", "uống 40 lít nước", "ghi chú gà ủ rũ", "cân 10 con 15 ký", "đổ 2 bao cám cho chuồng 1", "cho ăn sáng xong". App đọc lại rồi hỏi "đúng không", anh nói "đúng" mới lưu, "không" là bỏ.\n• Thiếu gì app hỏi lại (đàn nào, mấy con, bao nhiêu ký) rồi tự nghe tiếp.\n• Mở app, lần chạm đầu tiên app tự đọc việc hôm nay. Có chuyện gấp mới thì app tự đọc to.\n• Trại QTC: hỏi chuyện khác thì AI trả lời (khi phần AI được bật).\n• Cần có mạng. Mỗi lần nói bấm 🎤 một lần. Tắt, bật ở Cài đặt → 🎤 Nói chuyện với app.' },
@@ -11786,7 +11818,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP49";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-23-TGP50";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -12668,7 +12700,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-23-TGP49";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-23-TGP50";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
