@@ -2643,7 +2643,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-24-TGP60';
+window.TGP_VER = '2026-12-24-TGP61';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -10779,13 +10779,14 @@ function xoaSt24(sid){
   A.cai.st24 = dsSt24().filter(function(y){ return y.id !== sid; }); if(!A.cai.st24.length) delete A.cai.st24;
   luuCai(); dongSheet(); setTimeout(function(){ moSt24(); }, 60); toast('Đã xoá bài');
 }
+var BO_ST24 = ['cach', 'lam', 'nhu', 'the', 'nao', 'ga', 'con', 'cho', 'va', 'cua', 'trong', 'khi', 'de', 'mot', 'cac', 'nhung', 'vit', 'chuong', 'o', 'tai', 'voi', 'bao', 'nhieu', 'sao'];
 function timSt24(k12){   /* câu hỏi có "cách" và khớp tên bài */
   if(!/ (cach|so tay) /.test(k12)) return null;
   var best = null, bd = 0;
   dsSt24().forEach(function(x){
-    var t = boDauThuong(x.ten).replace(/[^a-z0-9 ]+/g, ' ').replace(/\b(cach|lam|nhu the nao|the nao)\b/g, ' ').trim().split(/\s+/).filter(function(w){ return w.length >= 2; });
+    var t = boDauThuong(x.ten).replace(/[^a-z0-9 ]+/g, ' ').trim().split(/\s+/).filter(function(w){ return w.length >= 2 && BO_ST24.indexOf(w) < 0; });   /* [TGP61] bỏ chữ chung (gà, con, cho…) để "cách pha thuốc cho gà con" không lạc sang bài "cách úm gà con" */
     if(!t.length) return; var n = t.filter(function(w){ return k12.indexOf(' ' + w + ' ') >= 0; }).length;
-    if(n >= Math.max(1, Math.ceil(t.length * 0.6)) && n > bd){ bd = n; best = x; }
+    if(n >= (t.length <= 2 ? t.length : Math.ceil(t.length * 0.67)) && n > bd){ bd = n; best = x; }
   });
   return best;
 }
@@ -12917,7 +12918,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-24-TGP60";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-24-TGP61";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -13799,7 +13800,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-24-TGP60";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-24-TGP61";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
