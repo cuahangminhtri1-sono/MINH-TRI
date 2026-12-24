@@ -2644,7 +2644,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-24-TGP64';
+window.TGP_VER = '2026-12-24-TGP65';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -11579,7 +11579,7 @@ function traLoi(cau){
     var t21 = []; P().danDangNuoi().forEach(function(f){ var L = P().A.lua[f.id], t = L ? P().tri21(f, L, ngay) : null; if(t) t21.push(f.name + ': trị bệnh ngày ' + TG.dm(t.ngay) + ', 3 ngày trước chết ' + t.truoc + ', 3 ngày sau chết ' + t.sau + (t.giam ? ' (đã giảm)' : ' (chưa giảm, hỏi thú y)')); });
     return '💊 Thuốc trị có đỡ không: ' + (t21.length ? '\n' + t21.join('\n') : 'chưa có lần dùng thuốc trị bệnh nào đủ 3 ngày để so.') + '\nApp chỉ so số chết, không bày thuốc.';
   }
-  if(coTu(k12, [' du ngay ', ' lieu trinh ', ' may ngay lien ', ' cho tiep ', ' bo do '])){   /* [LT26] */
+  if(coTu(k12, [' lieu trinh ', ' may ngay lien ']) || (coTu(k12, [' du ngay ', ' cho tiep ', ' bo do ']) && coTu(k12, [' thuoc ']) && !coTu(k12, [' ban ', ' xuat ']))){   /* [LT26] · [TGP65] chỉ khi hỏi về thuốc (để "đủ ngày bán", "cho tiếp cám" không lạc) */
     var l26 = []; P().danDangNuoi().forEach(function(f){ var L = P().A.lua[f.id]; if(L) P().dsLt26(L, ngay).forEach(function(x){ if(ngay <= x.cuoi) l26.push(f.name + ': ' + x.ten + ' ngày ' + (TG.cachNgay(x.d, ngay) + 1) + '/' + x.n + (P().daCho26(L, x, ngay) ? ' (hôm nay đã cho)' : ' (hôm nay chưa cho)')); }); });
     return '💊 Thuốc đang cho nhiều ngày:\n' + (l26.length ? l26.join('\n') : 'Không có.') + '\nGhi ở 💊 Dùng thuốc → ô "Dùng mấy ngày liền"; những ngày sau hiện ở Việc hôm nay.';
   }
@@ -13251,7 +13251,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-24-TGP64";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-24-TGP65";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -14133,7 +14133,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-24-TGP64";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-24-TGP65";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
