@@ -2667,7 +2667,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-31-TGP89';
+window.TGP_VER = '2026-12-31-TGP90';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -11785,7 +11785,7 @@ function traLoi(cau){
   var tieu = function(f){ return '▪ ' + f.name + ': '; };
   var k12 = ' ' + k.replace(/[^a-z0-9]+/g, ' ') + ' ';
   k12 = k12.replace(/ (tuan|thang|hom|bua|toi|dem) wa /g, ' $1 qua ').replace(/ hum (?=nay |qua |kia )/g, ' hom ');   /* [TGP79] gõ tắt */
-  var all79 = P().danDangNuoi(), mD79 = / lua /.test(k12) ? null : / (chuong|day|khu|nha|dan) (\d{1,3})(?! (?:tuan|ngay|thang|kg|ky|ki|lan|lit|nam|gio|phut|do|g|gram|ml|trieu|nghin|ngan|dong|k|tr|chuong|dan) )(?= )/.exec(k12);   /* [TGP79] hỏi đàn không có: nói rõ, không trả số đàn khác */
+  var all79 = P().danDangNuoi(), mD79 = / lua /.test(k12) ? null : (/ (chuong|day|khu|nha|dan) (\d{1,3})(?! (?:tuan|ngay|thang|kg|ky|ki|lan|lit|nam|gio|phut|do|g|gram|ml|trieu|nghin|ngan|dong|k|tr|chuong|dan) )(?= )/.exec(k12) || / (chuong|day|khu|nha|dan) ([a-df-np-tv-xz])(?= )/.exec(k12));   /* [TGP79] hỏi đàn không có: nói rõ, không trả số đàn khác */
   if(mD79 && all79.length && !TG.hieuCau(cau, all79).dan && !all79.some(function(f){ return (' ' + kd(String(f.name || '')).replace(/[^a-z0-9]+/g, ' ') + ' ').indexOf(' ' + mD79[2] + ' ') >= 0; }))
     return 'Không thấy đàn "' + mD79[1].replace('chuong', 'chuồng').replace('day', 'dãy').replace('nha', 'nhà').replace('dan', 'đàn') + ' ' + mD79[2] + '" đang nuôi. Các đàn đang nuôi: ' + all79.map(function(f){ return f.name; }).join(', ') + '. Anh hỏi lại theo tên đàn giúp mình.';
   if(coTu(k12, [' chet tu ngay nao ', ' chet tu khi nao ', ' chet tu hom nao ', ' bat dau chet ', ' chet tu bao gio ', ' ngay nao chet ', ' hom nao chet ', ' nhung ngay chet ', ' ngay nao co chet ']) && !coTu(k12, [' nhat ', ' tuan ', ' thang ', ' bao nhieu ', ' may con '])){   /* [TGP79] những ngày có chết */
@@ -13999,7 +13999,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-31-TGP89";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-31-TGP90";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -14881,7 +14881,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-31-TGP89";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-31-TGP90";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
