@@ -2227,6 +2227,9 @@ function conNgay(L, d, ve){
   (Array.isArray(L.ban) ? L.ban : []).forEach(function(b){ if(laObj(b) && String(b.ngay || '') < d) n -= Math.max(0, Math.round(so(b.con))); });
   var tru = laObj(L.tru) ? L.tru : {};
   (ve || []).forEach(function(v){ if(v && own(tru, v.id) && String(v.ngay || '') < d) n -= Math.max(0, Math.round(so(tru[v.id]))); });
+  /* [TGP71] đếm lại, chuyển gà làm từ ngày d trở đi chưa có ở đầu ngày d (L.dc là tổng của mọi lần) */
+  (Array.isArray(L.dem20) ? L.dem20 : []).forEach(function(x){ if(laObj(x) && String(x.ngay || '') >= d && isFinite(+x.lech)) n -= Math.round(+x.lech); });
+  (Array.isArray(L.ck24) ? L.ck24 : []).forEach(function(x){ if(!laObj(x) || !(so(x.con) > 0) || String(x.ngay || '') < d || (x.moi && !x.di)) return; n += x.di ? Math.round(so(x.con)) : -Math.round(so(x.con)); });
   return Math.max(0, n);
 }
 /* Lượng cám mỗi ngày của 1 lứa, tính tới ngày den:
@@ -2664,7 +2667,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-31-TGP70';
+window.TGP_VER = '2026-12-31-TGP71';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -11192,6 +11195,7 @@ function ngayHoi28(cau, nay){
     }
   }
   if(/ hom kia | hom bua kia /.test(s)) return { ngay:TG.congNgay(nay, -2) };
+  if(/ hom nay | bua nay /.test(s) && !/ ngay mai | hom qua | tuan /.test(s)) return { ngay:nay, nay:true };   /* [TGP71] */
   if(/ tuan truoc /.test(s)) return { ngay:TG.congNgay(nay, -7) };
   if(/ hom qua /.test(s)) return { ngay:TG.congNgay(nay, -1) };
   if(/ ngay kia | ngay mot | bua mot /.test(s)) return { ngay:TG.congNgay(nay, 2) };   /* [TGP68] ngày tới */
@@ -11209,7 +11213,7 @@ function dcSau28(L, tu){   /* [TGP68] đếm lại, chuyển gà làm từ ngày
   (Array.isArray(L && L.ck24) ? L.ck24 : []).forEach(function(x){ if(!x || !(+x.con > 0) || String(x.ngay || '') < tu || (x.moi && !x.di)) return; n += x.di ? -Math.round(+x.con) : Math.round(+x.con); });
   return n;
 }
-function conNgay28(L, d, ve){ return Math.max(0, TG.conNgay(L, d, ve) - dcSau28(L, d)); }
+function conNgay28(L, d, ve){ return TG.conNgay(L, d, ve); }   /* [TGP71] TG.conNgay đã tính đếm lại, chuyển gà theo ngày */
 function tenDuong28(du){ return !du ? 'bảng cân chuẩn gà nòi' : du.bang ? 'bộ nhớ giống' : 'số cân mẫu các đàn của trại'; }
 function soNgay28(f, L, d, bo){
   var nay = homNay(), o = { ngay:d, N:TG.tuoi(f.hatch, d) };
@@ -11244,7 +11248,7 @@ function soNgay28(f, L, d, bo){
   if(r.tt != null && isFinite(+r.tt)){ o.tang = +r.tt; o.tangThat = true; }
   else if(o.kg > 0){ var cu1 = TG.canUoc(L, f.hatch, TG.congNgay(d, -1), du); if(cu1 && cu1.kg > 0 && o.N >= 1){ o.tang = Math.round((o.kg - cu1.kg) * 1000 * 10) / 10; o.tangThat = false; } }
   /* cám */
-  if(r.cam > 0){ o.gCam = r.cam; o.camThat = true; }
+  if(r.cam > 0){ var ct71 = TG.camTheoNgay(L, A.kho, '', true), kd71 = ct71 && ct71.ngay ? +ct71.ngay[d] : 0; o.camThat = true; if(kd71 > 0){ o.kgCamThat = Math.round(kd71 * 10) / 10; o.gCam = Math.round(kd71 / con * 1000 * 10) / 10; } else o.gCam = r.cam; }   /* [TGP71] số kg đúng của đợt cám (không nhân lại g/con đã làm tròn) */
   else if(o.kg > 0){
     var ct = TG.camTheoNgay(L, A.kho, nay), kin = ct && ct.nhom ? ct.nhom.filter(function(x){ return x.soNgay > 0 && x.kgNgay > 0; }) : [], cuoiN = kin[kin.length - 1];
     if(ct && ct.mo && d >= String(ct.mo.ngay)) o.camMo = String(ct.mo.ngay);
@@ -11257,7 +11261,7 @@ function soNgay28(f, L, d, bo){
     }
     o.camThat = false;
   }
-  if(o.gCam > 0) o.kgCam = Math.round(o.gCam * con / 1000 * 10) / 10;
+  if(o.kgCamThat > 0) o.kgCam = o.kgCamThat; else if(o.gCam > 0) o.kgCam = Math.round(o.gCam * con / 1000 * 10) / 10;
   /* nước */
   var nk = TG.laObj(L.nk) && L.nk[d] ? L.nk[d] : null;
   if(nk && (nk.chet != null || nk.loai != null)){ o.chet = Math.round(+nk.chet || 0); o.loai = Math.round(+nk.loai || 0); } else o.chuaNk = true;   /* chết, loại đã ghi */
@@ -11447,7 +11451,7 @@ var BAI = [
     'Liều thuốc của lịch MT 120 ngày trong Trại tính đúng công thức của Gà Nòi (cả đợt pha 1 liều theo cân ngày đầu đợt), nhưng cân lấy theo THẬT của từng đàn, nên trại nuôi nhiều giống thì mỗi đàn có liều riêng:\n• Đàn có cân mẫu (trong 21 ngày gần nhất): theo cân mẫu, nhân theo đường tăng trọng tới hôm nay.\n• Đàn chưa cân: theo số thật của giống đó (🧬 Bộ nhớ giống, gom từ các lứa cùng giống đã cân).\n• Giống chưa có số nào: theo đường tăng trọng của trại, không có nữa thì theo cân chuẩn như Gà Nòi.\n• Thẻ Hôm nay ghi dòng 🎯 cho biết liều đang theo cân nào, dòng ⚖ ghi số con × kg/con đã dùng. Bấm ✓ thuốc thì ô nhập số đã điền sẵn liều theo cân thật; số bạn pha thật mới là số trừ kho.\n• Đàn CHƯA GHI GIỐNG thì liều + lịch luôn theo lịch Gà Nòi chuẩn bản gốc; ghi giống ở ✏️ Sửa thông tin đàn thì mới tính theo cân thật. Giống có trong 📚 bộ nhớ giống thì bước “số thật của giống” lấy từ bộ nhớ.\n• Muốn đàn nào giữ y tin nhắc lịch của Gà Nòi (cân chuẩn): Đàn → chọn đàn → ✏️ Sửa thông tin đàn → ô “Liều thuốc lịch 120 ngày tính theo” chọn “Bảng cân chuẩn (giống tin nhắc Gà Nòi)”.\n• Tin nhắc lịch gửi từ Gà Nòi vẫn theo cân chuẩn; liều theo cân thật xem trong Trại.\n• Cân mẫu đều mỗi tuần (10–20 con) và ghi đúng giống ở ✏️ Sửa thông tin đàn thì liều càng sát.' },
   /* [TGP13] số thật từng ngày (cân mẫu + đợt cám) · bộ số giống 120 ngày */
   { id:'ngay28', ten:'❓ Hỏi số của bất cứ ngày nào', tu:'hoi so ngay cu ngay tuoi so cua ngay', nd:
-    'Hỏi trợ lý (gõ hoặc nói 🎤), ví dụ:\n• "ngày 01/12 gà nặng bao nhiêu", "hôm qua gà ăn bao nhiêu cám", "lúc 30 ngày tuổi uống bao nhiêu nước", "ngày 5 tháng 12 tăng trọng bao nhiêu", "ngày 01/12 còn bao nhiêu con".\n• Hỏi ngày chưa tới cũng được: "ngày mai ăn bao nhiêu cám", "90 ngày tuổi nặng bao nhiêu". App ước từ số hôm nay.\n• Hỏi việc, thuốc, bán của ngày nào cũng được: "ngày mai làm gì", "tuần sau có vaccine gì", "hôm kia cho thuốc gì", "ngày 05/01 bán được chưa" (theo ngày ngưng thuốc), "ngày 11/12 bán bao nhiêu con".\n• "tốc độ tăng trọng của đàn": số g/con/ngày giữa 2 lần cân mẫu gần nhất.\n• App trả cân nặng, tăng trọng, cám, nước của đúng ngày đó. Số nào app ước thì có chữ "khoảng" và nói ước theo gì.\n• Cân: cân mẫu thật → giữa 2 lần cân → ước theo lần cân gần nhất, số các lứa trước, bảng chuẩn gà nòi. Cám: đợt cám đã ăn hết là số thật. Nước: máng tự động không cần ghi, app ước gấp 2 lần số cám (trời nóng uống nhiều hơn); có đồng hồ nước và ghi số lít ở 📝 Nhật ký thì app lấy số thật.' },
+    'Hỏi trợ lý (gõ hoặc nói 🎤), ví dụ:\n• "ngày 01/12 gà nặng bao nhiêu", "hôm qua gà ăn bao nhiêu cám", "lúc 30 ngày tuổi uống bao nhiêu nước", "ngày 5 tháng 12 tăng trọng bao nhiêu", "ngày 01/12 còn bao nhiêu con".\n• Hỏi ngày chưa tới cũng được: "ngày mai ăn bao nhiêu cám", "90 ngày tuổi nặng bao nhiêu". App ước từ số hôm nay.\n• Hỏi việc, thuốc, bán của ngày nào cũng được: "ngày mai làm gì", "tuần sau có vaccine gì", "hôm kia cho thuốc gì", "ngày 05/01 bán được chưa" (theo ngày ngưng thuốc), "ngày 11/12 bán bao nhiêu con".\n• Hỏi thêm: "hôm qua có con nào chết không", "khi nào chủng vaccine" (60 ngày tới), "còn cám không" (kho), "tiền cám bao nhiêu", "hôm qua thợ đi làm chưa", "ngày 20/12 được bao nhiêu trứng".\n• "tốc độ tăng trọng của đàn": số g/con/ngày giữa 2 lần cân mẫu gần nhất.\n• App trả cân nặng, tăng trọng, cám, nước của đúng ngày đó. Số nào app ước thì có chữ "khoảng" và nói ước theo gì.\n• Cân: cân mẫu thật → giữa 2 lần cân → ước theo lần cân gần nhất, số các lứa trước, bảng chuẩn gà nòi. Cám: đợt cám đã ăn hết là số thật. Nước: máng tự động không cần ghi, app ước gấp 2 lần số cám (trời nóng uống nhiều hơn); có đồng hồ nước và ghi số lít ở 📝 Nhật ký thì app lấy số thật.' },
   { id:'giong', ten:'Tăng trọng và cám ăn từng ngày · Bộ nhớ giống 120 ngày', tu:'tang trong toc do tang trong bo so giong tung ngay cam an moi ngay g con ngay giong ga so that', nd:
     'App tự tính từ số bạn ghi thật, không lấy bảng chuẩn:\n• Tăng trọng (g/con/ngày) từ ⚖️ Cân mẫu: giữa 2 lần cân, app chia đều phần tăng cho các ngày. Cân lúc nhận giống (ô kg giống ở ✏️ Sửa thông tin đàn) cũng được tính là lần cân ngày 0.\n• Cám ăn (g/con/ngày) từ 🌾 Nhập cám: đợt nào đã ăn hết (đã nhập đợt kế, hoặc lứa đã kết thúc) thì chia kg của đợt cho số ngày ăn và số con từng ngày. Phiếu app tự ghi cám theo mẫu không tính, để không lấy số ước làm số thật.\n• Xem từng đàn: Đàn → chọn đàn → thẻ 📈 Từng ngày: bảng ngày tuổi, kg/con (⚖ là ngày có cân), tăng g/ngày, cám g/con, cám/tăng.\n• Bộ nhớ giống: Thêm → 🧬 Bộ nhớ giống (hoặc nút 🧬 trong thẻ Từng ngày): gom mọi lứa cùng giống (tên giống ghi ở ✏️ Sửa thông tin đàn, vd gà nòi, gà ta; không phân biệt dấu, hoa thường) thành bảng N0–N120: kg/con, tăng g/ngày, cám g/con, số lứa có số. Ngày chưa lứa nào có số thì app ước (có dấu ~) theo hình dạng bảng chuẩn; cân và nhập cám thêm thì số ước tự thay bằng số thật. Lứa chưa ghi giống gộp chung một nhóm.\n• App dùng bộ số giống ở: liều lịch MT của đàn cùng giống chưa cân mẫu tính theo kg/con thật của giống (xem bài Liều lịch thuốc tự theo cân thật); đàn chọn liều theo cân chuẩn thì thẻ Hôm nay có thêm dòng 🧬 liều tham khảo theo giống; kg cám/ngày gợi ý khi đàn chưa có đợt cám ăn hết; ước kg/con theo đường tăng trọng của giống khi đàn lâu chưa cân.\n• Muốn lứa sau tự ghi cám theo giống: trong 🧬 Bộ nhớ giống bấm 💾 Lưu cám của giống này làm mẫu cám (cần ít nhất 7 ngày có cám thật), rồi ở tab 🌾 Cám của đàn bấm 🤖 Tự ghi cám theo mẫu.\n• Càng nhiều lứa cân mẫu đều mỗi tuần (10–20 con) và ghi đủ các đợt cám thì bộ số càng sát giống gà của trại.' },
   /* [MG1] mã giảm giá khi gia hạn */
@@ -11738,18 +11742,28 @@ function traLoi(cau){
   var moi = function(fn){ if(!ds.length){ out.push('Chưa có đàn nào đang nuôi. Thêm đàn ở thẻ 🐔 Đàn.'); return; } ds.forEach(function(f){ var L = A.lua[f.id]; if(L) out.push(fn(f, L)); }); };
   var tieu = function(f){ return '▪ ' + f.name + ': '; };
   var k12 = ' ' + k.replace(/[^a-z0-9]+/g, ' ') + ' ';   /* [TGP37] trước các bài viết chung (để "mất điện", "đặt hàng" không lạc sang bài số điện, đặt thuốc) */
+  if(coTu(k12, [' con cam ', ' cam con ', ' het cam chua ', ' kho cam ', ' con bao nhieu cam ', ' cam trong kho ']) && !coTu(k12, [' tien ', ' gia ', ' an bao nhieu ', ' du tru ', ' dat cam ', ' mua cam ', ' tham khao ', ' tang '])) return traLoiKho('cam');   /* [TGP71] còn cám không ⇒ kho */
+  if(coTu(k12, [' con thuoc ', ' kho thuoc ', ' con vaccine ', ' con vac xin ', ' thuoc trong kho ']) && !coTu(k12, [' tien ', ' gia ', ' cho thuoc ', ' ngung '])) return traLoiKho('thuoc');
   var hn28 = P().ngayHoi28 ? P().ngayHoi28(cau, ngay) : null;   /* [NGAY28] hỏi số của 1 ngày */
   var chon28 = []; if(coTu(k12, [' con bao nhieu ', ' con lai ', ' con may ', ' bao nhieu con ', ' may con ', ' so con ', ' co bao nhieu ga ']) && !coTu(k12, [' chet ', ' loai ', ' ban ', ' no ', ' trung ', ' cam ', ' nuoc ', ' uong ', ' nang ', ' can '])) chon28.push('con'); if(coTu(k12, [' nuoc ', ' uong '])) chon28.push('nuoc');   /* [TGP68] + số con của ngày đó */ if(coTu(k12, [' nang ', ' can nang ', ' bao nhieu ky ', ' bao nhieu kg ', ' may ky ', ' trong luong ', ' can mau bao nhieu ', ' can mau duoc ', ' can duoc bao nhieu '])) chon28.push('can'); if(coTu(k12, [' cam ', ' an bao nhieu ', ' thuc an ', ' an het '])) chon28.push('cam'); if(coTu(k12, [' tang trong ', ' tang bao nhieu ', ' lon bao nhieu ', ' tang may '])) chon28.push('tang'); if(coTu(k12, [' chet ', ' loai '])) chon28.push('chet');
   var hoi28 = coTu(k12, [' bao nhieu ', ' may ', ' bn ', ' nhieu khong ', ' the nao ', ' sao ', ' nang ', ' so ', ' khong ', ' chua ']) || /\?/.test(String(cau || ''));   /* [TGP70] + câu có/không */
+  if(hn28 && hn28.nay && !(chon28.indexOf('chet') >= 0 || chon28.indexOf('con') >= 0 || coTu(k12, [' an het ', ' ban bao nhieu ', ' ban may ', ' ban duoc bao nhieu ', ' da ban ']))) hn28 = null;   /* [TGP71] "hôm nay": chỉ chết, số con, bán, ăn hết cám đi đường theo ngày; câu khác giữ cách trả lời hôm nay */
+  var hai71 = [[' hom nay ', 0], [' hom qua ', -1], [' hom kia ', -2], [' tuan truoc ', -7]].filter(function(x){ return coTu(k12, [x[0]]); });
+  if(hai71.length >= 2 && (chon28.indexOf('cam') >= 0 || chon28.indexOf('can') >= 0 || chon28.indexOf('nuoc') >= 0 || chon28.indexOf('chet') >= 0 || chon28.indexOf('con') >= 0)){   /* [TGP71] so 2 ngày: "cám hôm qua so với hôm kia" */
+    moi(function(f, L){ return hai71.map(function(x){ return P().chuNgay28(f, P().soNgay28(f, L, TG.congNgay(ngay, x[1])), chon28); }).join('\n'); });
+    return out.join('\n') + '\nXem cả bảng: Đàn → chọn đàn → 📈 Từng ngày. Số có chữ "khoảng" là app ước.';
+  }
+  if(hn28 && coTu(k12, [' giam ', ' it hon ', ' so voi '])) hn28 = null;   /* [TGP71] "uống nước có giảm không" ⇒ so sánh, không phải số 1 ngày */
   if(hn28 && hoi28 && !(hn28.N != null && coTu(k12, [' chuan ', ' la dat ', ' moi dat ', ' ga noi '])) && !coTu(k12, [' nhap ', ' kho ', ' mua ', ' tien ', ' gia ', ' vaccine ', ' vac xin ', ' vacxin ', ' vacin ', ' pha ', ' ton ', ' dat ']) && (chon28.length || coTu(k12, [' so lieu ', ' so cua ngay ', ' ngay do ', ' ra sao ', ' the nao ']))){
     var o28 = []; moi(function(f, L){ var d = hn28.ngay || TG.congNgay(f.hatch, hn28.N); return P().chuNgay28(f, P().soNgay28(f, L, d), chon28); });
     return out.join('\n') + '\nXem cả bảng: Đàn → chọn đàn → 📈 Từng ngày. Số có chữ "khoảng" là app ước; cân mẫu mỗi tuần và nhập đủ đợt cám thì số sát hơn.';
   }
-  var tuan69 = coTu(k12, [' tuan sau ', ' tuan toi ']), dNgay69 = function(f){ return hn28 ? (hn28.ngay || TG.congNgay(f.hatch, hn28.N)) : ngay; };
+  var khi71 = coTu(k12, [' khi nao ', ' bao gio ', ' lan toi ', ' sap toi ', ' lan sau ']) && coTu(k12, [' vaccine ', ' vac xin ', ' vacxin ', ' vacin ', ' chung ', ' nho mat ', ' thuoc ']) && !coTu(k12, [' newcastle ', ' new castle ', ' gumboro ', ' cum ', ' dau ga ', ' marek ', ' ilt ', ' crd ', ' coryza ', ' tu huyet ', ' thuong han ', ' dich ta ', ' ga ru ', ' phe quan ', ' ngung ', ' het ', ' ban ']);   /* [TGP71] "khi nào chủng vaccine" ⇒ 60 ngày tới */
+  var tuan69 = khi71 || coTu(k12, [' tuan sau ', ' tuan toi ']), dNgay69 = function(f){ return hn28 ? (hn28.ngay || TG.congNgay(f.hatch, hn28.N)) : ngay; };
   if((hn28 || tuan69) && (coTu(k12, [' lam gi ', ' viec ', ' nhiem vu ', ' can lam ', ' thuoc ', ' vaccine ', ' vac xin ', ' vacxin ', ' vacin ', ' chung ', ' nho mat ']) || (coTu(k12, [' can mau ', ' don chuong ', ' sat trung ', ' thay trau ', ' rac voi ']) && !coTu(k12, [' bao nhieu ', ' nang ', ' ky ', ' kg ', ' may con ']))) && !coTu(k12, [' nhap ', ' kho ', ' mua ', ' gia ', ' tien ', ' ngung ', ' con bao nhieu ', ' con lai ', ' het chua ', ' cach ', ' pha ', ' nuoc ', ' lit '])){   /* [TGP69] việc, thuốc của ngày khác hôm nay */
     var thuoc69 = coTu(k12, [' thuoc ', ' vaccine ', ' vac xin ', ' vacxin ', ' vacin ', ' chung ', ' nho mat ']), l69 = [];
     P().danDangNuoi().forEach(function(f){ var L = P().A.lua[f.id]; if(!L) return;
-      var ngs = tuan69 ? [1, 2, 3, 4, 5, 6, 7].map(function(i){ return TG.congNgay(ngay, i); }) : [dNgay69(f)];
+      var ngs = khi71 ? Array.apply(null, Array(61)).map(function(_, i){ return TG.congNgay(ngay, i); }) : tuan69 ? [1, 2, 3, 4, 5, 6, 7].map(function(i){ return TG.congNgay(ngay, i); }) : [dNgay69(f)];
       var co = 0, daCm = false;
       ngs.forEach(function(d){ var v = P().viecNgay69(f, L, d, thuoc69); if(!v){ if(!tuan69) l69.push('▪ ' + f.name + ': ngày ' + TG.dm(d) + ' đàn ' + (d < String(f.hatch) ? 'chưa vào chuồng.' : 'đã bán xong.')); return; }
         var vv = thuoc69 && v.mt ? v.viec.filter(function(x){ return !/^th_/.test(x.id); }) : v.viec;
@@ -11761,13 +11775,21 @@ function traLoi(cau){
         if(ds.length){ co++; l69.push('▪ ' + f.name + ', ngày ' + TG.dm(d) + ' (' + v.N + ' ngày tuổi): ' + ds.join('; ')); }
         else if(!tuan69) l69.push('▪ ' + f.name + ', ngày ' + TG.dm(d) + ' (' + v.N + ' ngày tuổi): ' + (thuoc69 ? (P().A.mt || L.lich !== 'mt' ? 'không có thuốc, vaccine trong lịch.' : 'lịch MT chỉ mở cho tài khoản có Gà Nòi; có thể tự soạn lịch riêng ở Cài đặt.') : 'không có việc trong lịch.'));
       });
-      if(tuan69 && !co) l69.push('▪ ' + f.name + ': ' + (thuoc69 && !P().A.mt && L.lich === 'mt' ? 'lịch MT chỉ mở cho tài khoản có Gà Nòi; có thể tự soạn lịch riêng ở Cài đặt.' : '7 ngày tới không có ' + (thuoc69 ? 'thuốc, vaccine' : 'việc') + ' trong lịch.'));
+      if(tuan69 && !co) l69.push('▪ ' + f.name + ': ' + (thuoc69 && !P().A.mt && L.lich === 'mt' ? 'lịch MT chỉ mở cho tài khoản có Gà Nòi; có thể tự soạn lịch riêng ở Cài đặt.' : (khi71 ? '60' : '7') + ' ngày tới không có ' + (thuoc69 ? 'thuốc, vaccine' : 'việc') + ' trong lịch.'));
     });
     if(!l69.length) return 'Chưa có đàn nào đang nuôi.';
-    return (tuan69 ? (thuoc69 ? '💉 Thuốc, vaccine 7 ngày tới:\n' : '📋 Việc 7 ngày tới (ngoài cho ăn, thay nước, đếm gà chết mỗi ngày):\n') : '') + l69.join('\n') + '\nViệc theo lịch của đàn' + (P().A.mt ? '' : ' (lịch tự soạn ở ⚙️ Cài đặt)') + '. Liều thuốc anh tự ghi khi cho.';
+    if(khi71 && l69.length > 9) l69 = l69.slice(0, 8).concat(['… còn nữa, xem lịch ở thẻ đàn.']);
+    return (khi71 ? '💉 Thuốc, vaccine sắp tới (60 ngày):\n' : tuan69 ? (thuoc69 ? '💉 Thuốc, vaccine 7 ngày tới:\n' : '📋 Việc 7 ngày tới (ngoài cho ăn, thay nước, đếm gà chết mỗi ngày):\n') : '') + l69.join('\n') + '\nViệc theo lịch của đàn' + (P().A.mt ? '' : ' (lịch tự soạn ở ⚙️ Cài đặt)') + '. Liều thuốc anh tự ghi khi cho.';
+  }
+  if(coTu(k12, [' tien cam ', ' tien thuoc ', ' tien giong ', ' tien dien ', ' tien con giong ', ' tien vaccine ']) && coTu(k12, [' bao nhieu ', ' ton ', ' het ', ' chi ', ' may '])){   /* [TGP71] tiền từng khoản của lứa */
+    if(tho) return 'Phần tiền chỉ chủ trại xem được.';
+    var kh71 = coTu(k12, [' tien cam ']) ? ['cam', 'cám'] : coTu(k12, [' tien thuoc ', ' tien vaccine ']) ? ['thuoc', 'thuốc, vaccine'] : coTu(k12, [' tien giong ', ' tien con giong ']) ? ['giong', 'con giống'] : ['dien', 'điện'];
+    moi(function(f, L){ var s = P().soLieu(f, L, ngay), c = s && s.chi ? s.chi : {}, v = kh71[0] === 'dien' ? (+c.dien || 0) : (+c[kh71[0]] || 0); return '▪ ' + f.name + ': tiền ' + kh71[1] + ' từ đầu lứa tới nay ' + tien(Math.round(v)) + (kh71[0] === 'cam' && s.camKg > 0 ? ' (' + soVN(s.camKg, 0) + ' kg cám)' : '') + '.'; });
+    return out.join('\n') + '\nTính theo số đã ghi (nhập kho, xuất cho đàn, chi tiêu). Xem đủ: Đàn → Chi tiết → 💰 Lời lỗ.';
   }
   if(hn28 && coTu(k12, [' duoc ban chua ', ' ban duoc chua ', ' ban duoc khong ', ' duoc ban khong ', ' ban thit duoc ', ' xuat ban duoc ', ' ban duoc '])){   /* [TGP69] ngày X đã qua ngưng thuốc chưa */
-    moi(function(f, L){ var d = dNgay69(f), hn = TG.hanNgung(L, f, P().A.mt && Wn.GN ? Wn.GN.S : null, ngay);
+    moi(function(f, L){ var d = dNgay69(f), Ld = L; if(d < ngay && TG.laObj(L.nk)){ var nk71 = {}; Object.keys(L.nk).forEach(function(x){ if(x <= d) nk71[x] = L.nk[x]; }); Ld = Object.assign({}, L, { nk:nk71 }); }   /* [TGP71] ngày đã qua: chỉ tính thuốc cho tới ngày đó */
+      var hn = TG.hanNgung(Ld, f, P().A.mt && Wn.GN ? Wn.GN.S : null, d < ngay ? d : ngay);
       return '▪ ' + f.name + ', ngày ' + TG.dm(d) + ': ' + (hn && hn.den >= d ? 'vẫn trong thời gian ngưng thuốc (tới hết ' + TG.dmy(hn.den) + ', ' + hn.ly + '), chưa được bán thịt' : 'đã qua thời gian ngưng thuốc, bán được' + (d > ngay ? ' (nếu từ nay tới đó không cho thêm thuốc có ngày ngưng)' : '')) + '.'; });
     return out.join('\n') + '\nBán lúc nào lời nhất: Đàn → Chi tiết → 📅 Đoán ngày bán.';
   }
@@ -11815,9 +11837,11 @@ function traLoi(cau){
     return mh28.length ? '💰 Giá trong kho:\n' + mh28.slice(0, 10).map(function(m){ return '▪ ' + m.ten + ': ' + (+m.gia > 0 ? soVN(+m.gia, 0) + 'đ/' + (m.dv || 'đơn vị') : 'chưa ghi giá'); }).join('\n') + '\nGiá các lần nhập và đại lý rẻ nhất: 📦 Kho → bấm tên mặt hàng.' : 'Kho chưa có ' + (lo28[0] === 'cam' ? 'cám' : 'thuốc') + ' nào. Thêm ở 📦 Kho → ➕ Mặt hàng.';
   }
   if(coTu(k12, [' cach ban ', ' ghi ban ', ' ban ga o dau ', ' ban o dau ', ' ghi ban ga '])){ var bb28 = BAI.filter(function(x){ return x.id === 'ban'; })[0]; if(bb28) return '📘 ' + bb28.ten + '\n' + bb28.nd; }
-  if(coTu(k12, [' tho ']) && coTu(k12, [' lam chua ', ' lam xong ', ' xong chua ', ' da lam ', ' lam het '])){ var bv28 = BAI.filter(function(x){ return x.id === 'viecnay'; })[0]; if(bv28) return '📘 ' + bv28.ten + '\n' + bv28.nd; }
+  if(coTu(k12, [' tho ']) && coTu(k12, [' lam chua ', ' lam xong ', ' xong chua ', ' da lam ', ' lam het ']) && !coTu(k12, [' di lam ', ' den trai ', ' toi trai ', ' co mat ', ' vo lam ', ' nghi '])){ var bv28 = BAI.filter(function(x){ return x.id === 'viecnay'; })[0]; if(bv28) return '📘 ' + bv28.ten + '\n' + bv28.nd; }
   if(coTu(k12, [' tho ', ' ai ']) && coTu(k12, [' nghi ', ' xin nghi '])){
-    var n28 = (P().dsNghi23 ? P().dsNghi23() : []).filter(function(x){ return x.ngay === ngay; });
+    var dn71 = hn28 && hn28.ngay ? hn28.ngay : ngay, ch71 = dn71 === ngay ? 'Hôm nay' : 'Ngày ' + TG.dm(dn71);   /* [TGP71] ngày được hỏi */
+    var n28 = (P().dsNghi23 ? P().dsNghi23() : []).filter(function(x){ return x.ngay === dn71; });
+    if(dn71 !== ngay) return n28.length ? '🙋 ' + ch71 + ': ' + n28.map(function(x){ return x.ten + (x.tt === 'dong' ? ' nghỉ (đã đồng ý)' : x.tt === 'khong' ? ' xin nghỉ (không đồng ý)' : ' xin nghỉ, chưa trả lời'); }).join('; ') + '.' : '🙋 ' + ch71 + ' không có thợ nào xin nghỉ' + (dn71 < ngay ? ' (app giữ đơn xin nghỉ 7 ngày).' : '.');
     return n28.length ? '🙋 Hôm nay: ' + n28.map(function(x){ return x.ten + (x.tt === 'dong' ? ' nghỉ (đã đồng ý)' : x.tt === 'khong' ? ' xin nghỉ (không đồng ý)' : ' xin nghỉ, chưa trả lời') + (x.ly ? ' (' + x.ly + ')' : ''); }).join('; ') + '.' : '🙋 Hôm nay chưa có thợ nào xin nghỉ. Thợ xin ở thẻ ✋ Chấm công hôm nay → 🙋 Xin nghỉ.';
   }
   if(coTu(k12, [' mo nhau ', ' can nhau ', ' mo long ', ' mo dit ', ' an long '])) return '🐔 Gà mổ nhau thường do chuồng chật, nóng, ánh sáng quá mạnh, thiếu đạm hoặc khoáng, hay gà buồn chán.\n• Tách con bị mổ chảy máu ra riêng tới khi lành.\n• Giảm mật độ (xem 🏠 Chuồng có chật không), che bớt nắng gắt, treo rau cỏ cho gà mổ.\n• Hỏi người bán cám về cám đủ đạm, khoáng. Nặng thì hỏi thú y.';
@@ -11866,7 +11890,7 @@ function traLoi(cau){
     moi(function(f, L){ var m = TG.mauGanNhat(L, ngay), dd = m ? TG.dongDeu(m.ds) : null; return '▪ ' + f.name + ': ' + (dd ? 'lần cân ' + TG.dm(m.ngay) + ' có ' + soVN(dd.deu, 0) + '% số con nằm trong ±10% trung bình' + (dd.deu >= 80 ? ' (đều)' : dd.deu >= 70 ? ' (khá đều)' : ' (không đều: tách con nhỏ cho ăn thêm)') : m ? 'lần cân ' + TG.dm(m.ngay) + ' chỉ ghi tổng kg nên chưa tính được độ đều; lần sau gõ cân từng con' : 'chưa có lần cân mẫu nào') + '.'; });
     return out.join('\n');
   }
-  if(coTu(k12, [' lon nhanh ', ' lon cham ', ' cham lon ', ' mau lon ', ' tang nhanh ', ' tang cham '])){
+  if(coTu(k12, [' lon nhanh ', ' lon cham ', ' cham lon ', ' mau lon ', ' tang nhanh ', ' tang cham ', ' lon co nhanh ', ' lon co cham ', ' lon tot ', ' lon kip ', ' lon co tot ', ' co lon '])){   /* [TGP71] + "lớn có nhanh không" */
     moi(function(f, L){ var t = P().tangTB28(f, L), N = TG.tuoi(f.hatch, ngay), du = P().duong(L), ch = (TG.canTheoDuong(N, du) - TG.canTheoDuong(Math.max(0, N - 7), du)) / 7 * 1000; return '▪ ' + f.name + ': ' + (t ? 'tăng ' + soVN(t.tt, 1) + ' g/con/ngày (giữa 2 lần cân gần nhất)' + (ch > 0 ? ', ' + (du ? 'số các lứa trước' : 'bảng chuẩn gà nòi') + ' tuần này khoảng ' + soVN(ch, 0) + ' g/con/ngày: ' + (t.tt >= ch * 0.95 ? 'lớn tốt' : t.tt >= ch * 0.85 ? 'hơi chậm' : 'chậm, xem lại cám, nước, bệnh') : '') : 'chưa đủ 2 lần cân mẫu nên chưa biết lớn nhanh hay chậm. Cân mẫu mỗi tuần 10–20 con') + '.'; });
     return out.join('\n');
   }
@@ -11879,7 +11903,7 @@ function traLoi(cau){
     return out.join('\n');
   }
   if(coTu(k12, [' do am '])) return '💧 App chưa có ô ghi độ ẩm. Nền chuồng ướt, mùi khai thì ghi ở thẻ đàn → 🌡 Nhiệt độ (mùi khai, nền chuồng); 2 ngày liền xấu app báo đỏ.';
-  if(coTu(k12, [' kho thuoc ', ' thuoc con gi ', ' thuoc con bao nhieu ', ' con thuoc gi ', ' vaccine con '])) return traLoiKho();
+  if(coTu(k12, [' kho thuoc ', ' thuoc con gi ', ' thuoc con bao nhieu ', ' con thuoc gi ', ' vaccine con '])) return traLoiKho('thuoc');
   if(coTu(k12, [' hen ban ', ' hen lai ', ' lai toi bat ', ' hen bat '])){   /* [HB21] */
     var h21 = []; P().danDangNuoi().forEach(function(f){ var L = P().A.lua[f.id]; (L ? P().dsHb21(L) : []).filter(function(x){ return x.ngay >= ngay; }).forEach(function(x){ h21.push(f.name + ': ' + TG.dm(x.ngay) + (x.khach ? ', ' + x.khach : '') + (x.con > 0 ? ', ' + soVN(x.con, 0) + ' con' : '')); }); });
     return '📅 Hẹn bán: ' + (h21.length ? '\n' + h21.join('\n') : 'chưa có hẹn nào.') + '\nGhi hẹn ở Đàn → Chi tiết → 🧺 Bán → ➕ Hẹn lái tới bắt.';
@@ -11916,10 +11940,12 @@ function traLoi(cau){
     var t25 = P().danDangNuoi().map(function(f){ var L = P().A.lua[f.id], x = L && L.tm25; return f.name + ': ' + (x ? x.t + ' trống, ' + x.m + ' mái (đếm ' + TG.dm(x.ngay) + ')' : 'chưa đếm'); });
     return '🐓 Trống, mái:\n' + (t25.length ? t25.join('\n') : 'Chưa có đàn nào đang nuôi.') + '\nGhi ở Đàn → Chi tiết → ✏️ Sửa thông tin đàn → 🐓 Trống, mái.';
   }
-  if(coTu(k12, [' gio toi ', ' gio ve ', ' toi trai ', ' may gio toi ', ' tho toi '])){   /* [GIO25] */
+  if(coTu(k12, [' gio toi ', ' gio ve ', ' toi trai ', ' may gio toi ', ' tho toi ']) || (coTu(k12, [' tho ']) && coTu(k12, [' di lam ', ' den trai ', ' co mat ', ' vo lam ', ' toi chua ', ' ve chua ']))){   /* [GIO25] [TGP71] + "thợ đi làm chưa", ngày được hỏi */
     if(tho) return '🕐 Thẻ ✋ Chấm công hôm nay → 🚶 Tôi tới trại lúc tới, 🏠 Tôi về lúc về.';
-    var g25 = P().dsThoCong().map(function(x){ var g = P().gio25(ngay, x.id); return x.ten + ': ' + (g && g.t ? 'tới ' + g.t + (g.v ? ', về ' + g.v : ', chưa về') : 'chưa bấm tới'); });
-    return '🕐 Giờ thợ hôm nay:\n' + (g25.length ? g25.join('\n') : 'Chưa có thợ trong danh sách.') + '\nThợ bấm 🚶 Tôi tới trại, 🏠 Tôi về ở thẻ chấm công.';
+    var dg71 = hn28 && hn28.ngay ? hn28.ngay : ngay;
+    if(dg71 > ngay) return '🕐 Ngày ' + TG.dm(dg71) + ' chưa tới. Hôm đó thợ bấm 🚶 Tôi tới trại thì app ghi giờ.';
+    var g25 = P().dsThoCong().map(function(x){ var g = P().gio25(dg71, x.id); return x.ten + ': ' + (g && g.t ? 'tới ' + g.t + (g.v ? ', về ' + g.v : ', chưa về') : 'chưa bấm tới'); });
+    return '🕐 Giờ thợ ' + (dg71 === ngay ? 'hôm nay' : 'ngày ' + TG.dm(dg71)) + ':\n' + (g25.length ? g25.join('\n') : 'Chưa có thợ trong danh sách.') + '\nThợ bấm 🚶 Tôi tới trại, 🏠 Tôi về ở thẻ chấm công.';
   }
   var st24 = P().timSt24 ? P().timSt24(k12) : null; if(st24) return '📖 ' + st24.ten + ' (sổ tay của trại):\n' + st24.nd;   /* [ST24] */
   if(coTu(k12, [' chuyen ga ', ' tach dan ', ' tach ga ', ' chuyen chuong '])) return '🔀 Chuyển gà: Đàn → Chi tiết → 🧺 Bán → 🔀 Chuyển gà sang đàn khác. Đàn cũ tự trừ, đàn nhận tự cộng số con. Vốn của số gà chuyển tính sang đàn nhận.';   /* [CK24] */
@@ -12052,7 +12078,7 @@ function traLoi(cau){
   if(coTu(k12, [' giong noi ', ' noi de ghi ', ' micro ', ' noi thay go '])) return '🎤 Bấm nút 🎤 tròn, nói vd "chuồng 1 chết 2 con, uống 40 lít nước", app đọc lại, nói "đúng" là lưu. Ô nào cần ghi thì chạm vào ô, bấm nút 🎤 Nói ở góc dưới, nói xong app tự điền.\nNói chuyện cả với app (hỏi, ghi, đánh dấu việc xong): bấm nút 🎤 tròn.';   /* [TGP46] */
 
   /* [TGP6] kho được âm (đổ / dùng trước, nhập kho sau) ⇒ bài 'kho' (trước nhánh số liệu kho) */
-  if(coTu(k, ['kho am', 'am kho', 'so am', 'duoc am', 'nhap kho truoc', 'nhap truoc', 'nhap kho sau', 'chua nhap kho'])){
+  if(coTu(' ' + k.replace(/[^a-z0-9]+/g, ' ') + ' ', [' kho am ', ' am kho ', ' so am ', ' duoc am ', ' nhap kho truoc ', ' nhap truoc ', ' nhap kho sau ', ' chua nhap kho '])){   /* [TGP71] nguyên chữ: "giảm không" không còn ra "âm kho" */
     var b8 = BAI.filter(function(x){ return x.id === 'kho'; })[0];
     if(b8) return '📘 ' + b8.ten + '\n' + b8.nd;
   }
@@ -12312,7 +12338,7 @@ function traLoi(cau){
     out.push('Cài lịch: Thêm → ⚙️ Cài đặt → 🧹 Lịch dọn chuồng, sát trùng. Tới ngày, việc hiện ở Hôm nay.');
     return out.join('\n');
   }
-  if(coTu(k7, [' uong nuoc ', ' nuoc uong ', ' uong it ', ' uong giam ', ' nuoc giam ', ' bao nhieu nuoc ', ' uong bao nhieu '])){
+  if(coTu(k7, [' uong nuoc ', ' nuoc uong ', ' uong it ', ' uong giam ', ' nuoc giam ', ' bao nhieu nuoc ', ' uong bao nhieu ', ' nuoc co giam ', ' uong co giam '])){
     moi(function(f, L){ var nk7 = L.nk || {}, r0 = nk7[ngay] || {}, r1 = nk7[TG.congNgay(ngay, -1)] || {}, kh7 = P().kh(f, L, ngay);
       var cb7 = P().canhBaoDan(f, L, ngay).filter(function(c){ return /Uống nước giảm/.test(c.chu); });
       var ch7 = P().camHomNay ? P().camHomNay(f, L, ngay, kh7.cam) : null, nTk = ch7 && ch7.kg > 0 ? ch7.kg * 2 : kh7.nuoc;   /* [NGAY28] ước gấp 2 lần số cám đàn đang ăn (như câu hỏi cám) */
@@ -12336,12 +12362,14 @@ function traLoi(cau){
     var m7 = g7[g7.length - 1], p7 = g7.length > 1 ? g7[g7.length - 2] : null;
     return '💰 Giá mới nhất: ' + soVN(m7.gia, 0) + 'đ/kg ngày ' + TG.dmy(m7.ngay) + (m7.ghi ? ' (' + m7.ghi + ')' : '') + (p7 ? (+m7.gia > +p7.gia ? ', tăng ' + soVN(m7.gia - p7.gia, 0) + 'đ' : +m7.gia < +p7.gia ? ', giảm ' + soVN(p7.gia - m7.gia, 0) + 'đ' : ', đứng giá') + ' so với ' + TG.dm(p7.ngay) : '') + '.\nĐoán ngày bán đang lấy giá này (trừ đàn có giá riêng ghi sau). Xem biểu đồ: Thêm → 💰 Giá gà ngoài chợ.';
   }
-  if(coTu(k7, [' trung ga ', ' qua trung ', ' de trung ', ' ap trung ', ' luom trung ', ' ty le no ', ' ti le no ', ' ga de ', ' trung hong ', ' bao nhieu trung ', ' trung hom nay ', ' me ap ', ' soi trung ', ' may ap ', ' de giam ', ' con no ra ', ' no bao nhieu con ', ' bao nhieu con no ', ' so con no '])){
+  if(coTu(k7, [' trung ga ', ' qua trung ', ' de trung ', ' ap trung ', ' luom trung ', ' ty le no ', ' ti le no ', ' ga de ', ' trung hong ', ' bao nhieu trung ', ' trung hom nay ', ' me ap ', ' soi trung ', ' may ap ', ' de giam ', ' con no ra ', ' no bao nhieu con ', ' bao nhieu con no ', ' so con no ', ' co trung ', ' trung khong ', ' duoc bao nhieu trung ', ' trung bao nhieu ', ' may trung ', ' luom duoc '])){
+    var dt71 = hn28 && hn28.ngay ? hn28.ngay : ngay, ct71 = dt71 === ngay ? 'hôm nay' : 'ngày ' + TG.dm(dt71);   /* [TGP71] ngày được hỏi */
     moi(function(f, L){
       if(!P().coTrung7(L)) return tieu(f) + 'loài này không đẻ trứng.';
-      var t = P().tomTrung7(L, ngay), ap = P().dsAp7(L), dang = ap.filter(function(x){ return x.no == null || x.no === ''; });
+      if(dt71 > ngay) return tieu(f) + ct71 + ' chưa tới.';
+      var t = P().tomTrung7(L, dt71), ap = P().dsAp7(L), dang = ap.filter(function(x){ return x.no == null || x.no === ''; });
       if(!t.nay && !t.ngay7 && !ap.length) return tieu(f) + 'chưa ghi trứng.';
-      return tieu(f) + (t.nay ? 'hôm nay ' + soVN(t.nay.t, 0) + ' trứng' : 'hôm nay chưa ghi trứng') + (t.ngay7 ? ', 7 ngày qua trung bình ' + soVN(t.tb7, 0) + ' trứng/ngày' + (t.tyLe > 0 ? ' (bằng ' + soVN(t.tyLe, 0) + '% số con)' : '') : '')
+      return tieu(f) + (t.nay ? ct71 + ' ' + soVN(t.nay.t, 0) + ' trứng' + (+t.nay.h > 0 ? ' (' + soVN(t.nay.h, 0) + ' hỏng)' : '') : ct71 + ' chưa ghi trứng') + (t.ngay7 ? ', 7 ngày ' + (dt71 === ngay ? 'qua' : 'tới ngày đó') + ' trung bình ' + soVN(t.tb7, 0) + ' trứng/ngày' + (t.tyLe > 0 ? ' (bằng ' + soVN(t.tyLe, 0) + '% số con)' : '') : '')
         + (t.apXong ? '; ' + t.apXong + ' mẻ ấp đã nở, trung bình nở ' + soVN(t.tyLeNo, 0) + '%' : '') + (dang.length ? '; đang ấp ' + dang.length + ' mẻ, mẻ mới nhất nở khoảng ' + TG.dm(TG.congNgay(dang[0].ngay, +dang[0].soNgay || P().soNgayAp7(L))) : '') + '.';
     });
     out.push('Ghi trứng: thẻ đàn ở Hôm nay → 🥚 Trứng, hoặc Chi tiết đàn → 🥚 Trứng → + Ghi trứng / 🐣 Vào ấp.');
@@ -12349,7 +12377,7 @@ function traLoi(cau){
   }
   /* [TGP25] nhiệt độ · gà bệnh · công thợ · ngày đủ ký (trước các nhánh chung: "tien", "benh", "can") */
   var k6 = ' ' + k.replace(/[^a-z0-9]+/g, ' ') + ' ';
-  if(coTu(k6, [' nhiet do ', ' nong qua ', ' lanh qua ', ' troi nong ', ' troi lanh ', ' dem lanh ', ' den um ', ' ret ', ' mua lanh ', ' mua nong ', ' um ga ', ' um may do ', ' may do '])){   /* [HOI28] + mùa lạnh, úm mấy độ */
+  if(coTu(k6, [' nhiet do ', ' nong qua ', ' lanh qua ', ' troi nong ', ' troi lanh ', ' dem lanh ', ' den um ', ' ret ', ' mua lanh ', ' mua nong ', ' um ga ', ' um may do ', ' may do ', ' co lanh ', ' co nong ', ' lanh khong ', ' nong khong ', ' bi lanh ', ' lanh qua khong '])){   /* [HOI28] + mùa lạnh, úm mấy độ · [TGP71] có lạnh không */
     moi(function(f, L){ var d6 = hn28 ? (hn28.ngay || TG.congNgay(f.hatch, hn28.N)) : ngay, ch6 = d6 === ngay ? 'hôm nay' : 'ngày ' + TG.dm(d6), N6 = TG.tuoi(f.hatch, d6), nh = d6 <= ngay ? P().chuNhietNgay(L, f, d6, false) : '', kn = P().khoangNhiet(N6);   /* [TGP70] nhiệt độ của ngày được hỏi */
       return tieu(f) + (d6 > ngay ? ch6 + ' chưa tới' + (A.cai.viTri ? ', xem dự báo bên dưới' : '') : nh ? ch6 + ' ' + nh : ch6 + ' chưa ghi nhiệt độ') + (kn && N6 >= 0 ? ' (gà ' + N6 + ' ngày tuổi nên ' + kn[0] + '–' + kn[1] + '°C).' : '.'); });
     var tr6 = P().troi ? P().troi() : null; if(tr6 && A.cai.viTri) out.push('🌤 Dự báo: ' + tr6.d.map(function(x){ return TG.dm(x.ngay) + ' ' + soVN(x.min, 0) + '–' + soVN(x.max, 0) + '°C'; }).join(' · '));
@@ -12409,12 +12437,12 @@ function traLoi(cau){
     moi(function(f, L){ var s = P().soLieu(f, L, ngay); return tieu(f) + (s.fcr ? 'FCR ' + soVN(s.fcr, 2) + ' (' + soVN(s.camKg, 0) + ' kg cám)' : 'chưa đủ số liệu cám để tính FCR: mỗi lần nhập một đợt cám cho đàn bấm 🌾 Nhập cám ghi số bao.'); });
   }
   else if(coTu(k, ['cam', 'an bao nhieu', 'thuc an'])){
-    if(coTu(k, ['con du', 'het', 'kho', 'ton', 'con may', 'may ngay', 'du an', 'con lai bao'])) return traLoiKho();
+    if(coTu(k12, [' con du ', ' het ', ' kho ', ' ton ', ' con may ', ' may ngay ', ' du an ', ' con lai bao '])) return traLoiKho('cam');   /* [TGP71] nguyên chữ */
     moi(function(f, L){ var kh = P().kh(f, L, ngay), ch = P().camHomNay ? P().camHomNay(f, L, ngay, kh.cam) : { kg:kh.cam, nhan:'tham khảo' };   /* [TGP6] */
       if(P().laGa && !P().laGa(L)) return tieu(f) + (ch.kg > 0 ? 'hôm nay khoảng ' + soVN(ch.kg, 1) + ' ' + ch.nhan + '.' : 'chưa có số cám: ghi các đợt 🌾 Nhập cám để app biết đàn ăn bao nhiêu.');   /* [LOAI] */
       return tieu(f) + 'hôm nay khoảng ' + soVN(ch.kg, 1) + ' ' + ch.nhan + (/tham khảo/.test(ch.nhan) ? ' (' + soVN(kh.pct * 100, 1) + '% thể trọng)' : ' (tham khảo ' + soVN(kh.cam, 1) + ' kg)') + (ch.kg > 0 && TG.conSong(L) > 0 ? ' ≈ ' + soVN(ch.kg * 1000 / TG.conSong(L), 0) + ' g/con' : '') + ', nước ~' + soVN(ch.kg > 0 ? ch.kg * 2 : kh.nuoc, 0) + ' lít.'; });   /* [NGAY28] nước = 2 lần số cám đang hiện · g/con */
   }
-  else if(coTu(k, ['kho', 'ton', 'sap het', 'het han'])) return traLoiKho();
+  else if(coTu(k12, [' kho ', ' ton ', ' ton kho ', ' sap het ', ' het han '])) return traLoiKho();   /* [TGP71] "không" không còn lạc vào kho */
   else if(coTu(k, ['chet', 'hao', 'benh', 'toi'])){
     moi(function(f, L){ var s = P().soLieu(f, L, ngay), cb = P().canhBaoDan(f, L, ngay).filter(function(c){ return /chết|hao/i.test(c.chu); });
       return tieu(f) + 'hao hụt ' + soVN(s.tyLeChet * 100, 1) + '% (' + (TG.tongNK(L, 'chet') + TG.tongNK(L, 'loai')) + ' con).' + (cb.length ? ' ⚠ ' + cb.map(function(c){ return c.chu; }).join(' ') : ' Bình thường.'); });
@@ -12440,10 +12468,11 @@ function traLoi(cau){
   }
   return out.join('\n');
 }
-function traLoiKho(){
+function traLoiKho(loai){   /* [TGP71] loai: 'cam' | 'thuoc' | (trống = tất cả) */
   var A = P().A, ngay = P().homNay();
-  if(!A.kho.mh.length) return 'Kho chưa có mặt hàng. Thêm ở thẻ 📦 Kho.';
-  return A.kho.mh.map(function(m){ var t = TG.tonKho(A.kho, m.id), d = m.loai === 'cam' ? TG.ngayConCam(A.kho, m, ngay) : Infinity;
+  var ds = (A.kho.mh || []).filter(function(m){ return !loai || (loai === 'cam' ? m.loai === 'cam' : (m.loai === 'thuoc' || m.loai === 'vac')); });
+  if(!ds.length) return loai === 'cam' ? 'Kho chưa có cám nào ghi, nên app chưa biết cám còn bao nhiêu. Thêm cám ở thẻ 📦 Kho (mua cám về thì 📥 Nhập kho).' : loai === 'thuoc' ? 'Kho chưa có thuốc, vaccine nào ghi, nên app chưa biết còn bao nhiêu. Thêm ở thẻ 📦 Kho.' : 'Kho chưa có mặt hàng. Thêm ở thẻ 📦 Kho.';
+  return ds.map(function(m){ var t = TG.tonKho(A.kho, m.id), d = m.loai === 'cam' ? TG.ngayConCam(A.kho, m, ngay) : Infinity;
     return '▪ ' + m.ten + ': ' + (t < -1e-9 ? 'đã dùng trước ' + soVN(-t, 2) + ' ' + (m.dv || '') + ', chưa nhập kho (kho âm)' : 'còn ' + soVN(t, 2) + ' ' + (m.dv || '') + (isFinite(d) ? ' (đủ ~' + soVN(Math.max(0, d), 1) + ' ngày)' : '')); }).join('\n');
 }
 var BO28 = {}; 'ga con cho cua la gi bao nhieu may ngay hom nay qua khi nao cach the lam sao co khong duoc de va o dau xem bam nut app chuong trong ra vao len mot cac nhung thi ma voi tu toi roi chua anh em minh hoi biet muon phai nhu nao nhe nha vay'.split(' ').forEach(function(w){ BO28[w] = 1; });
@@ -13568,7 +13597,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-31-TGP70";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-31-TGP71";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -14450,7 +14479,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-31-TGP70";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-31-TGP71";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
