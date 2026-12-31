@@ -2667,7 +2667,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-31-TGP97';
+window.TGP_VER = '2026-12-31-TGP98';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -2734,7 +2734,17 @@ function docDanRaw(){ if(A.danKhac) return danTuLua(); var a = LS(K.dan, []); re
 /* danh sách đàn trên máy đang thuộc tài khoản khác (Gà Nòi chưa chuyển) ⇒ không đụng tới, dựng tạm từ các lứa của tài khoản này */
 function danTuLua(){ var o = []; for(var k in A.lua) if(TG.own(A.lua, k)){ var L = A.lua[k]; if(L && !L.xoa && !L.ketThuc){ var c = TG.conSong(L); o.push({ id:L.id, name:L.ten || 'Đàn', hatch:L.hatch, count:c, tg:c }); } } return o; }
 function hopLeDan(f){ return f && typeof f.id === 'string' && ID_DAN.test(f.id) && f.name; }
-function docDan(){ return docDanRaw().filter(hopLeDan); }
+function docDan(){ return sapDan79(docDanRaw().filter(hopLeDan)); }
+function sapDan79(a){   /* [TT79] thứ tự đàn chủ tự xếp (A.cai.tt79 = mã đàn theo thứ tự), đàn mới nằm cuối */
+  var tt = A.cai && Array.isArray(A.cai.tt79) ? A.cai.tt79 : []; if(!tt.length) return a;
+  var vt = {}; tt.forEach(function(x, i){ vt[String(x)] = i; });
+  return a.map(function(f, i){ return { f:f, i:i, v:TG.own(vt, String(f.id)) ? vt[String(f.id)] : 1e6 + i }; }).sort(function(x, y){ return x.v - y.v || x.i - y.i; }).map(function(x){ return x.f; });
+}
+function doiTT79(id, buoc){   /* [TT79] ▲ ▼ đổi chỗ với đàn đang nuôi kế bên */
+  var ds = danDangNuoi().map(function(f){ return String(f.id); }), i = ds.indexOf(String(id)), j = i + buoc; if(i < 0 || j < 0 || j >= ds.length) return;
+  var all = sapDan79(A.dan).map(function(f){ return String(f.id); }), a = all.indexOf(ds[i]), b = all.indexOf(ds[j]); all[a] = ds[j]; all[b] = ds[i];
+  A.cai.tt79 = all; luuCai(); A.dan = docDan(); ve();
+}
 var hang = {};    /* doc đổi chờ gửi máy chủ */
 function baoDoi(loai, id){ try{ if(Wn.TGP_SYNC && typeof Wn.TGP_SYNC.doi === 'function') Wn.TGP_SYNC.doi(loai, id); }catch(e){ baoLoi(e, 'baoDoi'); } }
 function luuLua(id){ if(LSet(K.lua, A.lua)) baoDoi('lua', id); }
@@ -3160,7 +3170,7 @@ function chungTrai(){
 function coChiChung(){ return (Array.isArray(A.kho.cc) && A.kho.cc.some(function(c){ return c && !c.xoa && +c.tien > 0; })) || dienCC9().length > 0; }   /* [DIEN9] */
 function soLieu(f, L, ngay){ return TG.soLieuLua(f, L, phieuCuaDan(f.id), A.kho, ngay, { duong:duong(L), giaBan:giaBanDung7(L).gia || A.cai.giaBan, gv:gvKho(), chung:coChiChung() ? (chungTrai().lua[L.id] || null) : null }); }
 function nkNgay(L, ngay, tao){ if(!TG.laObj(L.nk)) L.nk = {}; if(!L.nk[ngay] && tao) L.nk[ngay] = {}; return L.nk[ngay] || null; }
-function danDangNuoi(){ return A.dan.filter(function(f){ var L = A.lua[f.id]; return !(L && L.ketThuc); }); }
+function danDangNuoi(){ return sapDan79(A.dan.filter(function(f){ var L = A.lua[f.id]; return !(L && L.ketThuc); })); }
 function luaCu(){ var o = []; for(var k in A.lua) if(TG.own(A.lua, k)){ var L = A.lua[k]; if(L && !L.xoa && (L.ketThuc || !danTheoId(k))) o.push(L); } o.sort(function(a, b){ return String(b.hatch).localeCompare(String(a.hatch)); }); return o; }
 function chetTB(L, ngay){ var s = 0, c = 0; for(var i = 1; i <= 7; i++){ var r = L.nk && L.nk[TG.congNgay(ngay, -i)]; if(r && r.chet != null){ s += +r.chet || 0; c++; } } return c ? s / c : 0; }
 /* [NGAYBAN] câu gợi ý ngày bán bằng lời thường (html = in đậm ngày) */
@@ -3340,6 +3350,8 @@ function theDanNay(f, ngay){
   var k = kh(f, L, ngay), r = (L.nk && L.nk[ngay]) || {}, v = r.v || {}, h = '';
   var tagN = !isFinite(k.N) ? '<span class="tagN xam">?</span>' : k.N < 0 ? '<span class="tagN xam">chưa vào</span>' : '<span class="tagN">Ngày ' + k.N + '</span>';
   h += '<div class="card dan"><div class="dan-hd"><span class="dan-ten">' + esc(f.name) + '</span>' + tagN + (laGa(L) ? '' : '<span class="tagN xam">' + esc(tenLoai(L)) + '</span>') + '<span class="sp"></span>'
+    + (function(){ if(laTho()) return ''; var dn = danDangNuoi(), vi = dn.map(function(x){ return x.id; }).indexOf(f.id); if(dn.length < 2 || vi < 0) return '';   /* [TT79] */
+        return '<button class="btn nho" data-a="tt79" data-c="' + esc(f.id) + '" data-b="-1" title="Đưa đàn lên trên"' + (vi === 0 ? ' disabled' : '') + '>▲</button><button class="btn nho" data-a="tt79" data-c="' + esc(f.id) + '" data-b="1" title="Đưa đàn xuống dưới"' + (vi === dn.length - 1 ? ' disabled' : '') + '>▼</button>'; })()
     + '<button class="btn nho" data-a="moLua" data-id="' + esc(f.id) + '">Chi tiết ›</button></div>';
   h += '<div class="grid3" style="margin-top:8px">'
     + '<div class="o"><b class="so">' + soVN(k.song, 0) + '</b><span>con còn</span></div>'
@@ -5416,6 +5428,7 @@ D.addEventListener('click', function(e){
     switch(a){
       case 'themDan': moThemDan(); break;
       case 'moLua': A.tab = 'dan'; A.xem = id; A.xemPhan = 'tq'; ve(); Wn.scrollTo(0, 0); break;
+      case 'tt79': if(!laTho()) doiTT79(c, +t.getAttribute('data-b') || 0); break;   /* [TT79] */
       case 'veDs': A.xem = ''; ve(); break;
       case 'phan': A.xemPhan = t.getAttribute('data-p'); ve(); break;
       case 'viec': danhDauViec(id, t.getAttribute('data-v')); break;
@@ -6418,7 +6431,7 @@ function themViecVS7(k, f, L, ngay){
   k.viec = k.viec.filter(function(x){ return x.id !== 'donchuong'; });
   var vHn = ((L.nk && L.nk[ngay]) || {}).v || {};
   dsTu20(vs).forEach(function(x){   /* [VDK20] việc định kỳ anh tự thêm */
-    var vid = 'vs_' + x.id, dau = danDangNuoi()[0], tr, goc, cach;
+    var vid = 'vs_' + x.id, dau = x.ca ? chuCa79(vid, ngay) : null, tr, goc, cach;
     if(x.ca && (!dau || dau.id !== f.id)) return;   /* việc của cả trại: chỉ hiện 1 lần, ở đàn đầu tiên */
     tr = x.ca ? lanTruocTrai20(vid, ngay) : lanTruoc7(L, vid, ngay);
     goc = tr || (x.tu && x.tu <= ngay ? x.tu : (TG.ngayRaDate(f.hatch) ? String(f.hatch) : ''));
@@ -10531,11 +10544,15 @@ function xongMot23(x, ngay){   /* ngày ✓ (từ ngày hẹn tới trước hô
   else d = lanTruocTrai20(vid, ngay);
   return d && d >= x.ngay ? d : '';
 }
+function chuCa79(vid, ngay){   /* [TT79] đàn giữ việc cả trại: đàn đã ✓ việc này hôm nay, không thì đàn đầu theo thứ tự lưu (không theo ▲ ▼) */
+  var ds = docDanRaw().filter(hopLeDan).filter(function(f){ var L = A.lua[f.id]; return L && !L.ketThuc && !L.xoa; });
+  return ds.filter(function(f){ var r = A.lua[f.id].nk && A.lua[f.id].nk[ngay]; return r && TG.laObj(r.v) && r.v[vid]; })[0] || ds[0] || null;
+}
 function themMot23(k, f, L, ngay, vs, vHn){
   dsMot23(vs).forEach(function(x){
     if(x.ngay > ngay) return;
     if(x.dan){ if(x.dan !== f.id) return; }
-    else { var dau = danDangNuoi()[0]; if(!dau || dau.id !== f.id) return; }
+    else { var dau = chuCa79('m1_' + x.id, ngay); if(!dau || dau.id !== f.id) return; }
     var vid = 'm1_' + x.id; if(!vHn[vid] && xongMot23(x, ngay)) return;
     var tre = TG.cachNgay(x.ngay, ngay);
     k.viec.push({ id:vid, ten:'📌 ' + x.ten + (x.dan ? '' : ' (cả trại)') + (!vHn[vid] && tre > 0 ? ' (hẹn ' + TG.dm(x.ngay) + ', trễ ' + tre + ' ngày)' : ''), loai:'ve' });
@@ -11634,6 +11651,8 @@ var BAI = [
     '➕ Thêm đàn → ô "Lấy thông tin từ lứa trước": chọn 1 lứa, app điền sẵn giá giống, giống, loài, chuồng, nguồn giống.\n• Lưu xong app chép thêm diện tích chuồng, số máng, lịch thuốc, mục tiêu cân như lứa đó.\n• Anh chỉ cần ghi tên, ngày vào gà và số con.' },
   { id:'tm25', ten:'🐓 Đếm trống mái trong đàn', tu:'trong mai so trong so mai dem trong mai ga trong ga mai lay trong lay mai', nd:
     'Đàn → Chi tiết → ✏️ Sửa thông tin đàn → 🐓 Trống, mái: ghi số trống, số mái khi đã nhìn ra.\n• Thẻ đàn ở Hôm nay hiện số trống, mái và ngày đếm.\n• Hẹn bán có ô "Lái lấy trống hay mái"; hẹn nhiều hơn số đã đếm thì app nhắc.' },
+  { id:'tt79', ten:'↕ Đổi thứ tự đàn', tu:'doi thu tu dan thu tu dan dua dan len dau dua dan len tren dua dan xuong duoi di chuyen dan di chuyen the dan sap xep dan xep dan len xuong', nd:
+    'Hôm nay → đầu mỗi thẻ đàn có nút ▲ ▼ (máy chủ, khi có từ 2 đàn): bấm ▲ đưa đàn lên trên, ▼ đưa xuống dưới. Thứ tự này dùng chung cho thẻ Hôm nay, thẻ Đàn và máy thợ. Đàn mới thêm nằm cuối.' },
   { id:'gio25', ten:'🕐 Giờ thợ tới và về', tu:'gio toi gio ve tho toi tho ve may gio toi trai toi trai ve nha gio lam', nd:
     'Máy thợ: thẻ ✋ Chấm công hôm nay → 🚶 Tôi tới trại (lúc tới) và 🏠 Tôi về (lúc về).\n• Máy chủ: thẻ 👷 Chấm công hôm nay hiện giờ tới, giờ về từng thợ; 👷 Chấm công → Chấm từng ngày cũng ghi giờ.\n• Giờ được giữ 45 ngày. Người lạ, xe ra vào thì ghi ở sổ 🚪 Người, xe ra vào.' },
   { id:'lt26', ten:'💊 Cho thuốc đủ ngày', tu:'cho thuoc du ngay lieu trinh dung may ngay lien cho tiep thuoc bo do thuoc dung thuoc nhieu ngay', nd:
@@ -14048,7 +14067,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-31-TGP97";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-31-TGP98";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -14930,7 +14949,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-31-TGP97";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-31-TGP98";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
