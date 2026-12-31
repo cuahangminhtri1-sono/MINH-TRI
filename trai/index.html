@@ -2667,7 +2667,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-31-TGP87';
+window.TGP_VER = '2026-12-31-TGP88';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -11784,6 +11784,11 @@ function traLoi(cau){
   var tieu = function(f){ return '▪ ' + f.name + ': '; };
   var k12 = ' ' + k.replace(/[^a-z0-9]+/g, ' ') + ' ';
   k12 = k12.replace(/ (tuan|thang|hom|bua|toi|dem) wa /g, ' $1 qua ').replace(/ hum (?=nay |qua |kia )/g, ' hom ');   /* [TGP79] gõ tắt */
+  if(coTu(k12, [' chet tu ngay nao ', ' chet tu khi nao ', ' chet tu hom nao ', ' bat dau chet ', ' chet tu bao gio ', ' ngay nao chet ', ' hom nao chet ', ' nhung ngay chet ', ' ngay nao co chet ']) && !coTu(k12, [' nhat ', ' tuan ', ' thang ', ' bao nhieu ', ' may con '])){   /* [TGP79] những ngày có chết */
+    moi(function(f, L){ var nk = TG.laObj(L.nk) ? L.nk : {}, ds = Object.keys(nk).filter(function(d){ return nk[d] && +nk[d].chet > 0; }).sort();
+      return tieu(f) + (ds.length ? 'có chết ' + ds.length + ' ngày, ngày đầu ' + TG.dm(ds[0]) + ' (' + Math.round(+nk[ds[0]].chet) + ' con); gần nhất: ' + ds.slice(-6).map(function(d){ return TG.dm(d) + ' ' + Math.round(+nk[d].chet) + ' con'; }).join(', ') + '.' : 'chưa ghi ngày nào có gà chết.'); });
+    return out.join('\n') + '\nNgày không ghi nhật ký thì app không biết.';
+  }
   /* [TGP79] chết N con có sao không: cùng cách app tự báo chết bất thường */
   var mc79 = / chet (\d{1,4}) con /.exec(k12);
   if(mc79 && coTu(k12, [' co sao ', ' nhieu khong ', ' co nhieu ', ' binh thuong ', ' sao khong ', ' la nhieu ', ' co la nhieu ', ' dang lo ', ' lo khong '])){
@@ -13990,7 +13995,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-31-TGP87";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-31-TGP88";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -14872,7 +14877,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-31-TGP87";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-31-TGP88";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
