@@ -2667,7 +2667,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-31-TGP93';
+window.TGP_VER = '2026-12-31-TGP94';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -11791,6 +11791,7 @@ function traLoi(cau){
   var tieu = function(f){ return '▪ ' + f.name + ': '; };
   var k12 = ' ' + k.replace(/[^a-z0-9]+/g, ' ') + ' ';
   k12 = k12.replace(/ (tuan|thang|hom|bua|toi|dem) wa /g, ' $1 qua ').replace(/ hum (?=nay |qua |kia )/g, ' hom ');   /* [TGP79] gõ tắt */
+  k12 = k12.replace(/ (tuan|thang) vua (qua|roi) /g, ' $1 $2 ').replace(/ (mot|hai|ba|bon|nam|sau|bay|tam|chin|muoi) (?=(?:ngay|hom|bua|tuan|thang) (?:qua|nay|gan day|dau|cuoi|truoc|toi|sau|nua|roi) )/g, function(a, w){ return ' ' + ({ mot:1, hai:2, ba:3, bon:4, nam:5, sau:6, bay:7, tam:8, chin:9, muoi:10 })[w] + ' '; });   /* [TGP79] "ba ngày qua", "tuần vừa qua" */
   var all79 = P().danDangNuoi(), mD79 = / lua /.test(k12) ? null : (/ (chuong|day|khu|nha|dan) (\d{1,3})(?! (?:tuan|ngay|thang|kg|ky|ki|lan|lit|nam|gio|phut|do|g|gram|ml|trieu|nghin|ngan|dong|k|tr|chuong|dan) )(?= )/.exec(k12) || / (chuong|day|khu|nha|dan) ([a-df-np-tv-xz])(?= )/.exec(k12));   /* [TGP79] hỏi đàn không có: nói rõ, không trả số đàn khác */
   if(mD79 && all79.length && !TG.hieuCau(cau, all79).dan && !all79.some(function(f){ return (' ' + kd(String(f.name || '')).replace(/[^a-z0-9]+/g, ' ') + ' ').indexOf(' ' + mD79[2] + ' ') >= 0; }))
     return 'Không thấy đàn "' + mD79[1].replace('chuong', 'chuồng').replace('day', 'dãy').replace('nha', 'nhà').replace('dan', 'đàn') + ' ' + mD79[2] + '" đang nuôi. Các đàn đang nuôi: ' + all79.map(function(f){ return f.name; }).join(', ') + '. Anh hỏi lại theo tên đàn giúp mình.';
@@ -11853,6 +11854,7 @@ function traLoi(cau){
     k12 = k12.replace(/ (tuan|thang|hom|bua) wa /g, ' $1 qua ');
     var h79 = P().ngayHoi28(k12, ngay); if(h79 && h79.don79) return null;   /* [TGP79] thứ hai tuần này, ngày 29 tháng này: 1 ngày */
     if(coTu(k12, [' tuan qua ', ' tuan vua qua ', ' mot tuan qua ', ' 1 tuan qua ']) && !/ [2-9] tuan | \d\d tuan /.test(k12)) return { tu:TG.congNgay(ngay, -6), den:ngay, ten:'7 ngày qua' };   /* [TGP79] tuần qua = 7 ngày qua */
+    if(coTu(k12, [' thang qua ']) && !/ \d{1,2} thang qua /.test(k12)) return { tu:TG.congNgay(ngay, -29), den:ngay, ten:'30 ngày qua' };   /* [TGP79] tháng qua = 30 ngày qua */
     if(coTu(k12, [' nam nay '])) return { tu:ngay.slice(0, 5) + '01-01', den:ngay, ten:'năm nay' };
     if(coTu(k12, [' may hom nay ', ' may ngay nay ', ' may bua nay ', ' dao nay ', ' gan day ', ' may hom qua ', ' may ngay qua ', ' may bua qua ']) && !/ \d{1,2} (?:ngay|hom|bua|tuan|thang) /.test(k12) && coTu(k12, [' chet ', ' loai ', ' cam ', ' an ', ' nuoc ', ' uong ', ' ban ', ' thuoc ', ' nhiet ', ' nong ', ' lanh ', ' benh ', ' trung '])) return { tu:TG.congNgay(ngay, -6), den:ngay, ten:'7 ngày qua' };
     if(coTu(k12, [' nam ngoai ', ' nam truoc ', ' nam roi '])){ var yn79 = (+ngay.slice(0, 4) - 1) + ''; return { tu:yn79 + '-01-01', den:yn79 + '-12-31', ten:'năm ' + yn79 }; }
@@ -11878,7 +11880,7 @@ function traLoi(cau){
     if(coTu(k12, [' tuan truoc ', ' tuan roi '])) return { tu:TG.congNgay(ngay, -wd - 7), den:TG.congNgay(ngay, -wd - 1), ten:'tuần trước' };
     if(coTu(k12, [' thang nay '])){ var c1 = TG.congNgay(t1, 32); return { tu:t1, den:ngay, het:TG.congNgay(c1.slice(0, 8) + '01', -1), ten:'tháng này' }; }
     if(coTu(k12, [' thang truoc ', ' thang roi '])){ var c = TG.congNgay(t1, -1); return { tu:c.slice(0, 8) + '01', den:c, ten:'tháng trước' }; }
-    if((m = / (\d{1,2}) ngay qua /.exec(k12)) || (m = / (\d{1,2}) ngay gan day /.exec(k12))) return { tu:TG.congNgay(ngay, -(+m[1]) + 1), den:ngay, ten:m[1] + ' ngày qua' };
+    if((m = / (\d{1,2}) ngay (?:qua|nay) /.exec(k12)) || (m = / (\d{1,2}) (?:ngay|hom|bua) (?:gan day|qua) /.exec(k12))) return { tu:TG.congNgay(ngay, -(+m[1]) + 1), den:ngay, ten:m[1] + ' ngày qua' };
     /* [TGP73] "từ ngày X đến ngày Y" */
     var kd73 = String(cau || '').replace(/(\d)\s+[-–]\s+(?=\d)/g, '$1 đến '), k75 = ' ' + kd(kd73) + ' ', gi75 = / giua /.test(k75), p73 = kd(kd73).split(gi75 ? /\s(?:va|voi|den|toi)\s/ : /\s(?:den|toi|cho toi|cho den)\s/);   /* [TGP75] */
     if(p73.length === 2 && (/ tu /.test(k75) || gi75 || / khoang /.test(k75) || /(?:\d\s*\/\s*\d|ngay \d|hom qua|hom kia)/.test(p73[0]))){   /* [TGP74] thêm: "đến nay, tới giờ", "từ ngày 1 đến ngày 10 tháng 12", ngày tuổi, ngày đảo ngược */
@@ -12634,6 +12636,8 @@ function traLoi(cau){
   /* [TGP28] dọn chuồng · nước uống · dự trù cám · giá chợ · trứng (trước các nhánh chung "cam", "kho", "gia") */
   var k7 = ' ' + k.replace(/[^a-z0-9]+/g, ' ') + ' ';
   /* [TGP36] có gì lạ · báo cáo · tóm tắt · khách · mục tiêu · ra vào */
+  var hL79 = coTu(k7, [' co gi la ', ' bat thuong ']) ? P().ngayHoi28(cau, ngay) : null;
+  if(hL79 && hL79.ngay && !hL79.nay && hL79.ngay !== ngay) return 'Phần "có gì lạ" chỉ soát hôm nay. Ngày ' + TG.dmy(hL79.ngay) + ' anh hỏi từng việc, ví dụ "' + (hL79.ngay < ngay ? 'hôm đó chết mấy con' : 'hôm đó làm gì') + '", hoặc xem Đàn → chọn đàn → 📈 Từng ngày.';   /* [TGP79] có gì lạ của ngày khác */
   if(coTu(k7, [' co gi la ', ' can de y ', ' bat thuong ', ' canh bao hom nay ', ' quen ghi ', ' quen lam '])){
     var cb11 = P().canhBaoNay11(ngay);
     if(!cb11.length) return '✅ Hôm nay chưa thấy gì lạ. Nhớ ghi nhật ký và bấm ✓ việc đã làm để app soát đúng.';
@@ -12878,9 +12882,10 @@ function traLoi(cau){
     var sc79 = 0; moi(function(f, L){ sc79 += TG.conSong(L); return tieu(f) + 'còn ' + TG.conSong(L) + ' con (đầu lứa ' + L.dau + ').'; });
     if(ds.length > 1) out.push('▪ Cả trại: còn ' + sc79 + ' con.');   /* [TGP79] */
   }
-  else if(coTu(k, ['canh bao', 'de y', 'bat thuong', 'van de', 'tinh hinh', 'sao roi']) || coTu(k12, [' binh thuong khong ', ' co on khong ', ' on khong ', ' bao cao hom nay ', ' on dinh khong ', ' co gi khong ', ' ga hom nay the nao ', ' dan hom nay the nao ', ' ga the nao ', ' dan the nao ', ' ga sao roi ', ' hom nay the nao ', ' ga ra sao ', ' dan ra sao '])){
+  else if(coTu(k, ['canh bao', 'de y', 'bat thuong', 'van de', 'tinh hinh', 'sao roi']) || coTu(k12, [' binh thuong khong ', ' co on khong ', ' on khong ', ' bao cao hom nay ', ' on dinh khong ', ' co gi khong ', ' ga hom nay the nao ', ' dan hom nay the nao ', ' ga the nao ', ' dan the nao ', ' ga sao roi ', ' co khoe khong ', ' khoe khong ', ' ga co sao khong ', ' dan co sao khong ', ' co van de gi khong ', ' hom nay the nao ', ' ga ra sao ', ' dan ra sao '])){
     moi(function(f, L){ var cb = P().canhBaoDan(f, L, ngay); return tieu(f) + (cb.length ? cb.map(function(c){ return c.chu; }).join(' ') : 'không có gì bất thường.'); });
   }
+  else if(coTu(k12, [' bao nhieu ngay roi ', ' duoc bao nhieu ngay ', ' ngay tha ', ' tha ga ', ' tha ngay nao ', ' ngay vao chuong ', ' vao chuong ngay nao ', ' vao chuong hom nao ', ' tha hom nao ']) && !coTu(k12, [' chet ', ' an ', ' cam ', ' ban ', ' nang ', ' tien ', ' lua moi ', ' lua toi ', ' lua sau '])) moi(function(f){ var n = TG.tuoi(f.hatch, ngay); return tieu(f) + 'vào chuồng ngày ' + TG.dmy(f.hatch) + ', hôm nay gà ' + n + ' ngày tuổi.'; });   /* [TGP79] ngày thả gà */
   else if(coTu(k, ['tuoi', 'ngay thu', 'may ngay', 'nuoi duoc bao lau', 'nuoi bao lau roi', 'nuoi bao nhieu ngay', 'nuoi duoc bao nhieu ngay', 'nuoi duoc may ngay', 'duoc bao lau roi']) || (coTu(k12, [' may tuan ', ' bao nhieu tuan ', ' may thang ', ' bao nhieu thang ']) && coTu(k12, [' roi ', ' tuoi ', ' duoc ']) && !coTu(k12, [' nua ', ' chet ', ' an ', ' cam ', ' ban ', ' nang ', ' tien ']))){
     var tt79 = coTu(k12, [' tuan ', ' thang ']);   /* [TGP79] nói thêm tuần, tháng */
     moi(function(f){ var n = TG.tuoi(f.hatch, ngay); return tieu(f) + 'N' + n + (tt79 ? ' (' + Math.floor(n / 7) + ' tuần' + (n % 7 ? ' ' + (n % 7) + ' ngày' : '') + ', khoảng ' + soVN(n / 30, 1) + ' tháng)' : '') + ' (vào ' + TG.dmy(f.hatch) + ').'; });
@@ -14021,7 +14026,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-31-TGP93";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-31-TGP94";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -14903,7 +14908,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-31-TGP93";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-31-TGP94";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
