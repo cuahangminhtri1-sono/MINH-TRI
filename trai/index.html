@@ -2667,7 +2667,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-31-TGP86';
+window.TGP_VER = '2026-12-31-TGP87';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -11798,6 +11798,8 @@ function traLoi(cau){
   if(((hq79.chet != null && coTu(k12, [' chet '])) || (hq79.loai != null && coTu(k12, [' loai '])) || hq79.cam != null || hq79.camBao != null || hq79.nuoc != null || hq79.can || / (?:cho an|an|do cam|do) (?:het )?\d+(?: \d+)? bao /.test(k12)) && !/\?/.test(String(cau)) && !coTu(k12, [' bao nhieu ', ' may ', ' khong ', ' chua ', ' sao ', ' gi ', ' nao ', ' the nao ', ' lam sao ', ' co phai ', ' dung khong ', ' hay ', ' nhieu ', ' it ', ' tu ', ' den ', ' tong ', ' cong ', ' nen ', ' co nen ', ' duoc khong ']))
     return '✍️ Câu này là ghi số, phần hỏi đáp chưa lưu gì. Muốn ghi: vào 🤖 Trợ lý → 🪄 Làm giúp rồi gõ hoặc nói lại câu này, app mở sẵn phiếu đã điền, anh xem lại rồi bấm Lưu.';
   var xong79 = Object.keys(A.lua || {}).map(function(id){ return A.lua[id]; }).filter(function(L){ return L && !L.xoa && L.ketThuc && L.hatch; }).sort(function(a, b){ return String(b.ketThuc) < String(a.ketThuc) ? -1 : String(b.ketThuc) > String(a.ketThuc) ? 1 : 0; });   /* [TGP79] hỏi lứa đã bán xong: tóm tắt cả lứa */
+  if(!xong79.length && coTu(k12, [' lua truoc ', ' lua vua roi ', ' lua roi ', ' lua cu ', ' lua da ban ', ' lua vua ban ', ' lua ban xong ', ' lua truoc nua ']) && !coTu(k12, [' so voi ', ' so sanh ', ' hon ', ' tao ', ' them ', ' lay ', ' chep ', ' nhap ', ' cach ']))   /* [TGP79] chưa có lứa nào bán xong */
+    return 'Chưa có lứa nào bán xong trong app (lứa bán xong là lứa đã bấm 🏁 Bán xong, kết thúc lứa). Bán xong thì app tự tổng kết ở Thêm → 📚 Tổng kết lứa. Hỏi đàn đang nuôi thì bỏ chữ "lứa trước", ví dụ "bán bao nhiêu con".';
   if(xong79.length && coTu(k12, [' lua truoc ', ' lua vua roi ', ' lua roi ', ' lua cu ', ' lua da ban ', ' dan cu ', ' lua vua ban ', ' lua vua xong ', ' lua xong ', ' dan da ban ', ' lua nuoi xong ', ' dan vua ban ', ' lua ban xong ', ' lua truoc nua ']) && !coTu(k12, [' so voi ', ' so sanh ', ' hon ', ' tao ', ' them ', ' lay ', ' chep ', ' nhap ', ' cach '])){
     var dsX79 = xong79.map(function(L){ return P().fCua(L); }), nm79 = TG.hieuCau(cau, dsX79).dan, ix79 = coTu(k12, [' lua truoc nua ']) ? 1 : 0;
     var fx79 = nm79 ? dsX79.filter(function(f){ return f.id === nm79; })[0] : dsX79[ix79];
@@ -13988,7 +13990,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-31-TGP86";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-31-TGP87";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -14870,7 +14872,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-31-TGP86";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-31-TGP87";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
