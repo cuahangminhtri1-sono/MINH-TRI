@@ -2667,7 +2667,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-31-TGP81';
+window.TGP_VER = '2026-12-31-TGP82';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -11342,7 +11342,7 @@ function tangTB28(f, L){   /* tăng trọng thật gần nhất của đàn */
 }
 function nuocUoc28(f, L, d){ var o = soNgay28(f, L, d); return o && !o.loi && o.nuoc != null ? o : null; }
 Wn.TGP = Wn.TGP || {};
-Object.assign(Wn.TGP, { ngayHoi28:ngayHoi28, soNgay28:soNgay28, chuNgay28:chuNgay28, tangTB28:tangTB28, nuocUoc28:nuocUoc28, tenDuong28:tenDuong28 });
+Object.assign(Wn.TGP, { tenDuong28:tenDuong28, ngayHoi28:ngayHoi28, soNgay28:soNgay28, chuNgay28:chuNgay28, tangTB28:tangTB28, nuocUoc28:nuocUoc28, tenDuong28:tenDuong28 });
 /* [TGP69] hỏi việc, thuốc, bán của 1 ngày bất kỳ (không lưu gì thêm) */
 function banNgay69(f, L, d){   /* số con, kg, tiền bán trong ngày d (bán tay + phiếu cân) */
   var o = { con:0, kg:0, tien:0, lan:0 };
@@ -12141,9 +12141,15 @@ function traLoi(cau){
     if(dn71 !== ngay) return n28.length ? '🙋 ' + ch71 + ': ' + n28.map(function(x){ return x.ten + (x.tt === 'dong' ? ' nghỉ (đã đồng ý)' : x.tt === 'khong' ? ' xin nghỉ (không đồng ý)' : ' xin nghỉ, chưa trả lời'); }).join('; ') + '.' : '🙋 ' + ch71 + ' không có thợ nào xin nghỉ' + (dn71 < ngay ? ' (app giữ đơn xin nghỉ 7 ngày).' : '.');
     return n28.length ? '🙋 Hôm nay: ' + n28.map(function(x){ return x.ten + (x.tt === 'dong' ? ' nghỉ (đã đồng ý)' : x.tt === 'khong' ? ' xin nghỉ (không đồng ý)' : ' xin nghỉ, chưa trả lời') + (x.ly ? ' (' + x.ly + ')' : ''); }).join('; ') + '.' : '🙋 Hôm nay chưa có thợ nào xin nghỉ. Thợ xin ở thẻ ✋ Chấm công hôm nay → 🙋 Xin nghỉ.';
   }
+  if(coTu(k12, [' ky thit ', ' kg thit ', ' ki thit ', ' can thit ', ' ky tang trong ', ' kg tang trong ', ' ky ga ', ' kg ga ']) && coTu(k12, [' cam ']) && coTu(k12, [' ton ', ' het ', ' an ', ' mat ', ' can ', ' bao nhieu ', ' may '])){   /* [TGP79] = FCR */
+    if(kh72 || (hn28 && !hn28.nay)) out.push('App tính cho cả lứa, từ đầu lứa tới hôm nay:');
+    moi(function(f, L){ var s = P().soLieu(f, L, ngay); return tieu(f) + (s.fcr ? '1 kg gà lớn thêm tốn khoảng ' + soVN(s.fcr, 2) + ' kg cám (FCR ' + soVN(s.fcr, 2) + ', ' + soVN(s.camKg, 0) + ' kg cám).' : 'chưa đủ số liệu cám để tính: mỗi lần nhập một đợt cám cho đàn bấm 🌾 Nhập cám ghi số bao.'); });
+    return out.join('\n');
+  }
   if(coTu(k12, [' mo nhau ', ' can nhau ', ' mo long ', ' mo dit ', ' an long '])) return '🐔 Gà mổ nhau thường do chuồng chật, nóng, ánh sáng quá mạnh, thiếu đạm hoặc khoáng, hay gà buồn chán.\n• Tách con bị mổ chảy máu ra riêng tới khi lành.\n• Giảm mật độ (xem 🏠 Chuồng có chật không), che bớt nắng gắt, treo rau cỏ cho gà mổ.\n• Hỏi người bán cám về cám đủ đạm, khoáng. Nặng thì hỏi thú y.';
   var c28 = P().khamChu10 ? P().khamChu10(k12.trim()) : [];
-  if(c28.indexOf('giun') >= 0 && !coTu(k12, [' giun '])) c28 = c28.filter(function(x){ return x !== 'giun'; });   /* "sân" không phải "sán" */
+  if(c28.indexOf('giun') >= 0 && !coTu(k12, [' giun '])) c28 = c28.filter(function(x){ return x !== 'giun'; });
+  if(c28.length === 1 && c28[0] === 'chetnhieu' && coTu(k12, [' khong ', ' chua ', ' co sao ']) && !coTu(k12, [' lay ', ' benh ', ' dich ', ' nhanh '])) c28 = [];   /* [TGP79] "gà chết nhiều không" ⇒ hỏi số */   /* "sân" không phải "sán" */
   if(c28.length && !coTu(k12, [' bao nhieu con ', ' may con ', ' tong ', ' vaccine ', ' vac xin ', ' pha ', ' cach ghi ', ' ghi o dau ', ' nhiet do ', ' nong ', ' mat dien ', ' cup dien ', ' mat nuoc ', ' dan nao ', ' hon '])){
     var ds28 = P().danDangNuoi(), t28 = ds28.length === 1 ? TG.tuoi(ds28[0].hatch, ngay) : NaN, r28 = P().khamTinh10(c28, t28), M28 = { cao:'khả năng cao', vua:'có thể', thap:'ít khả năng' };
     out.push('Dấu hiệu: ' + c28.map(P().tenKham10).join(', ') + (isFinite(t28) ? ' (gà ' + t28 + ' ngày tuổi)' : '') + '.');
@@ -12242,7 +12248,7 @@ function traLoi(cau){
     var t25 = P().danDangNuoi().map(function(f){ var L = P().A.lua[f.id], x = L && L.tm25; return f.name + ': ' + (x ? x.t + ' trống, ' + x.m + ' mái (đếm ' + TG.dm(x.ngay) + ')' : 'chưa đếm'); });
     return '🐓 Trống, mái:\n' + (t25.length ? t25.join('\n') : 'Chưa có đàn nào đang nuôi.') + '\nGhi ở Đàn → Chi tiết → ✏️ Sửa thông tin đàn → 🐓 Trống, mái.';
   }
-  if(coTu(k12, [' gio toi ', ' gio ve ', ' toi trai ', ' may gio toi ', ' tho toi ']) || (coTu(k12, [' tho ']) && coTu(k12, [' di lam ', ' den trai ', ' co mat ', ' vo lam ', ' toi chua ', ' ve chua ']))){   /* [GIO25] [TGP71] + "thợ đi làm chưa", ngày được hỏi */
+  if(coTu(k12, [' gio toi ', ' gio ve ', ' toi trai ', ' may gio toi ', ' tho toi ']) || (coTu(k12, [' tho ']) && coTu(k12, [' di lam ', ' den trai ', ' co mat ', ' vo lam ', ' toi chua ', ' ve chua '])) || (coTu(k12, [' tho nao lam ', ' ai lam ', ' ai di lam ', ' tho nao di lam ', ' may tho lam ', ' bao nhieu tho lam ']) && !coTu(k12, [' viec ', ' tot ', ' bieng ']))){   /* [GIO25] [TGP71] + "thợ đi làm chưa", ngày được hỏi */
     if(tho) return '🕐 Thẻ ✋ Chấm công hôm nay → 🚶 Tôi tới trại lúc tới, 🏠 Tôi về lúc về.';
     var dg71 = hn28 && hn28.ngay ? hn28.ngay : ngay;
     if(dg71 > ngay) return '🕐 Ngày ' + TG.dm(dg71) + ' chưa tới. Hôm đó thợ bấm 🚶 Tôi tới trại thì app ghi giờ.';
@@ -12698,6 +12704,15 @@ function traLoi(cau){
     var th6 = ngay.slice(0, 7);
     return '👷 Tháng ' + (+th6.slice(5)) + ':\n' + dt6.map(function(x){ var s6 = P().soCongThang(x.id, th6), t6 = P().tienThoTong(x.id); return '▪ ' + x.ten + ': ' + soVN(s6.n, 1) + ' ngày công = ' + tien(s6.t) + '; còn phải trả ' + tien(t6.con) + '.'; }).join('\n') + P().chuLuong22() + '\nChấm công, ghi ứng, trả lương: Thêm → 👷 Chấm công thợ.';   /* [LUONG22] */
   }
+  var mk79 = /(\d+(?:[.,]\d+)?)\s*(?:ky|kg|ki|kilo|can)(?![a-z])/.exec(k), kg79 = mk79 ? +mk79[1].replace(',', '.') : 0;   /* [TGP79] khi nào gà được X ký */
+  if(kg79 >= 0.2 && kg79 <= 6 && coTu(k12, [' du ', ' duoc ', ' dat ', ' len ', ' toi ', ' nang ']) && coTu(k12, [' khi nao ', ' bao gio ', ' may ngay ', ' ngay nao ', ' bao lau ', ' luc nao ', ' hom nao ']) && !coTu(k12, [' gia ', ' tien ', ' cam ', ' thuoc '])){
+    moi(function(f, L){ var o0 = P().soNgay28(f, L, ngay); if(!o0 || o0.loi || !(o0.kg > 0)) return tieu(f) + 'chưa biết cân nặng hôm nay: cân mẫu 10–20 con để app tính.';
+      if(o0.kg >= kg79) return tieu(f) + 'đã khoảng ' + soVN(o0.kg, 2) + ' kg/con, đủ ' + soVN(kg79, 2) + ' kg rồi.';
+      var du = P().duong(L), a = TG.canTheoDuong(o0.N, du); if(!(a > 0)) return tieu(f) + 'chưa đoán được.';
+      for(var i = 1; i <= 200; i++){ var b = TG.canTheoDuong(o0.N + i, du); if(b > 0 && o0.kg * b / a >= kg79) return tieu(f) + 'hôm nay khoảng ' + soVN(o0.kg, 2) + ' kg/con, ước đủ ' + soVN(kg79, 2) + ' kg vào khoảng ' + TG.dm(TG.congNgay(ngay, i)) + ' (' + (o0.N + i) + ' ngày tuổi, còn ' + i + ' ngày). Ước theo đà lớn của ' + P().tenDuong28(du) + '; cân mẫu mỗi tuần thì số sát hơn.'; }
+      return tieu(f) + 'theo đà lớn hiện giờ, trong 200 ngày tới chưa tới ' + soVN(kg79, 2) + ' kg/con.'; });
+    return out.join('\n');
+  }
   if(coTu(k6, [' du ky ', ' du can ', ' du kg ', ' bao gio du ', ' khi nao du ', ' ngay du '])){
     moi(function(f, L){ var b6 = P().duDoanBan ? P().duDoanBan(f, L, ngay) : null;
       if(!b6) return tieu(f) + 'chưa đoán được.';
@@ -12765,7 +12780,7 @@ function traLoi(cau){
     var sc79 = 0; moi(function(f, L){ sc79 += TG.conSong(L); return tieu(f) + 'còn ' + TG.conSong(L) + ' con (đầu lứa ' + L.dau + ').'; });
     if(ds.length > 1) out.push('▪ Cả trại: còn ' + sc79 + ' con.');   /* [TGP79] */
   }
-  else if(coTu(k, ['canh bao', 'de y', 'bat thuong', 'van de', 'tinh hinh', 'sao roi'])){
+  else if(coTu(k, ['canh bao', 'de y', 'bat thuong', 'van de', 'tinh hinh', 'sao roi']) || coTu(k12, [' binh thuong khong ', ' co on khong ', ' on khong ', ' bao cao hom nay ', ' on dinh khong ', ' co gi khong '])){
     moi(function(f, L){ var cb = P().canhBaoDan(f, L, ngay); return tieu(f) + (cb.length ? cb.map(function(c){ return c.chu; }).join(' ') : 'không có gì bất thường.'); });
   }
   else if(coTu(k, ['tuoi', 'ngay thu', 'may ngay', 'nuoi duoc bao lau', 'nuoi bao lau roi', 'nuoi bao nhieu ngay', 'nuoi duoc bao nhieu ngay', 'nuoi duoc may ngay', 'duoc bao lau roi'])){
@@ -13907,7 +13922,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-31-TGP81";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-31-TGP82";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -14789,7 +14804,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-31-TGP81";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-31-TGP82";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
