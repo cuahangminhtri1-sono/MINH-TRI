@@ -2667,7 +2667,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-31-TGP92';
+window.TGP_VER = '2026-12-31-TGP93';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -11852,6 +11852,7 @@ function traLoi(cau){
     var dt = TG.ngayRaDate(ngay), wd = dt ? (dt.getDay() + 6) % 7 : 0, t1 = ngay.slice(0, 8) + '01', m;
     k12 = k12.replace(/ (tuan|thang|hom|bua) wa /g, ' $1 qua ');
     var h79 = P().ngayHoi28(k12, ngay); if(h79 && h79.don79) return null;   /* [TGP79] thứ hai tuần này, ngày 29 tháng này: 1 ngày */
+    if(coTu(k12, [' tuan qua ', ' tuan vua qua ', ' mot tuan qua ', ' 1 tuan qua ']) && !/ [2-9] tuan | \d\d tuan /.test(k12)) return { tu:TG.congNgay(ngay, -6), den:ngay, ten:'7 ngày qua' };   /* [TGP79] tuần qua = 7 ngày qua */
     if(coTu(k12, [' nam nay '])) return { tu:ngay.slice(0, 5) + '01-01', den:ngay, ten:'năm nay' };
     if(coTu(k12, [' may hom nay ', ' may ngay nay ', ' may bua nay ', ' dao nay ', ' gan day ', ' may hom qua ', ' may ngay qua ', ' may bua qua ']) && !/ \d{1,2} (?:ngay|hom|bua|tuan|thang) /.test(k12) && coTu(k12, [' chet ', ' loai ', ' cam ', ' an ', ' nuoc ', ' uong ', ' ban ', ' thuoc ', ' nhiet ', ' nong ', ' lanh ', ' benh ', ' trung '])) return { tu:TG.congNgay(ngay, -6), den:ngay, ten:'7 ngày qua' };
     if(coTu(k12, [' nam ngoai ', ' nam truoc ', ' nam roi '])){ var yn79 = (+ngay.slice(0, 4) - 1) + ''; return { tu:yn79 + '-01-01', den:yn79 + '-12-31', ten:'năm ' + yn79 }; }
@@ -12038,7 +12039,7 @@ function traLoi(cau){
     }
   }
   if(kh72 && coTu(k12, [' chet ', ' loai ', ' ban ', ' cam ', ' an ', ' nuoc ', ' uong ', ' trung ', ' nghi ', ' thuoc ', ' vaccine ', ' vac xin ', ' vacxin ', ' chung ', ' nang ', ' tang ', ' lon ', ' viec ', ' lam gi ', ' hao hut ', ' nhiet ', ' nong ', ' lanh ', ' benh ', ' om ', ' can mau ', ' lan can '])){
-    var lo72 = coTu(k12, [' chet ', ' loai ', ' hao hut ']) ? 'chet' : coTu(k12, [' ban ']) && !coTu(k12, [' ban duoc chua ', ' ban duoc khong ', ' duoc ban ', ' khi ban ', ' luc ban ', ' den ngay ban ', ' toi ngay ban ']) ? 'ban' : coTu(k12, [' cam ', ' an bao nhieu ', ' an het ', ' an may ', ' an bao ']) && !coTu(k12, [' kho ', ' con cam ', ' tien ', ' gia ', ' fcr ', ' tieu ton ', ' he so ']) ? 'cam' : coTu(k12, [' nuoc ', ' uong ']) && !coTu(k12, [' pha ', ' giam ', ' thuoc ', ' vaccine ']) ? 'nuoc' : coTu(k12, [' trung ']) ? 'trung' : coTu(k12, [' nghi ']) && coTu(k12, [' tho ', ' ai ']) ? 'nghi' : coTu(k12, [' thuoc ', ' vaccine ', ' vac xin ', ' vacxin ', ' chung ']) && !coTu(k12, [' kho ', ' tien ', ' gia ', ' con thuoc ']) ? 'thuoc' : coTu(k12, [' can mau ', ' lan can ']) || (coTu(k12, [' can ']) && coTu(k12, [' chua ', ' khong ', ' may lan ', ' bao nhieu lan ']) && !coTu(k12, [' can nang ', ' nang ', ' can them ', ' can mua ', ' can lam '])) ? 'canmau' : coTu(k12, [' nhiet ', ' nong ', ' lanh ']) ? 'nhiet' : coTu(k12, [' benh ', ' om ']) ? 'benh' : coTu(k12, [' nang ', ' tang ', ' lon ']) && !coTu(k12, [' tien ', ' gia ']) && (kh72.tuoi || /^(?:từ |\d+ ngày (?:đầu|cuối))/.test(kh72.ten) || (coTu(k12, [' tang bao nhieu ky ', ' tang bao nhieu kg ', ' tang duoc ', ' lon duoc ', ' lon them ', ' tang them ', ' tang may ky ', ' tang may kg ', ' len duoc ', ' len bao nhieu ', ' tang bao nhieu ']) && !coTu(k12, [' toc do ', ' tang trong ']))) ? 'nang' : coTu(k12, [' viec ', ' lam gi ', ' cong viec ']) && (kh72.tuoi || /^từ /.test(kh72.ten) || (!kh72.het && kh72.den < ngay)) ? 'viec' : '';   /* [TGP75] nặng theo khoảng chỉ khi hỏi rõ từ … đến, tuần/tháng tuổi; việc của khoảng đã qua */
+    var lo72 = coTu(k12, [' chet ', ' loai ', ' hao hut ']) ? 'chet' : coTu(k12, [' ban ']) && !coTu(k12, [' ban duoc chua ', ' ban duoc khong ', ' duoc ban ', ' khi ban ', ' luc ban ', ' den ngay ban ', ' toi ngay ban ']) ? 'ban' : coTu(k12, [' cam ', ' an bao nhieu ', ' an het ', ' an may ', ' an bao ']) && !coTu(k12, [' kho ', ' con cam ', ' tien ', ' gia ', ' fcr ', ' tieu ton ', ' he so ']) ? 'cam' : coTu(k12, [' nuoc ', ' uong ']) && !coTu(k12, [' pha ', ' giam ', ' thuoc ', ' vaccine ']) ? 'nuoc' : coTu(k12, [' trung ']) ? 'trung' : coTu(k12, [' nghi ']) && coTu(k12, [' tho ', ' ai ']) ? 'nghi' : coTu(k12, [' thuoc ', ' vaccine ', ' vac xin ', ' vacxin ', ' chung ']) && !coTu(k12, [' kho ', ' tien ', ' gia ', ' con thuoc ']) ? 'thuoc' : coTu(k12, [' can mau ', ' lan can ']) || (coTu(k12, [' can ']) && coTu(k12, [' chua ', ' khong ', ' may lan ', ' bao nhieu lan ']) && !coTu(k12, [' can nang ', ' nang ', ' can them ', ' can mua ', ' can lam '])) ? 'canmau' : coTu(k12, [' nhiet ', ' nong ', ' lanh ']) ? 'nhiet' : coTu(k12, [' benh ', ' om ']) ? 'benh' : coTu(k12, [' nang ', ' tang ', ' lon ']) && !coTu(k12, [' tien ', ' gia ']) && (kh72.tuoi || /^(?:từ |\d+ ngày (?:đầu|cuối))/.test(kh72.ten) || (coTu(k12, [' tang bao nhieu ky ', ' tang bao nhieu kg ', ' tang duoc ', ' lon duoc ', ' lon them ', ' tang them ', ' tang may ky ', ' tang may kg ', ' len duoc ', ' len bao nhieu ', ' tang bao nhieu ']) && !coTu(k12, [' toc do ', ' tang trong ']))) ? 'nang' : coTu(k12, [' viec ', ' lam gi ', ' cong viec ']) && (kh72.tuoi || /^từ /.test(kh72.ten) || (!kh72.het && (kh72.den < ngay || / qua$/.test(kh72.ten)))) ? 'viec' : '';   /* [TGP75] nặng theo khoảng chỉ khi hỏi rõ từ … đến, tuần/tháng tuổi; việc của khoảng đã qua */
     if(kh72.tuoi && lo72 === 'nghi') lo72 = '';   /* [TGP74] thợ nghỉ không tính theo ngày tuổi */
     var ngs74 = function(f){ var r = kh72.tuoi.map(function(x){ return x.N != null ? TG.congNgay(String(f.hatch), x.N) : x.ngay; }); if(r[0] > r[1]) r = [r[1], r[0]]; var o = []; for(var d = r[0]; d <= r[1] && o.length < 400; d = TG.congNgay(d, 1)) o.push(d); return o; };
     if(lo72 === 'nghi'){   /* [TGP72] thợ nghỉ trong khoảng ngày */
@@ -12407,7 +12408,7 @@ function traLoi(cau){
     var h40 = P().dsHd14()[0];
     return '🧾 Kho → 🧾 Chụp hóa đơn nhập kho: chụp ảnh hóa đơn, chọn từng món, ghi số lượng' + (tho ? '' : ', giá') + ', bấm Nhập kho.' + (P().aiMo12 && P().aiMo12() ? ' Có nút 🤖 AI đọc hóa đơn điền sẵn, nhớ xem lại.' : '') + (h40 ? '\nHóa đơn gần nhất ' + TG.dm(h40.ngay) + (h40.ncc ? ' (' + h40.ncc + ')' : '') + ': ' + h40.ds.map(function(r){ return r.ten + ' ' + soVN(r.sl, 2); }).join(', ') + '.' : '');
   }
-  if(coTu(k12, [' bao cao tuan ', ' tong ket tuan ', ' tuan qua ', ' 7 ngay qua '])){
+  if(coTu(k12, [' bao cao tuan ', ' tong ket tuan ']) || (coTu(k12, [' tuan qua ', ' 7 ngay qua ']) && !coTu(k12, [' nang ', ' can ', ' ky ', ' kg ', ' chet ', ' loai ', ' cam ', ' an ', ' nuoc ', ' uong ', ' ban ', ' thuoc ', ' vaccine ', ' trung ', ' nhiet ', ' nong ', ' lanh ', ' benh ', ' tang ', ' lon ', ' viec ', ' lam gi ', ' tien ']))){   /* [TGP79] hỏi 1 thứ trong tuần qua thì không mở cả báo cáo */
     if(tho) return 'Báo cáo tuần chỉ mở trên máy chủ.';
     return P().chuTuan14(P().tuan14(ngay)) + '\n\nMở Thêm → 📊 Báo cáo tuần để gửi qua Zalo.';
   }
@@ -14020,7 +14021,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-31-TGP92";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-31-TGP93";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -14902,7 +14903,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-31-TGP92";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-31-TGP93";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
