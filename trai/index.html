@@ -2667,7 +2667,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2027-01-01-TGP100';
+window.TGP_VER = '2027-01-01-TGP101';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -2718,8 +2718,84 @@ var tien = TG.tien, soVN = TG.soVN;
 /* ─────────── DỮ LIỆU ─────────── */
 var CAI0 = { giaCam:0, giaBan:0, chiNgay:0, cam:{ non:0.075, lon:0.06, moc:0.9 }, lichRieng:{}, nguoi:[], viTri:null, theme:'auto', canhMai:true };
 var A = { choLua:false, dan:[], lua:{}, kho:{ mh:[], pk:[] }, cai:JSON.parse(JSON.stringify(CAI0)), ve:{}, tab:'nay', xem:'', xemPhan:'tq', tho:null, mt:false, uid:'', dongBo:'tat', dongBoChu:'', danKhac:false };
+/* ═══ [KHO99] KHO LỨA CŨ RIÊNG TRÊN MÁY (IndexedDB) — cách của Sổ Nợ: nuôi bao nhiêu lứa cũng chứa được mà app vẫn nhẹ.
+   Trước đây mọi lứa (cả lứa bán xong) nằm trong bộ nhớ nhỏ chừng 5 triệu ký tự mà các app dùng chung; đầy là không lưu được nữa.
+   Nay lứa ĐANG NUÔI vẫn ở chỗ cũ (ghi là chắc ngay), lứa đã kết thúc / đã xoá dời sang kho riêng. Chỉ bỏ khỏi chỗ cũ khi kho riêng
+   ghi XONG. Đọc: chỗ cũ có thì lấy chỗ cũ, không có mới lấy kho. Mỗi tài khoản 1 phần riêng. K_CAT = mã các lứa đã dời (để biết nếu máy
+   lỡ mất kho ⇒ tải lại từ máy chủ). */
+var K_CAT = 'tgp_cat_v1', KHO99 = Wn.QTC_TACH ? 'tgp_khocu_qtc' : 'tgp_khocu', CATS = {}, CAT_DB = null, CAT_HEN = 0;
+function chuNay(){ try{ return localStorage.getItem('tgp_chu_v1') || ''; }catch(e){ return ''; } }
+function catNay(){ return CATS[chuNay()] || null; }
+function catDS(chu){ var o = LS(K_CAT, null), x = o && TG.laObj(o[chu]) ? o[chu] : null; return x && Array.isArray(x.ds) ? x.ds : []; }
+function moKho99(cb){
+  if(CAT_DB) return cb(CAT_DB);
+  try{
+    var rq = Wn.indexedDB.open(KHO99, 1), xong = false, tra = function(d){ if(!xong){ xong = true; CAT_DB = d; cb(d); } };
+    rq.onupgradeneeded = function(){ rq.result.createObjectStore('lua'); };
+    rq.onsuccess = function(){ var d = rq.result; d.onversionchange = function(){ d.close(); CAT_DB = null; }; d.onclose = function(){ CAT_DB = null; }; tra(d); };
+    rq.onerror = rq.onblocked = function(){ tra(null); }; setTimeout(function(){ tra(null); }, 6000);
+  }catch(e){ cb(null); }
+}
+function khoTai(chu, cb, lai){   /* nạp kho lứa cũ của 1 tài khoản (1 lần); cb gọi khi xong */
+  if(CATS[chu] && !lai) return cb && cb();
+  moKho99(function(db){
+    var c = { lua:{}, goc:{}, co:!!db }, xong = function(){ CATS[chu] = c; cb && cb(); };
+    if(!db) return xong();
+    try{
+      var o = db.transaction('lua', 'readonly').objectStore('lua'), dau = chu + '|', q = o.openCursor(Wn.IDBKeyRange.bound(dau, dau + '\uffff'));
+      q.onsuccess = function(){ var u = q.result; if(!u) return xong(); var id = String(u.key).slice(dau.length), v = u.value || {}; if(typeof v.s === 'string') c.lua[id] = v.s; if(typeof v.g === 'string') c.goc[id] = v.g; u.continue(); };
+      q.onerror = function(){ xong(); };
+    }catch(e){ xong(); }
+  });
+}
+function khoCho(id){ return !catNay() && (id == null ? catDS(chuNay()).length > 0 : catDS(chuNay()).indexOf(id) >= 0); }   /* lứa này nằm trong kho mà kho chưa mở xong */
+function khoThieu(chu){ var c = CATS[chu]; return !!c && catDS(chu).some(function(id){ return !TG.own(c.lua, id) && !TG.own(A.lua, id); }); }
+function luaXong99(L){ return !!L && !!(L.ketThuc || L.xoa); }
+function ghiLua99(){   /* ghi lứa: lứa cũ đã nằm chắc trong kho thì thôi, còn lại ghi chỗ cũ */
+  var c = catNay(), ra = {}, id;
+  for(id in A.lua) if(TG.own(A.lua, id)){ if(c && luaXong99(A.lua[id]) && c.lua[id] === JSON.stringify(A.lua[id])) continue; ra[id] = A.lua[id]; }
+  var ok = LSet(K.lua, ra); henCat99(); return ok;
+}
+function henCat99(){ clearTimeout(CAT_HEN); CAT_HEN = setTimeout(cat99, 400); }
+function gocLS(){ var g = LS('tgp_goc_v1', null); return TG.laObj(g) && TG.laObj(g.lua) ? g : null; }
+function cat99(){
+  var chu = chuNay(), c = CATS[chu]; if(!c || !c.co) return;
+  var g = gocLS(); if(g && g.uid !== chu) g = null;
+  var them = [], bo = [], id;
+  for(id in A.lua) if(TG.own(A.lua, id)){
+    if(luaXong99(A.lua[id])){ var s = JSON.stringify(A.lua[id]), gs = g && TG.own(g.lua, id) ? g.lua[id] : c.goc[id]; if(c.lua[id] !== s || c.goc[id] !== gs) them.push({ id:id, s:s, g:gs }); }
+    else if(TG.own(c.lua, id)) bo.push(id);   /* lứa mở lại ⇒ về chỗ cũ (đã ghi ở ghiLua99) */
+  }
+  var don = function(){   /* kho đã chắc ⇒ chỗ cũ bỏ phần trùng */
+    if(chuNay() !== chu) return;
+    var o = LS(K.lua, {}) || {}, doi = false, k; for(k in o) if(TG.own(o, k) && luaXong99(o[k]) && c.lua[k] === JSON.stringify(o[k])){ delete o[k]; doi = true; }
+    if(doi) LSet(K.lua, o);
+    var g2 = gocLS(), d2 = false; if(g2 && g2.uid === chu){ for(k in g2.lua) if(TG.own(g2.lua, k) && c.goc[k] === g2.lua[k]){ delete g2.lua[k]; d2 = true; } if(d2) LSet('tgp_goc_v1', g2); }
+    var m = LS(K_CAT, {}); if(!TG.laObj(m)) m = {}; var ds = Object.keys(c.lua).sort(), cu = catDS(chu).slice().sort();
+    if(them.length || JSON.stringify(ds) !== JSON.stringify(cu)){ m[chu] = { n:Date.now(), ds:ds }; c.n = m[chu].n; try{ localStorage.setItem(K_CAT, JSON.stringify(m)); }catch(e){} }
+  };
+  if(!them.length && !bo.length) return don();
+  moKho99(function(db){ if(!db) return; try{
+    var tx = db.transaction('lua', 'readwrite'), o = tx.objectStore('lua');
+    them.forEach(function(x){ var v = { s:x.s }; if(typeof x.g === 'string') v.g = x.g; o.put(v, chu + '|' + x.id); }); bo.forEach(function(id){ o.delete(chu + '|' + id); });
+    tx.oncomplete = function(){ them.forEach(function(x){ c.lua[x.id] = x.s; if(typeof x.g === 'string') c.goc[x.id] = x.g; else delete c.goc[x.id]; }); bo.forEach(function(id){ delete c.lua[id]; delete c.goc[id]; }); don(); };
+    tx.onerror = tx.onabort = function(){ baoLoi(tx.error || new Error('kho99'), 'kho lua cu'); };
+  }catch(e){ baoLoi(e, 'kho lua cu'); } });
+}
+function khoNhan99(chu){   /* số liệu ghi lúc chưa đăng nhập ⇒ theo tài khoản vừa đăng nhập lần đầu trên máy */
+  var a = CATS[''], b = CATS[chu]; if(!a || !b) return; var o = LS(K.lua, {}) || {}, k, co = false;
+  for(k in a.lua) if(!TG.own(b.lua, k) && !TG.own(o, k)){ try{ o[k] = JSON.parse(a.lua[k]); co = true; }catch(e){} }
+  if(co && !LSet(K.lua, o)) return;
+  var ds = Object.keys(a.lua); CATS[''] = { lua:{}, goc:{}, co:a.co }; var m = LS(K_CAT, {}); if(TG.laObj(m) && m['']){ delete m['']; LSet(K_CAT, m); }
+  if(ds.length) setTimeout(function(){ moKho99(function(db){ if(db) try{ var s = db.transaction('lua', 'readwrite').objectStore('lua'); ds.forEach(function(id){ s.delete('|' + id); }); }catch(e){} }); }, 5000);
+}
+function khoGop99(){   /* thêm lứa cũ từ kho vào danh sách đang dùng */
+  var c = catNay(); if(!c) return;
+  for(var id in c.lua) if(TG.own(c.lua, id) && !TG.own(A.lua, id)){ try{ var L = JSON.parse(c.lua[id]); if(TG.laObj(L)) A.lua[id] = L; }catch(e){} }
+}
 function napTatCa(){
   A.lua = LS(K.lua, {}) || {}; if(!TG.laObj(A.lua)) A.lua = {};
+  khoGop99();   /* [KHO99] */
   var k = LS(K.kho, null); A.kho = (TG.laObj(k) && Array.isArray(k.mh) && Array.isArray(k.pk)) ? k : { mh:[], pk:[] };
   var c = LS(K.cai, null); A.cai = Object.assign(JSON.parse(JSON.stringify(CAI0)), TG.laObj(c) ? c : {});
   if(A.cai.tt79){ delete A.cai.tt79; try{ LSet(K.cai, A.cai); }catch(e){} }   /* [TT79] bỏ thứ tự riêng của bản 98, 99: giờ theo danh sách đàn chung với Gà Nòi */
@@ -2744,11 +2820,11 @@ function doiTT79(id, buoc){   /* [TT79] ▲ ▼ đổi chỗ với đàn đang n
 }
 var hang = {};    /* doc đổi chờ gửi máy chủ */
 function baoDoi(loai, id){ try{ if(Wn.TGP_SYNC && typeof Wn.TGP_SYNC.doi === 'function') Wn.TGP_SYNC.doi(loai, id); }catch(e){ baoLoi(e, 'baoDoi'); } }
-function luuLua(id){ if(LSet(K.lua, A.lua)) baoDoi('lua', id); }
+function luuLua(id){ ghiLua99(); baoDoi('lua', id); }   /* [KHO99] máy đầy (đã báo) vẫn gửi máy chủ, không để mất số vừa ghi */
 function luuKho(){ if(LSet(K.kho, A.kho)) baoDoi('kho', 'kho'); }
 function luuCai(){ if(LSet(K.cai, A.cai)) baoDoi('kho', 'cai'); }
 function luuDanRaw(a){ if(A.danKhac){ toast('Danh sách đàn trên máy đang thuộc tài khoản khác. Mở Gà Nòi bằng tài khoản này một lần để chuyển.'); return false; } try{ localStorage.setItem(K.dan, JSON.stringify(a)); }catch(e){ toast('⚠ Chưa lưu được đàn gà — bộ nhớ máy đầy'); return false; } A.dan = docDan(); baoDoi('dan', 'dan'); return true; }
-Wn.TGP = { A:A, K:K, napLai:function(){ napTatCa(); hoaGiai(); ve(); }, ve:function(){ ve(); }, hoaGiai:function(o){ hoaGiai(o); } };
+Wn.TGP = { A:A, K:K, khoTai:khoTai, khoThieu:khoThieu, khoNhan99:khoNhan99, ghiLua99:ghiLua99, henCat99:henCat99, khoGoc:function(chu){ var c = CATS[chu]; return c ? c.goc : null; }, napLai:function(){ napTatCa(); hoaGiai(); ve(); }, ve:function(){ ve(); }, hoaGiai:function(o){ hoaGiai(o); } };
 
 /* ─────────── PHIẾU BÁN TỪ CÂN GÀ ─────────── */
 /* A.ve{mã phiếu: tóm tắt} gom từ 3 nguồn: m = sổ trên máy (canga_v1_hist, Cân Gà Pro + Cân Gà trong Gà Nòi dùng chung),
@@ -2863,7 +2939,7 @@ function hoaGiai(opt){
     if(!hopLeDan(f)) return;
     var L = A.lua[f.id], doi = false;
     if(!L){
-      if(opt.cho || A.choLua){ clearTimeout(henDem); henDem = setTimeout(function(){ hoaGiai(); ve(); }, A.choLua ? 3000 : 5000); return; }
+      if(opt.cho || A.choLua || khoCho(f.id)){ clearTimeout(henDem); henDem = setTimeout(function(){ hoaGiai(); ve(); }, A.choLua ? 3000 : 5000); return; }   /* [KHO99] lứa nằm trong kho chưa mở xong ⇒ chờ, không tạo lứa trùng */
       L = A.lua[f.id] = taoLua(f); doi = true; taoMoi = true;
     }
     if(L.xoa){ return; }
@@ -5386,6 +5462,7 @@ function guiBaoCao(id){
   else moSheet('Báo cáo', '<textarea style="width:100%;min-height:300px">' + esc(t) + '</textarea>');
 }
 function saoLuu(){
+  if(khoCho()){ toast('Đang mở kho lứa cũ, chờ vài giây rồi bấm lại'); return; }   /* [KHO99] */
   var d = { app:'trai', ban:APP_BAN, luc:new Date().toISOString(), dan:docDanRaw(), lua:A.lua, kho:A.kho, cai:A.cai };
   var b = new Blob([JSON.stringify(d)], { type:'application/json' }), a = D.createElement('a');
   a.href = URL.createObjectURL(b); a.download = 'trai-ga-' + homNay() + '.json'; D.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
@@ -5520,6 +5597,7 @@ Wn.addEventListener('storage', function(e){
   if(e.key === 'canga_v1_khov'){ docKhoCanGa(function(){ hoaGiai(); ve(); }); return; }
   if(e.key === K.dan || e.key === K.hist){ A.dan = docDan(); hoaGiai({ cho:e.key === K.dan }); ve(); }
   else if(e.key === K.lua || e.key === K.kho || e.key === K.cai){ napTatCa(); ve(); }
+  else if(e.key === K_CAT){ var chu99 = chuNay(); khoTai(chu99, function(){ if(chuNay() === chu99){ napTatCa(); ve(); } }, true); }   /* [KHO99] khung / thẻ khác vừa dời lứa cũ vào kho */
 });
 D.addEventListener('visibilitychange', function(){ if(!D.hidden){ napTatCa(); hoaGiai(); ve(); } });
 /* qua nửa đêm ⇒ vẽ lại ngày mới */
@@ -5881,6 +5959,7 @@ setInterval(guiAnhCho, 60000); Wn.addEventListener('online', function(){ setTime
 Wn.TGP.nhanAnh = function(R){
   if(!R || typeof R.ma !== 'string' || R.ma.indexOf('anh_') !== 0) return;
   if(R.bo){ anhBo(R.ma); return; }
+  if(R.u){ return; }   /* [KHO99] ảnh nằm ở kho ảnh: chỉ tải về khi mở xem, đỡ tốn mạng và bộ nhớ */
   if(typeof R.d !== 'string' || !ANH_OK.test(R.d)) return;
   anhCat({ ma:R.ma, lua:String(R.lua || ''), ngay:String(R.ngay || ''), d:R.d, gui:1 }, function(){ napAnhTrang(); });
 };
@@ -9124,7 +9203,7 @@ function anhDangDung15(){
   (Array.isArray(A.kho.hd14) ? A.kho.hd14 : []).forEach(function(x){ if(x) them(x.anh); });
   return o;
 }
-function dongBoXong15(){ return !A.danKhac && (!A.uid || A.dongBo === 'ok'); }   /* máy đang giữ số liệu của tài khoản khác ⇒ không dọn */
+function dongBoXong15(){ return !A.danKhac && !khoCho() && (!A.uid || A.dongBo === 'ok'); }   /* máy đang giữ số liệu của tài khoản khác ⇒ không dọn */
 function gonLua15(id){   /* lứa đã xoá hẳn ⇒ còn dấu đã xoá, bỏ số liệu + ảnh */
   var L = A.lua[id]; if(!L || !L.xoa) return false;
   var thua = Object.keys(L).some(function(k){ return !DON15_GIU[k]; }); if(!thua) return false;
@@ -11408,6 +11487,7 @@ function vacNoi18(cau, r){
 Wn.TGP.vacNoi18 = vacNoi18;
 try{ batDau17(); }catch(e){}
 napTatCa(); apTheme(); apCoChu();
+khoTai(chuNay(), function(){ khoGop99(); henCat99(); hoaGiai(); ve(); });   /* [KHO99] */
 /* máy này từng đăng nhập ⇒ chờ bản lứa trên máy chủ rồi mới tự tạo lứa (tránh tạo lứa trùng); mất mạng quá 12 giây thì thôi chờ */
 try{ if(localStorage.getItem('tgp_chu_v1')){ A.choLua = true; setTimeout(function(){ if(!A.uid && A.choLua){ A.choLua = false; hoaGiai(); ve(); } }, 12000); } }catch(e){}
 docKhoCanGa(function(){ hoaGiai(); ve(); }); hoaGiai(); ve();
@@ -11608,8 +11688,8 @@ var BAI = [
   { id:'at16', ten:'📷 Ảnh đàn mỗi tuần', tu:'anh dan moi tuan chup anh dan anh tuan xem ga lon anh tang truong', chi:'at16', nd:
     'Đàn nào 7 ngày chưa chụp thì Hôm nay hiện thẻ 📷 Ảnh đàn tuần này, bấm tên đàn để chụp. Nên đứng cùng chỗ mỗi tuần.\n• Xem lại ở Chi tiết đàn → 📷 Ảnh đàn mỗi tuần, mỗi ảnh ghi ngày tuổi.\n• Chụp lại trong ngày thì ảnh cũ tự bỏ.' },
   /* [TGP42] app tự dọn dữ liệu thừa */
-  { id:'don15', ten:'🧹 App tự dọn dữ liệu thừa', tu:'don du lieu du lieu thua phinh nang bo nho day anh thua xoa anh dung luong', chi:'don15', nd:
-    'App tự dọn để không phình dữ liệu:\n• Ảnh chụp mà không bấm Lưu thì không gửi lên mạng, hôm sau app tự xoá khỏi máy.\n• Mỗi ngày 1 lần, ảnh không còn dùng (báo cáo, hóa đơn, gà bệnh đã xoá hoặc đã bỏ ảnh khi sửa) được xoá trên máy và trên mạng.\n• 🗑 Xoá hẳn lứa: app bỏ hết nhật ký, cân, bệnh, ảnh của lứa đó, chỉ giữ tên và ngày.\n• Kế hoạch nhập lứa đã xong quá 6 tháng tự bỏ.\nSố liệu đang dùng (nhật ký, kho, bán, lứa đã nuôi) app giữ nguyên.' },
+  { id:'don15', ten:'🧹 App tự dọn dữ liệu thừa', tu:'don du lieu du lieu thua phinh nang bo nho day anh thua xoa anh dung luong nang app nhe app kho luu tru chua duoc bao nhieu lua lua cu o dau may day', chi:'don15', nd:
+    'App tự dọn để không phình dữ liệu:\n• Ảnh chụp mà không bấm Lưu thì không gửi lên mạng, hôm sau app tự xoá khỏi máy.\n• Mỗi ngày 1 lần, ảnh không còn dùng (báo cáo, hóa đơn, gà bệnh đã xoá hoặc đã bỏ ảnh khi sửa) được xoá trên máy và trên mạng.\n• 🗑 Xoá hẳn lứa: app bỏ hết nhật ký, cân, bệnh, ảnh của lứa đó, chỉ giữ tên và ngày.\n• Kế hoạch nhập lứa đã xong quá 6 tháng tự bỏ.\n• Lứa đã kết thúc được cất vào kho riêng trên máy: nuôi bao nhiêu lứa app vẫn nhẹ, xem lại lúc nào cũng được.\n• Ảnh cất ở kho ảnh trên mạng, máy khác mở xem mới tải về cho đỡ tốn mạng.\nSố liệu đang dùng (nhật ký, kho, bán, lứa đã nuôi) app giữ nguyên.' },
   /* [TGP40] mã QR chuồng · chụp hóa đơn · báo cáo tuần · so lứa tốt nhất · chuẩn bị trước lứa */
   { id:'hb21', ten:'📅 Hẹn bán gà với lái', tu:'hen ban hen lai lai toi bat bat ga ngay ban lai buon hen bat', nd:
     'Đàn → Chi tiết → 🧺 Bán → ➕ Hẹn lái tới bắt (máy chủ). Ghi ngày, tên lái (chọn trong Sổ khách), số con, giá đã chịu, ghi chú.\n• Ngày mai có hẹn: Hôm nay có gì lạ báo vàng để chuẩn bị lồng, cân, người bắt. Đúng ngày: báo đỏ.\n• Ngày hẹn mà gà chưa hết ngưng thuốc: app báo đỏ, nên hẹn lại.\n• Bấm vào hẹn để sửa hoặc bỏ. Hẹn đã qua 7 ngày app tự xoá.' },
@@ -14065,7 +14145,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2027-01-01-TGP100";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2027-01-01-TGP101";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -14947,7 +15027,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2027-01-01-TGP100";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2027-01-01-TGP101";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -15848,8 +15928,11 @@ const S = { uid:"", email:"", phien:0, huy:[], cho:{}, hen:0, chay:false, chan:{
 
 /* ─────────── BẢN CHUNG LẦN TRƯỚC (để gộp 3 chiều) ─────────── */
 function gocMoi(uid){ return { v:1, uid, lua:{}, kho:{}, dan:null, vt:{ c:0, g:0, l:0 } }; }
-function docGoc(){ const g = json(LS(K_GOC)); return (laObj(g) && g.v === 1 && g.uid === S.uid && laObj(g.lua) && laObj(g.kho)) ? Object.assign(gocMoi(S.uid), g) : gocMoi(S.uid); }
-function luuGoc(g){ LSet(K_GOC, JSON.stringify(g)); }
+/* [KHO99] phần "bản chung lần trước" của lứa cũ nằm trong kho riêng; đọc thì ghép đủ, ghi thì chỗ cũ chỉ giữ phần chưa có trong kho */
+function khoGoc(){ return S.uid && P() && P().khoGoc ? (P().khoGoc(S.uid) || null) : null; }
+function docGoc(){ const g0 = json(LS(K_GOC)), g = (laObj(g0) && g0.v === 1 && g0.uid === S.uid && laObj(g0.lua) && laObj(g0.kho)) ? Object.assign(gocMoi(S.uid), g0) : gocMoi(S.uid);
+  const c = khoGoc(); if(c) for(const id in c) if(own(c, id) && !own(g.lua, id)) g.lua[id] = c[id]; return g; }
+function luuGoc(g){ const c = khoGoc(); if(c){ const h = Object.assign({}, g, { lua:{} }); for(const id in g.lua) if(own(g.lua, id) && c[id] !== g.lua[id]) h.lua[id] = g.lua[id]; g = h; } LSet(K_GOC, JSON.stringify(g)); if(P() && P().henCat99) P().henCat99(); }
 function gnMeta(){ const m = json(LS(K_GN)); return (laObj(m) && m.v === 1 && laObj(m.base) && m.uid === S.uid) ? m : null; }
 /* bản chung đàn: Gà Nòi đã nối đúng tài khoản trên máy này ⇒ dùng chung bản của Gà Nòi (2 app không tưởng nhau là sửa) */
 function baseDan(){ const m = gnMeta(); if(m){ const a = json(m.base.dan); return Array.isArray(a) ? a : null; } const g = docGoc(); const a = json(g.dan); return Array.isArray(a) ? a : null; }
@@ -15888,7 +15971,7 @@ const refLua = id => doc(db, C_TG, S.uid, "lua", maDoc(id));
 const refKho = ten => doc(db, C_TG, S.uid, "kho", ten);
 const refDan = () => doc(db, C_GN, S.uid, "kho", "dan");
 function goi(s, them){ return Object.assign({ v:1, s, t:serverTimestamp(), may:MAY, app:"trai", ban:BAN }, them || {}); }
-function ghiLuaMay(){ LSet(P().K.lua, JSON.stringify(P().A.lua)); }
+function ghiLuaMay(){ P().ghiLua99(); }   /* [KHO99] */
 function nhanLua(d){
   const R = json(d && d.s); if(!laObj(R) || typeof R.id !== "string") return false;
   const A = P().A, g = docGoc(), B = json(g.lua[R.id]), Lc = A.lua[R.id];
@@ -15922,17 +16005,55 @@ async function guiLua(id){
 /* [BENH] ẢNH GÀ BỆNH: mỗi ảnh 1 bản ghi riêng trong kho lứa, mã anh_… (chuỗi s không có ô id ⇒ app bản cũ bỏ qua; xong + xoa ⇒ không tính là lứa) */
 const ANH6 = /^anh_[A-Za-z0-9_-]{3,60}$/;
 function nhanAnh6(d){ const R = json(d && d.s); if(laObj(R) && R.loai === "anh") try{ if(P().nhanAnh) P().nhanAnh(R); }catch(e){ baoLoi(e, "nhan anh"); } }
+/* [KHO99] ẢNH → KHO ẢNH (Firebase Storage, u/{uid}/trai…/{giấy phép đang mở app}/…) — cách của Sổ Nợ: bản ghi chỉ giữ địa chỉ ảnh.
+   Kho ảnh chưa cho (chưa dán luật…) ⇒ gửi kiểu cũ (ảnh nằm trong bản ghi) như trước, không mất ảnh. Ảnh kiểu cũ vẫn xem, vẫn xoá được. */
+const C_ANH = QTC_T ? "traiqtc" : "trai", K_XANH = "tgp_xoaanh_v1";
+let stP = null, anhCu = 0, goiAnh = "";
+function khoSt(){ if(!stP){ stP = import("https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js").then(m => ({ m, st:m.getStorage(app) })); stP.catch(() => { stP = null; }); } return stP; }
+function tepTu(d){ const i = d.indexOf(","), b = atob(d.slice(i + 1)), a = new Uint8Array(b.length); for(let k = 0; k < b.length; k++) a[k] = b.charCodeAt(k); return new Blob([a], { type:d.slice(5, d.indexOf(";")) }); }
+async function lenKho(x){
+  const d = String(x.d || ""); if(Date.now() < anhCu || !/^data:image\/(jpeg|png);base64,/.test(d)) return null;
+  const { m, st } = await khoSt(), uid = S.uid, tep = tepTu(d), duoi = "/" + x.ma + "_" + Math.random().toString(36).slice(2, 10) + (tep.type === "image/png" ? ".png" : ".jpg");
+  for(const g of (goiAnh ? [goiAnh] : ["trai", "ganoi", "qtc", "canga"])){
+    const p = "u/" + uid + "/" + C_ANH + "/" + g + duoi, r = m.ref(st, p);
+    try{ await hetGio(m.uploadBytes(r, tep, { contentType:tep.type, cacheControl:"private,max-age=31536000" }), 40000); goiAnh = g; return { p, u:await hetGio(m.getDownloadURL(r), 20000) }; }
+    catch(e){ if(!/unauthorized|unauthenticated/.test((e && e.code) || "")){ choXoa(p); throw e; } }   /* không chắc đã lên hay chưa ⇒ ghi lại để dọn, lần sau gửi tên khác */
+  }
+  goiAnh = ""; anhCu = Date.now() + 3600e3; return null;   /* kho ảnh không cho ⇒ 1 giờ sau mới thử lại */
+}
+async function xoaTep(p){ try{ const { m, st } = await khoSt(); await hetGio(m.deleteObject(m.ref(st, p)), 20000); return true; }catch(e){ return /object-not-found/.test((e && e.code) || ""); } }
+function choXoa(p){ const a = json(LS(K_XANH)), b = Array.isArray(a) ? a : []; if(b.indexOf(p) < 0) b.push(p); LSet(K_XANH, JSON.stringify(b.slice(-300))); }
+async function xoaAnhCho(){   /* ảnh xoá lúc mạng yếu ⇒ lần nối sau xoá nốt trong kho ảnh */
+  const a = json(LS(K_XANH)); if(!Array.isArray(a) || !a.length) return; const u = S.uid; let ds = null;
+  for(const p of a.slice()){ if(S.uid !== u) return; let duoc = false;
+    if(String(p).indexOf("ma:") === 0){   /* chỉ nhớ mã ảnh ⇒ tìm trong kho ảnh rồi xoá */
+      if(!ds){ ds = []; try{ const { m, st } = await khoSt(); for(const g of ["trai", "ganoi", "qtc", "canga"]) (await m.listAll(m.ref(st, "u/" + u + "/" + C_ANH + "/" + g))).items.forEach(f => ds.push(f.fullPath)); }catch(e){ return; } }
+      duoc = true; for(const f of ds) if(f.split("/").pop().indexOf(p.slice(3) + "_") === 0) duoc = (await xoaTep(f)) && duoc;
+    }else if(String(p).indexOf("u/" + u + "/") === 0) duoc = await xoaTep(p); else continue;
+    if(duoc){ const c = json(LS(K_XANH)) || []; LSet(K_XANH, JSON.stringify(c.filter(q => q !== p))); } }
+}
 async function guiAnh(x){
   if(!S.uid){ const e = new Error("chua-dang-nhap"); e.code = "het-gio"; throw e; }
   if(!x || !ANH6.test(String(x.ma || ""))) throw new Error("ma-anh-hong");
-  const R = x.bo ? { loai:"anh", ma:x.ma, lua:String(x.lua || ""), bo:1, xoa:1 } : { loai:"anh", ma:x.ma, lua:String(x.lua || ""), ngay:String(x.ngay || ""), d:String(x.d || ""), xoa:1 };
+  const uid = S.uid; let cu = null, kho = null;
+  if(x.bo) cu = await layDoc(x.ma).catch(() => { choXoa("ma:" + x.ma); return null; });
+  else{ try{ kho = await lenKho(x); }catch(e){ if(!/^storage\//.test((e && e.code) || "")){ if(e && !e.code) e.code = "het-gio"; throw e; } } }   /* mạng rớt giữa chừng ⇒ để đó, lát gửi lại */
+  if(S.uid !== uid){ const e = new Error("doi-tk"); e.code = "het-gio"; throw e; }
+  const R = x.bo ? { loai:"anh", ma:x.ma, lua:String(x.lua || ""), bo:1, xoa:1 } : Object.assign({ loai:"anh", ma:x.ma, lua:String(x.lua || ""), ngay:String(x.ngay || ""), xoa:1 }, kho || { d:String(x.d || "") });
   const s = JSON.stringify(R); if(s.length > MAX_S){ const e = new Error("qua-lon-anh"); e.code = "qua-lon"; throw e; }
-  await hetGio(setDoc(doc(db, C_TG, S.uid, "lua", x.ma), goi(s, { xong:true, xoa:true })), 30000);
+  await hetGio(setDoc(doc(db, C_TG, S.uid, "lua", x.ma), goi(s, { xong:true, xoa:true })), 30000).catch(e => { if(kho) choXoa(kho.p); throw e; });
+  if(cu && typeof cu.p === "string" && cu.p.indexOf("u/" + uid + "/") === 0){ choXoa(cu.p); xoaAnhCho(); }
 }
+async function layDoc(ma){ const sn = await hetGio(getDoc(doc(db, C_TG, S.uid, "lua", ma)), 20000), R = sn.exists() ? json((sn.data() || {}).s) : null; return laObj(R) && R.loai === "anh" ? R : null; }
 async function layAnh(ma){
   if(!S.uid || !ANH6.test(String(ma || ""))) return null;
   const sn = await hetGio(getDoc(doc(db, C_TG, S.uid, "lua", ma)), 20000);
-  if(!sn.exists()) return null; const R = json((sn.data() || {}).s); return (laObj(R) && R.loai === "anh" && !R.bo) ? R : null;
+  if(!sn.exists()) return null; const R = json((sn.data() || {}).s); if(!(laObj(R) && R.loai === "anh" && !R.bo)) return null;
+  if(!R.d && typeof R.u === "string"){   /* [KHO99] ảnh ở kho ảnh ⇒ tải về, giữ trên máy */
+    const b = await (await hetGio(fetch(R.u), 40000)).blob(); if(!/^image\/(jpeg|png|webp)$/.test(b.type)) return null;
+    R.d = await new Promise((ok, hong) => { const f = new FileReader(); f.onload = () => ok(String(f.result)); f.onerror = hong; f.readAsDataURL(b); });
+  }
+  return R;
 }
 
 /* ─────────── KHO + CÀI ĐẶT ─────────── */
@@ -16139,6 +16260,7 @@ function doiChu(uid){
     P().thoatThoKhiDangXuat();
   }
   LSet(K_CHU, uid);
+  if(!chu && P().khoNhan99) P().khoNhan99(uid);   /* [KHO99] */
   P().A.danKhac = !!gnUid() && gnUid() !== uid;
   P().napLai();
   return true;
@@ -16154,11 +16276,15 @@ function kiemDanKhac(){
 
 /* ─────────── NỐI / NGẮT ─────────── */
 function ngat(){ S.phien++; S.huy.forEach(f => { try{ f(); }catch(e){} }); S.huy = []; S.cho = {}; S.luaXong = false; clearTimeout(S.hen); }
-function noi(u){
+let khoPh = 0;
+function noi(u){ ngat(); S.uid = ""; const ph = ++khoPh; P().khoTai(u.uid, () => { if(ph === khoPh) noi99(u); }); }   /* [KHO99] mở kho lứa cũ của tài khoản này xong mới nối */
+function noi99(u){
   ngat(); S.uid = u.uid; S.email = u.email || ""; S.chan = {}; const ph = S.phien;
   const A = P().A; A.choLua = true;
   if(!doiChu(u.uid)){ A.choLua = false; S.uid = ""; P().hoaGiai(); return; }
   A.uid = u.uid; A.choLua = true;
+  if(P().khoThieu(u.uid)){ const g = docGoc(); g.vt.l = 0; luuGoc(g); }   /* [KHO99] máy mất kho lứa cũ (điện thoại dọn bộ nhớ) ⇒ tải lại trọn từ máy chủ */
+  xoaAnhCho();
   tt("dang", "Đang nối máy chủ…");
   setTimeout(() => { if(ph === S.phien && A.choLua){ A.choLua = false; P().hoaGiai(); P().ve(); } }, 12000);   /* mất mạng ⇒ thôi chờ */
   /* MỌI LỨA (đang nuôi + đã kết thúc) — 1 bộ lắng nghe theo giờ ghi t: lần đầu trên máy tải hết, các lần sau chỉ tải lứa đổi từ
@@ -16261,7 +16387,7 @@ onAuthStateChanged(auth, u => {
     thu(); return;
   }
   if(u && u.uid){ if(u.uid !== S.uid) noi(u); }
-  else{ ngat(); S.uid = ""; try{ const A = P().A; A.uid = ""; A.choLua = false; if(A.danKhac){ A.danKhac = false; P().napLai(); } else P().hoaGiai(); }catch(e){} tt("tat", "Chưa đăng nhập — chỉ lưu trên máy này"); }
+  else{ khoPh++; ngat(); S.uid = ""; try{ const A = P().A; A.uid = ""; A.choLua = false; if(A.danKhac){ A.danKhac = false; P().napLai(); } else P().hoaGiai(); }catch(e){} tt("tat", "Chưa đăng nhập — chỉ lưu trên máy này"); }
 });
 </script>
 <script>
