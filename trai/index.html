@@ -2667,7 +2667,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2026-12-31-TGP96';
+window.TGP_VER = '2026-12-31-TGP97';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -11852,6 +11852,11 @@ function traLoi(cau){
       '▪ Cám ' + soVN(sl.camKg || 0, 0) + ' kg' + (sl.fcr ? ', FCR ' + soVN(sl.fcr, 2) + ' (1 kg gà tốn ' + soVN(sl.fcr, 2) + ' kg cám)' : '') + '.'];
     if(!tho) r79.push('▪ ' + (sl.tongChi > 0 || sl.doanhThu > 0 ? 'Chi ' + tien(sl.tongChi || 0) + ', ' + ((sl.loiChac || 0) >= 0 ? 'lời ' : 'lỗ ') + tien(Math.abs(sl.loiChac || 0)) + (Lx.dau > 0 ? ' (' + tien(Math.round(Math.abs(sl.loiChac || 0) / Lx.dau)) + '/con thả)' : '') + '.' : 'Chưa ghi tiền chi, tiền bán nên chưa tính lời lỗ.'));
     (t79.xau || []).concat(t79.tot || []).filter(function(s){ return !tho || !/Lời|Tiền|tiền|lời|đ\b|\dđ/.test(s); }).slice(0, 3).forEach(function(s){ r79.push('• ' + s); });
+    if(coTu(k12, [' thuoc ', ' vaccine ', ' vac xin ', ' vacxin ', ' chung ', ' tiem '])){   /* [TGP79] thuốc, vaccine đã dùng của lứa trước */
+      var tx79 = []; for(var dx = String(Lx.hatch), ix = 0; dx <= String(Lx.ketThuc) && ix < 400; dx = TG.congNgay(dx, 1), ix++){ var vx = P().viecNgay69(fx79, Lx, dx, true); (vx ? vx.viec.filter(function(x){ return x.xong; }).map(function(x){ return x.ten; }) : []).concat(P().thNgoai79(Lx, dx)).forEach(function(t){ tx79.push(TG.dm(dx) + ' ' + t); }); }
+      r79.push('▪ Thuốc, vaccine đã ghi: ' + (tx79.length ? tx79.length + ' lần: ' + tx79.slice(0, 10).join('; ') + (tx79.length > 10 ? '; … còn ' + (tx79.length - 10) + ' lần' : '') : 'không có lần nào (chỉ tính việc thuốc đã bấm ✓ và thuốc ghi ngoài lịch)') + '.');
+    }
+    if(coTu(k12, [' benh ', ' om ', ' kham '])){ var bx79 = (Array.isArray(Lx.benh) ? Lx.benh : []).filter(function(b){ return b && b.id && !b.xoa; }).sort(function(a, b){ return String(a.ngay) < String(b.ngay) ? -1 : 1; }); r79.push('▪ Gà bệnh đã ghi: ' + (bx79.length ? bx79.length + ' lần: ' + bx79.slice(0, 6).map(function(b){ return TG.dm(b.ngay) + (+b.con > 0 ? ' ' + b.con + ' con' : '') + (b.ghi ? ' (' + String(b.ghi).slice(0, 40) + ')' : ''); }).join('; ') : 'không có lần nào') + '.'); }
     r79.push('Xem đủ: Thêm → 📚 Tổng kết lứa.');
     return r79.join('\n');
   }
@@ -14043,7 +14048,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-31-TGP96";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2026-12-31-TGP97";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -14925,7 +14930,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2026-12-31-TGP96";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2026-12-31-TGP97";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
