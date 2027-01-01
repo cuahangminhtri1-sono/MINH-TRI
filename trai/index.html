@@ -2603,6 +2603,69 @@ return { so:so, ymd:ymd, ngayRaDate:ngayRaDate, congNgay:congNgay, cachNgay:cach
   kgPhieuCam:kgPhieuCam, lanDoCam:lanDoCam, conNgay:conNgay, camTheoNgay:camTheoNgay, mauCamTuLua:mauCamTuLua, gTheoMau:gTheoMau, phieuCamTuDong:phieuCamTuDong, soThatLua:soThatLua, boSoGiong:boSoGiong,
   tonKho:tonKho, ngayConCam:ngayConCam, chuRaSo:chuRaSo, soHoa:soHoa, hieuCau:hieuCau, boDau:boDau };
 })();
+/* [AL79] Âm lịch Việt Nam (giờ +7), cách tính của Hồ Ngọc Đức; ngày lễ, Tết */
+var AL79 = (function(){
+  var PI = Math.PI, TZ = 7, INT = Math.floor;
+  function jd(dd, mm, yy){ var a = INT((14 - mm) / 12), y = yy + 4800 - a, m = mm + 12 * a - 3; var j = dd + INT((153 * m + 2) / 5) + 365 * y + INT(y / 4) - INT(y / 100) + INT(y / 400) - 32045; if(j < 2299161) j = dd + INT((153 * m + 2) / 5) + 365 * y + INT(y / 4) - 32083; return j; }
+  function tuJd(j){ var a, b, c; if(j > 2299160){ a = j + 32044; b = INT((4 * a + 3) / 146097); c = a - INT(b * 146097 / 4); } else { b = 0; c = j + 32082; } var d = INT((4 * c + 3) / 1461), e = c - INT(1461 * d / 4), m = INT((5 * e + 2) / 153); return [e - INT((153 * m + 2) / 5) + 1, m + 3 - 12 * INT(m / 10), b * 100 + d - 4800 + INT(m / 10)]; }
+  function trangMoi(k){ var T = k / 1236.85, T2 = T * T, T3 = T2 * T, dr = PI / 180;
+    var Jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * T2 - 0.000000155 * T3; Jd1 += 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * dr);
+    var M = 359.2242 + 29.10535608 * k - 0.0000333 * T2 - 0.00000347 * T3, Mpr = 306.0253 + 385.81691806 * k + 0.0107306 * T2 + 0.00001236 * T3, F = 21.2964 + 390.67050646 * k - 0.0016528 * T2 - 0.00000239 * T3;
+    var C1 = (0.1734 - 0.000393 * T) * Math.sin(M * dr) + 0.0021 * Math.sin(2 * dr * M) - 0.4068 * Math.sin(Mpr * dr) + 0.0161 * Math.sin(dr * 2 * Mpr) - 0.0004 * Math.sin(dr * 3 * Mpr) + 0.0104 * Math.sin(dr * 2 * F) - 0.0051 * Math.sin(dr * (M + Mpr)) - 0.0074 * Math.sin(dr * (M - Mpr)) + 0.0004 * Math.sin(dr * (2 * F + M)) - 0.0004 * Math.sin(dr * (2 * F - M)) - 0.0006 * Math.sin(dr * (2 * F + Mpr)) + 0.0010 * Math.sin(dr * (2 * F - Mpr)) + 0.0005 * Math.sin(dr * (2 * Mpr + M));
+    var dt = T < -11 ? 0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000000081 * T * T3 : -0.000278 + 0.000265 * T + 0.000262 * T2;
+    return INT(Jd1 + C1 - dt + 0.5 + TZ / 24); }
+  function kinhDo(jdn){ var T = (jdn - 2451545.5 - TZ / 24) / 36525, T2 = T * T, dr = PI / 180, M = 357.52910 + 35999.05030 * T - 0.0001559 * T2 - 0.00000048 * T * T2, L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T2;
+    var DL = (1.914600 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M) + (0.019993 - 0.000101 * T) * Math.sin(dr * 2 * M) + 0.000290 * Math.sin(dr * 3 * M), L = (L0 + DL) * dr; L = L - PI * 2 * INT(L / (PI * 2)); return L; }
+  function cung(jdn){ return INT(kinhDo(jdn) / PI * 6); }
+  function thang11(yy){ var off = jd(31, 12, yy) - 2415021, k = INT(off / 29.530588853), nm = trangMoi(k); if(cung(nm) >= 9) nm = trangMoi(k - 1); return nm; }
+  function nhuan(a11){ var k = INT((a11 - 2415021.076998695) / 29.530588853 + 0.5), last, i = 1, arc = cung(trangMoi(k + i)); do { last = arc; i++; arc = cung(trangMoi(k + i)); } while(arc !== last && i < 14); return i - 1; }
+  function am(dd, mm, yy){   /* dương → âm: [ngày, tháng, năm, nhuận] */
+    var dn = jd(dd, mm, yy), k = INT((dn - 2415021.076998695) / 29.530588853), ms = trangMoi(k + 1); if(ms > dn) ms = trangMoi(k);
+    var a11 = thang11(yy), b11 = a11, ly; if(a11 >= ms){ ly = yy; a11 = thang11(yy - 1); } else { ly = yy + 1; b11 = thang11(yy + 1); }
+    var ld = dn - ms + 1, diff = INT((ms - a11) / 29), lnh = 0, lm = diff + 11;
+    if(b11 - a11 > 365){ var lo = nhuan(a11); if(diff >= lo){ lm = diff + 10; if(diff === lo) lnh = 1; } }
+    if(lm > 12) lm -= 12; if(lm >= 11 && diff < 4) ly -= 1;
+    return [ld, lm, ly, lnh]; }
+  function duong(ld, lm, ly, lnh){   /* âm → dương: [ngày, tháng, năm] hoặc null */
+    var a11, b11; if(lm < 11){ a11 = thang11(ly - 1); b11 = thang11(ly); } else { a11 = thang11(ly); b11 = thang11(ly + 1); }
+    var k = INT(0.5 + (a11 - 2415021.076998695) / 29.530588853), off = lm - 11; if(off < 0) off += 12;
+    if(b11 - a11 > 365){ var lo = nhuan(a11), lmn = lo - 2; if(lmn < 0) lmn += 12; if(lnh && lm !== lmn) return null; if(lnh || off >= lo) off += 1; } else if(lnh) return null;
+    return tuJd(trangMoi(k + off) + ld - 1); }
+  function iso(a){ return a[2] + '-' + String(a[1]).padStart(2, '0') + '-' + String(a[0]).padStart(2, '0'); }
+  function amIso(d){ var p = String(d).split('-').map(Number); return am(p[2], p[1], p[0]); }
+  function duongIso(ld, lm, ly, lnh){ var r = duong(ld, lm, ly, lnh || 0); return r ? iso(r) : ''; }
+  function ngayCuoiThang(lm, ly){ var d = duongIso(1, lm, ly), n = lm === 12 ? duongIso(1, 1, ly + 1) : duongIso(1, lm + 1, ly); if(!d || !n) return 30; var a = jdIso(n) - jdIso(d); return a === 29 ? 29 : 30; }
+  function jdIso(d){ var p = String(d).split('-').map(Number); return jd(p[2], p[1], p[0]); }
+  var CAN = ['Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý'], CHI = ['Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi'];
+  function tenNam(ly){ return CAN[(ly + 6) % 10] + ' ' + CHI[(ly + 8) % 12]; }
+  var TEN_T = ['', 'Giêng', 'Hai', 'Ba', 'Tư', 'Năm', 'Sáu', 'Bảy', 'Tám', 'Chín', 'Mười', 'Mười Một', 'Chạp'];
+  function chu(a){ return a[0] + '/' + a[1] + (a[3] ? ' nhuận' : '') + ' âm'; }
+  function thanhMinh(y){   /* ngày đầu tiết Thanh minh (mặt trời 15°) */
+    for(var d = 2; d <= 7; d++){ var j = jd(d, 4, y), a = kinhDo(j) * 180 / PI, b = kinhDo(j + 1) * 180 / PI; if(a < 15 && b >= 15) return y + '-04-' + String(d).padStart(2, '0'); } return y + '-04-05'; }
+  function le(tu, den){   /* ngày lễ mua gà nhiều trong khoảng [tu, den] (ISO) */
+    var out = [], y0 = +tu.slice(0, 4) - 1, y1 = +den.slice(0, 4) + 1, them = function(d, ten, loai, amLbl, phu){ if(d && d >= tu && d <= den) out.push({ ngay:d, ten:ten, loai:loai, am:amLbl || '', phu:!!phu }); };
+    for(var y = y0; y <= y1; y++){
+      var cc = ngayCuoiThang(12, y - 1);
+      them(duongIso(cc, 12, y - 1), 'Tất niên (ngày cuối năm âm)', 'tet', cc + '/12');
+      them(duongIso(1, 1, y), 'Tết Nguyên Đán (mùng 1)', 'tet', '1/1'); them(duongIso(2, 1, y), 'Mùng 2 Tết', 'tet', '2/1', 1); them(duongIso(3, 1, y), 'Mùng 3 Tết', 'tet', '3/1', 1);
+      them(duongIso(15, 1, y), 'Rằm tháng Giêng', 'le', '15/1'); them(duongIso(10, 3, y), 'Giỗ Tổ Hùng Vương', 'le', '10/3'); them(duongIso(5, 5, y), 'Tết Đoan Ngọ', 'le', '5/5');
+      them(duongIso(15, 7, y), 'Rằm tháng Bảy', 'le', '15/7'); them(duongIso(15, 8, y), 'Tết Trung Thu', 'le', '15/8'); them(duongIso(23, 12, y), 'Ông Công Ông Táo', 'le', '23/12');
+      them(y + '-01-01', 'Tết Dương lịch', 'duong'); them(thanhMinh(y), 'Tết Thanh Minh', 'le'); them(y + '-04-30', 'Lễ 30/4', 'duong'); them(y + '-05-01', 'Lễ 1/5', 'duong'); them(y + '-09-02', 'Lễ 2/9', 'duong');
+    }
+    out.forEach(function(x){ if(!x.am){ var a = amIso(x.ngay); x.am = a[0] + '/' + a[1] + (a[3] ? ' nhuận' : ''); } });
+    return out.sort(function(a, b){ return a.ngay < b.ngay ? -1 : a.ngay > b.ngay ? 1 : 0; });
+  }
+  function mungRam(tu, den){   /* mùng 1, rằm trong khoảng (tính cả tháng nhuận) */
+    var out = [], a = jdIso(tu), b = jdIso(den);
+    for(var j = a; j <= b && j - a < 400; j++){ var x = tuJd(j), l = am(x[0], x[1], x[2]);
+      if(l[0] === 1 || l[0] === 15) out.push({ ngay:iso(x), ten:(l[0] === 1 ? 'Mùng 1' : 'Rằm') + ' tháng ' + TEN_T[l[1]] + (l[3] ? ' nhuận' : ''), loai:'mr', am:l[0] + '/' + l[1] + (l[3] ? ' nhuận' : '') });
+      j += l[0] === 1 ? 13 : l[0] === 15 ? 12 : 0; }
+    return out; }
+  function timNgay(tu, ld, buoc, max){   /* từ ngày tu đi tới (buoc 1) hay lùi (-1), tìm ngày âm thứ ld */
+    var j = jdIso(tu); for(var k = 0; k <= (max || 60); k++, j += buoc){ var x = tuJd(j), l = am(x[0], x[1], x[2]); if(l[0] === ld) return iso(x); } return ''; }
+  return { timNgay:timNgay, thanhMinh:thanhMinh, jdIso:jdIso, am:am, duong:duong, amIso:amIso, duongIso:duongIso, chu:chu, tenNam:tenNam, TEN_T:TEN_T, le:le, mungRam:mungRam, ngayCuoiThang:ngayCuoiThang };
+})();
+TG.AL79 = AL79;
 if(typeof module !== 'undefined' && module.exports) module.exports = TG;
 </script>
 <script id="tg-gop">
@@ -2667,7 +2730,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2027-01-01-TGP102';
+window.TGP_VER = '2027-01-01-TGP103';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -3318,12 +3381,171 @@ function veNav(){
       + (t[0] === 'nay' && dem ? '<span class="cham">' + dem + '</span>' : '') + '</button>';
   }).join('');
 }
+/* [AL79] LỊCH ÂM, NGÀY LỄ, TẾT: xem ngày âm, ngày lễ sắp tới, mỗi đàn lúc đó mấy ngày tuổi, nặng khoảng bao nhiêu; để tính ngày xuất gà trùng dịp lễ */
+var THU79 = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+function thu79(d){ var x = TG.ngayRaDate(d); return x ? THU79[x.getDay()] : ''; }
+function amChu79(d, dai){ var a = TG.AL79.amIso(d); return dai ? 'ngày ' + a[0] + ' tháng ' + TG.AL79.TEN_T[a[1]] + (a[3] ? ' (nhuận)' : '') + ' năm ' + TG.AL79.tenNam(a[2]) : a[0] + '/' + a[1] + (a[3] ? ' nhuận' : ''); }
+function caiAL79(){ var c = TG.laObj(A.cai.al79) ? A.cai.al79 : {}; return { n:+c.n >= 20 && +c.n <= 400 ? Math.round(+c.n) : 120 }; }
+function leSap79(nay, soNgay){ return TG.AL79.le(nay, TG.congNgay(nay, soNgay || 180)); }
+function ngungLe79(f, L, d){   /* ngày d còn trong thời gian ngưng thuốc ⇒ báo chưa bán được */
+  if(d < homNay()) return ''; try{ var hn = TG.hanNgung(L, f, A.mt && Wn.GN ? Wn.GN.S : null, homNay()); return hn && hn.den >= d ? ', ⚠️ còn ngưng thuốc tới hết ' + TG.dm(hn.den) + ', chưa bán được' : ''; }catch(e){ return ''; }
+}
+function danLe79(d, chi){   /* mỗi đàn đang nuôi vào ngày d: tuổi, cân nặng (ngày tới là app ước) */
+  var ids = chi && chi.length ? chi.map(function(f){ return String(f.id); }) : null;
+  return danDangNuoi().filter(function(f){ return !ids || ids.indexOf(String(f.id)) >= 0; }).map(function(f){
+    var L = A.lua[f.id]; if(!L) return null; var o; try{ o = soNgay28(f, L, d); }catch(e){ o = { N:TG.tuoi(f.hatch, d), loi:'x' }; }
+    if(o.loi === 'truoc') return { f:f, chu:'lúc đó chưa nhập đàn' };
+    if(o.loi === 'het') return { f:f, chu:'đã bán hết' };
+    if(o.loi === 'xong') return { f:f, chu:'lứa đã xong' };
+    return { f:f, N:o.N, kg:o.kg, chu:o.N + ' ngày tuổi' + (o.kg > 0 && o.N <= 180 ? ', ' + (o.kgThat ? '' : 'khoảng ') + soVN(o.kg, 2) + ' kg/con' : '') + ngungLe79(f, L, d) };
+  }).filter(Boolean);
+}
+function leHoi79(cau, nay){   /* + "trước Tết 5 ngày", "sau rằm 2 ngày", "5 ngày trước Tết" */
+  var r = leGoc79(cau, nay); if(!r || !r.ngay) return r;
+  var s = ' ' + boDauThuong(String(cau || '')).replace(/[?!,;:]+/g, ' ').replace(/\s+/g, ' ') + ' ', m, k = 0, N = '(?:tet|ram|trung thu|gio to|doan ngo|ong tao|ong cong|vu lan|thanh minh|nguyen dan|mung|am|quoc khanh|ngay le)';
+  if((m = new RegExp(' (truoc|sau) (?:ngay |hom |le |dip )?' + N + ' (?:[a-z]+ ){0,4}?(\\d{1,2}) (ngay|tuan|bua|hom) ').exec(s))) k = (m[1] === 'sau' ? 1 : -1) * m[2] * (m[3] === 'tuan' ? 7 : 1);
+  else if((m = new RegExp(' (\\d{1,2}) (ngay|tuan|bua|hom) (truoc|sau) (?:ngay |hom |le |dip )?' + N + ' ').exec(s))) k = (m[3] === 'sau' ? 1 : -1) * m[1] * (m[2] === 'tuan' ? 7 : 1);
+  if(!k) return r;
+  var d = TG.congNgay(r.ngay, k), a = TG.AL79.amIso(d);
+  return { ngay:d, ten:(k < 0 ? 'Trước ' : 'Sau ') + r.ten + ' ' + Math.abs(k) + ' ngày', am:a[0] + '/' + a[1] + (a[3] ? ' nhuận' : ''), le:true };
+}
+function leGoc79(cau, nay){   /* ngày lễ, Tết, rằm, ngày âm lịch trong câu hỏi ⇒ ngày dương { ngay, ten, am, le } */
+  nay = nay || homNay(); var AL = TG.AL79; if(!AL) return null;
+  var c0 = String(cau || ''); try{ c0 = c0.normalize('NFC'); }catch(e){}
+  var s = ' ' + boDauThuong(c0.replace(/ấm/gi, 'am_')).replace(/[?!,;:]+/g, ' ').replace(/\s+/g, ' ') + ' ', m;   /* "ấm" không phải "âm" */
+  s = s.replace(/ (chuong|dan|lo|day|khu|nha|trai|tang|nhom) (\d{1,3})(?= )/g, ' $1 x$2');   /* "chuồng 2 tháng 12 âm": số 2 là tên chuồng */
+  s = s.replace(/ an tet /g, ' tet ').replace(/ thang gieng /g, ' thang 1 am ').replace(/ thang chap /g, ' thang 12 am ');
+  var SO = { mot:1, hai:2, ba:3, bon:4, tu:4, nam:5, sau:6, bay:7, tam:8, chin:9, muoi:10, 'muoi mot':11, 'muoi hai':12 };
+  s = s.replace(/ (mung|thang|ram thang) (muoi mot|muoi hai|mot|hai|ba|bon|tu|bay|tam|chin|muoi)(?= )/g, function(a, p, w){ return ' ' + p + ' ' + SO[w]; });
+  var y0 = +nay.slice(0, 4), ly0 = AL.amIso(nay)[2], yh = (m = / (?:nam |tet )?(20\d\d)(?= )/.exec(s)) ? +m[1] : 0, sau = / nam (?:sau|toi) /.test(s) ? 1 : 0, truoc = / nam (?:ngoai|truoc|roi) /.test(s) ? 1 : 0;
+  var amL = function(d){ var a = AL.amIso(d); return a[0] + '/' + a[1] + (a[3] ? ' nhuận' : ''); };
+  var ra = function(d, ten, amLbl){ return d ? { ngay:d, ten:ten, am:amLbl || amL(d), le:true } : null; };
+  var chon = function(fn, luiLai, duongL){   /* fn(năm) ⇒ ngày; lấy lần sắp tới (đang trong dịp thì lấy dịp này) */
+    var goc = duongL ? y0 : ly0;
+    if(yh) return fn(yh);
+    var ds = [goc - 1, goc, goc + 1, goc + 2].map(fn).filter(Boolean), tu = TG.congNgay(nay, -(luiLai || 0)), i = -1;
+    ds.forEach(function(d, k){ if(i < 0 && d >= tu) i = k; });
+    if(i < 0) return null; i += sau - truoc; return ds[Math.max(0, Math.min(ds.length - 1, i))];
+  };
+  var tetAm = function(ly){ return AL.duongIso(1, 1, ly); }, cuoiNam = function(ly){ var c = AL.ngayCuoiThang(12, ly - 1); return AL.duongIso(c, 12, ly - 1); };
+  /* 1. ngày âm lịch ghi rõ: "15/8 âm", "ngày 10 tháng 3 âm lịch", "20 tháng chạp" */
+  if((m = / (?:ngay |mung )?(\d{1,2})(?: thang | ?\/ ?)(\d{1,2})(?:(?: ?\/ ?| nam )(\d{4}))?( thang nhuan| nhuan)? (?:am|am lich|lich am)(?= )/.exec(s)) && +m[1] >= 1 && +m[1] <= 30 && +m[2] >= 1 && +m[2] <= 12){
+    var ld = +m[1], lm = +m[2], nh = m[4] ? 1 : 0, kt = function(ly){ var d = AL.duongIso(ld, lm, ly, nh); if(!d) return ''; var a = AL.amIso(d); return a[0] === ld && a[1] === lm ? d : ''; };
+    var dd = '';
+    if(m[3]) dd = kt(+m[3]);
+    else{ var qua = '', toi = ''; [ly0 - 1, ly0, ly0 + 1].forEach(function(ly){ var x = kt(ly); if(!x) return; if(x <= nay){ if(!qua || x > qua) qua = x; } else if(!toi || x < toi) toi = x; });
+      dd = toi && (TG.cachNgay(nay, toi) <= 200 || !qua || TG.cachNgay(qua, nay) > 30) ? toi : (qua || toi); }   /* ngày âm: lấy lần sắp tới, trừ khi vừa qua (30 ngày) mà lần tới còn xa */
+    if(dd) return { ngay:dd, ten:'Ngày ' + ld + ' tháng ' + lm + (nh ? ' nhuận' : '') + ' âm lịch', am:ld + '/' + lm + (nh ? ' nhuận' : ''), amSpec:true };
+    return { loiAm:true, ld:ld, lm:lm };
+  }
+  /* 2. rằm, mùng 1 theo tháng âm */
+  if(((m = / ram (?:thang )?(nay|sau|toi|truoc|roi|vua roi|sap toi)(?= )/.exec(s)) || (m = / (?:ngay|hom|dip|toi|den|dung|cung) ram()(?= )/.exec(s)) || (m = / ram() (?:la ngay|ngay nao|ngay may|bao gio|khi nao) /.exec(s))) && !/ ram thang \d/.test(s)){   /* tính cả tháng nhuận */
+    var a0 = AL.amIso(nay), dau = TG.congNgay(nay, 1 - a0[0]), k2 = m[1] || '', r2 = '';
+    if(k2 === 'nay') r2 = TG.congNgay(dau, 14);
+    else if(k2 === 'sau' || (k2 === 'toi' && / thang toi /.test(s))) r2 = AL.timNgay(AL.timNgay(TG.congNgay(dau, 28), 1, 1, 5), 15, 1, 20);
+    else if(k2 === 'truoc' && / thang truoc /.test(s)) r2 = AL.timNgay(TG.congNgay(dau, -1), 15, -1, 35);
+    else if(k2 === 'truoc' || k2 === 'roi' || k2 === 'vua roi') r2 = AL.timNgay(TG.congNgay(nay, -1), 15, -1, 35);
+    else r2 = AL.timNgay(nay, 15, 1, 35);
+    if(r2){ var l2 = AL.amIso(r2); return ra(r2, 'Rằm tháng ' + AL.TEN_T[l2[1]] + (l2[3] ? ' nhuận' : '')); }
+  }
+  if((m = / mung (\d{1,2}) thang (nay|sau|toi|truoc) am /.exec(s)) || (m = / mung (\d{1,2}) (?:am|am lich) /.exec(s))){
+    var a3 = AL.amIso(nay), dau3 = TG.congNgay(nay, 1 - a3[0]), n3 = +m[1], r3 = '';
+    if(n3 >= 1 && n3 <= 30){
+      if(m[2] === 'nay') r3 = TG.congNgay(dau3, n3 - 1);
+      else if(m[2] === 'sau' || m[2] === 'toi') r3 = AL.timNgay(AL.timNgay(TG.congNgay(dau3, 28), 1, 1, 5), n3, 1, 30);
+      else if(m[2] === 'truoc') r3 = AL.timNgay(TG.congNgay(dau3, -1), n3, -1, 30);
+      else r3 = AL.timNgay(nay, n3, 1, 60);
+      if(r3){ var l3 = AL.amIso(r3); if(l3[0] === n3) return ra(r3, 'Mùng ' + n3 + ' tháng ' + AL.TEN_T[l3[1]] + (l3[3] ? ' nhuận' : '') + ' âm lịch'); }
+    }
+  }
+  /* 3. ngày lễ có tên */
+  var L = [
+    [/ ram thang 1(?: am)? | nguyen tieu | thuong nguyen /, function(ly){ return AL.duongIso(15, 1, ly); }, 'Rằm tháng Giêng'],
+    [/ ram thang 7(?: am)? | le vu lan | vu lan | xa toi vong nhan | (?:thang|cung) co hon /, function(ly){ return AL.duongIso(15, 7, ly); }, 'Rằm tháng Bảy'],
+    [/ trung thu | ram thang 8(?: am)? /, function(ly){ return AL.duongIso(15, 8, ly); }, 'Tết Trung Thu'],
+    [/ ram thang (\d{1,2})(?: am)? /, null, ''],
+    [/ doan ngo | giet sau bo | mung 5 thang 5 /, function(ly){ return AL.duongIso(5, 5, ly); }, 'Tết Đoan Ngọ'],
+    [/ (?:ngay|le|dip|toi|den) gio to | gio to (?:hung|la|ngay|nam) | hung vuong | mung 10 thang 3 /, function(ly){ return AL.duongIso(10, 3, ly); }, 'Giỗ Tổ Hùng Vương'],
+    [/ ong cong | ong tao | tao quan | 23 thang 12 am /, function(ly){ return AL.duongIso(23, 12, ly - 1); }, 'Ông Công Ông Táo'],
+    [/ (?:tet|tiet|le|dip|ngay) thanh minh | thanh minh (?:la ngay|nam) /, function(y){ return AL.thanhMinh(y); }, 'Tết Thanh Minh', 1],
+    [/ tet duong | tet tay | tet dl | nam moi duong /, function(y){ return y + '-01-01'; }, 'Tết Dương lịch', 1],
+    [/ quoc khanh /, function(y){ return y + '-09-02'; }, 'Lễ Quốc khánh 2/9', 1],
+    [/ (?:le|ngay|dip) (?:giai phong|thong nhat) | giai phong mien nam /, function(y){ return y + '-04-30'; }, 'Lễ 30/4', 1],
+    [/ quoc te lao dong | le lao dong /, function(y){ return y + '-05-01'; }, 'Lễ 1/5', 1],
+    [/ (?:30|29) tet | tat nien | giao thua | cuoi nam am /, cuoiNam, 'Tất niên (ngày cuối năm âm)'],
+    [/ mung (?:2|hai) tet /, function(ly){ return AL.duongIso(2, 1, ly); }, 'Mùng 2 Tết'],
+    [/ mung (?:3|ba) tet /, function(ly){ return AL.duongIso(3, 1, ly); }, 'Mùng 3 Tết'],
+    [/ tet | nguyen dan /, tetAm, 'Tết Nguyên Đán (mùng 1)', 0, 3]
+  ];
+  for(var i = 0; i < L.length; i++){
+    var x = L[i]; if(!(m = x[0].exec(s))) continue;
+    if(/^ mung (?:5 thang 5|10 thang 3) $/.test(m[0]) && / (?:chet|loai|an|uong|nang|can|thuoc|nhiet|ban|ghi|lam|viec) /.test(s)) continue;   /* hỏi số của ngày dương */
+    if(!x[1]){ var lm4 = +m[1]; if(!(lm4 >= 1 && lm4 <= 12)) continue; var f4 = function(ly){ return AL.duongIso(15, lm4, ly); }; var d4 = chon(f4, 0, 0); return d4 ? ra(d4, 'Rằm tháng ' + AL.TEN_T[lm4], '15/' + lm4) : null; }
+    var d = chon(x[1], x[4] || 0, x[3]); if(d) return ra(d, x[2]);
+  }
+  return null;
+}
+function leBan79(f, L, ngay, b){   /* trong khung Đoán ngày bán: ngày lễ nằm trong bảng ⇒ đàn lúc đó mấy ngày tuổi, nặng bao nhiêu (theo đúng bảng) */
+  if(!b || b.quaBang || !b.bang || b.bang.length < 2 || !TG.AL79) return '';
+  var cuoi = b.bang[b.bang.length - 1].ngay, ds = TG.AL79.le(ngay, cuoi).filter(function(x){ return !x.phu; });
+  if(!ds.length) return '';
+  return '<div class="nho" style="margin-top:6px;line-height:1.6">🎉 <b>Ngày lễ trong khoảng này</b>:<br>' + ds.slice(0, 6).map(function(x){ var r = b.bang[TG.cachNgay(ngay, x.ngay)];
+    return '▪ ' + esc(x.ten) + ' ' + TG.dm(x.ngay) + ' (' + esc(x.am) + ' âm)' + (r ? ': ' + r.N + ' ngày tuổi' + (r.N <= 180 ? ', khoảng ' + soVN(r.kg, 2) + ' kg/con' : '') + ngungLe79(f, L, x.ngay) : ''); }).join('<br>')
+    + '</div><div class="bar"><button class="btn nho" type="button" data-a="al79">📅 Lịch âm, ngày lễ</button></div>';
+}
+function veAL79(){
+  var nay = homNay(), c = caiAL79(), tho = laTho(), h = '';
+  h += '<div class="cb xanh"><span class="ic">🌙</span><span class="t">Hôm nay ' + thu79(nay) + ', ' + TG.dmy(nay) + '<br>Âm lịch: <b>' + amChu79(nay, true) + '</b></span></div>';
+  var ds = leSap79(nay, 200), coDan = danDangNuoi().length > 0;
+  h += '<h3>🎉 Ngày lễ, Tết sắp tới</h3>';
+  h += '<ul class="ds">' + ds.map(function(x){
+    var con = TG.cachNgay(nay, x.ngay), dl = x.phu || !coDan ? [] : danLe79(x.ngay), nh = TG.congNgay(x.ngay, -c.n);
+    return '<li><div class="c1"><b>' + (x.loai === 'tet' ? '🧧 ' : '') + esc(x.ten) + '</b><div class="nho">' + thu79(x.ngay) + ', ' + TG.dmy(x.ngay) + ' · ' + esc(x.am) + ' âm lịch</div>'
+      + dl.map(function(r){ return '<div class="nho">🐔 ' + esc(r.f.name) + ': ' + r.chu + '</div>'; }).join('')
+      + (!tho && !x.phu && nh >= nay ? '<div class="nho muted">Muốn gà đủ ' + c.n + ' ngày tuổi đúng ngày này: nhập gà con ngày ' + TG.dmy(nh) + '</div>' : '')
+      + '</div><div class="c2"><b class="so">' + (con === 0 ? 'hôm nay' : 'còn ' + con + ' ngày') + '</b></div></li>';
+  }).join('') + '</ul>';
+  if(coDan) h += '<p class="nho muted">Cân nặng những ngày tới là app ước theo cân mẫu và đà lớn của đàn. Cân mẫu mỗi tuần thì số sát hơn.</p>';
+  var mr = TG.AL79.mungRam(nay, TG.congNgay(nay, 60));
+  if(mr.length) h += '<h3>🌕 Mùng 1, rằm sắp tới</h3><div class="nho" style="line-height:1.7">' + mr.map(function(x){ return TG.dm(x.ngay) + ' (' + thu79(x.ngay) + '): ' + esc(x.ten); }).join('<br>') + '</div>';
+  h += '<h3>🔁 Đổi ngày</h3><div class="grid2" style="align-items:end"><div class="f"><label>Ngày dương lịch</label><input type="date" id="al79-d" value="' + esc(nay) + '"></div><button class="btn nho" type="button" data-a="al79Doi" data-c="d">Xem ngày âm</button></div>'
+    + '<div class="grid2" style="align-items:end;margin-top:6px"><div class="f"><label>Ngày âm</label><input id="al79-ad" inputmode="numeric" placeholder="vd 15"></div><div class="f"><label>Tháng âm</label><input id="al79-am" inputmode="numeric" placeholder="vd 8"></div>'
+    + '<div class="f"><label>Năm âm lịch</label><input id="al79-ay" inputmode="numeric" placeholder="để trống = lần sắp tới"></div><label class="nho" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="al79-an"> Tháng nhuận</label>'
+    + '<button class="btn nho" type="button" data-a="al79Doi" data-c="a" style="grid-column:1/-1">Xem ngày dương</button></div><div id="al79-kq" style="margin-top:6px"></div>';
+  if(!tho) h += '<h3>⚙️ Số ngày nuôi</h3>' + oSo('n', 'Gà nuôi mấy ngày thì bán (để tính ngày nhập gà cho kịp dịp lễ)', c.n, 'vd 120');
+  return h;
+}
+function moAL79(){
+  if(!TG.AL79) return;
+  moSheet('📅 Lịch âm, ngày lễ', '<div id="al79">' + veAL79() + '</div>', laTho() ? null : function(fm){
+    var dg = String((D.activeElement || {}).id || ''); if(dg.indexOf('al79-') === 0){ doiAL79(dg === 'al79-d' ? 'd' : 'a'); return false; }   /* đang gõ ô đổi ngày mà bấm Enter */
+    var t = String(giaTri(fm, 'n')).trim(), n = t ? Math.round(soNhap(t)) : 120;
+    if(!(n >= 20 && n <= 400)){ toast('Số ngày nuôi chưa đúng (20 tới 400)'); return false; }
+    A.cai.al79 = { n:n }; luuCai();
+    var o = $('#al79'); if(o) o.innerHTML = veAL79(); toast('Đã lưu số ngày nuôi'); return false;
+  }, '💾 Lưu số ngày nuôi');
+}
+function doiAL79(c){
+  var kq = $('#al79-kq'); if(!kq) return; var d = '', bao = function(t){ kq.innerHTML = '<div class="nho" style="color:var(--bad)">' + t + '</div>'; };
+  if(c === 'a'){
+    var ld = Math.round(soNhap(($('#al79-ad') || {}).value)), lm = Math.round(soNhap(($('#al79-am') || {}).value)), ty = String(($('#al79-ay') || {}).value || '').trim(), ly = ty ? Math.round(soNhap(ty)) : 0, nh = $('#al79-an') && $('#al79-an').checked ? 1 : 0;
+    if(!ty && ld >= 1 && ld <= 30 && lm >= 1 && lm <= 12){ var l0 = TG.AL79.amIso(homNay())[2]; for(var i = 0; i < (nh ? 40 : 12) && !ly; i++){ var d0 = TG.AL79.duongIso(ld, lm, l0 + i, nh); if(d0 && d0 >= homNay() && TG.AL79.amIso(d0)[0] === ld) ly = l0 + i; } }   /* bỏ trống năm ⇒ lần sắp tới */
+    if(!(ld >= 1 && ld <= 30 && lm >= 1 && lm <= 12 && ly >= 1901 && ly <= 2199)){ bao('Nhập ngày âm (1 tới 30), tháng âm (1 tới 12), năm âm lịch để trống hoặc ghi 4 số (vd 2027).'); return; }
+    d = TG.AL79.duongIso(ld, lm, ly, nh);
+    if(!d){ bao('Năm ' + ly + ' không có tháng ' + lm + ' nhuận.'); return; }
+    var a = TG.AL79.amIso(d); if(a[0] !== ld || a[1] !== lm){ bao('Tháng ' + lm + (nh ? ' nhuận' : '') + ' âm năm ' + ly + ' chỉ có 29 ngày.'); return; }
+  } else { d = ($('#al79-d') || {}).value || ''; if(!TG.ngayRaDate(d)){ bao('Chọn ngày dương lịch.'); return; } }
+  var le = TG.AL79.le(d, d), dl = danLe79(d);
+  kq.innerHTML = '<div class="cb xanh"><span class="ic">🌙</span><span class="t">' + thu79(d) + ', <b>' + TG.dmy(d) + '</b> dương lịch<br>= âm lịch <b>' + amChu79(d, true) + '</b>' + (le.length ? '<br>🎉 ' + le.map(function(x){ return esc(x.ten); }).join(', ') : '') + '</span></div>'
+    + dl.map(function(r){ return '<div class="nho">🐔 ' + esc(r.f.name) + ': ' + r.chu + '</div>'; }).join('');
+}
+IC.al79 = IC.lich || IC.them;
 function veTop(){
   var d = new Date(), thu = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'][d.getDay()];
   var dot = { ok:'ok', dang:'dang', loi:'loi' }[A.dongBo] || '';
   $('#tg-top').innerHTML = '<div class="tg-logo"><span class="mk" style="color:#fff">' + IC.dan + '</span><span>Trại Gà <i>Pro</i></span></div>'
     + (laTho() ? '<span class="tg-tho">👷 ' + esc(tenNguoi()) + '</span>' : '')
-    + '<div class="tg-ngay">' + thu + ', ' + TG.dmy(homNay()) + '<br><span class="tg-dot ' + dot + '"></span>' + esc(A.dongBoChu || (A.uid ? 'Đang nối…' : 'Chỉ trên máy này')) + '</div>'
+    + '<div class="tg-ngay"><span data-a="al79" role="button" style="cursor:pointer">' + thu + ', ' + TG.dmy(homNay()) + (TG.AL79 ? '<br>🌙 ' + amChu79(homNay()) + ' âm lịch' : '') + '</span><br><span class="tg-dot ' + dot + '"></span>' + esc(A.dongBoChu || (A.uid ? 'Đang nối…' : 'Chỉ trên máy này')) + '</div>'
     + '<button type="button" class="tg-aa" data-a="coChuDoi" aria-label="Đổi cỡ chữ">Aa</button>';   /* [DEDUNG] */
 }
 function ve(){
@@ -5124,6 +5346,7 @@ function veThem(){
   if(!tho) o.push(['nhapkh', 'nhapKH', 'Kế hoạch nhập lứa', 'ngày đặt giống, ngày nhập gà', '', 'lich'], ['nguon', 'nguonGiong', 'So sánh nguồn giống', 'trại giống nào tốt nhất', '', 'lich']);   /* [TGP29] · [GON20] Chuông nhắc giờ: ở ⚙️ Cài đặt */
   /* [GON19] Số điện, Sổ lô: nằm ở 📦 Kho */
   o.push(['kham', 'kham10', 'Khám bệnh gà', 'chọn dấu hiệu, app gợi ý bệnh', '', 'lich']);   /* [KHAM10] */
+  o.push(['al79', 'al79', 'Lịch âm, ngày lễ', 'Tết, rằm: đàn lúc đó mấy ngày tuổi', '', 'lich']);   /* [AL79] */
   /* [GON19] Báo cáo cuối ngày, Gửi tóm tắt, Người xe ra vào: nằm ở Hôm nay → thẻ 📝 Cuối ngày */
   if(!tho) o.push(['khach', 'khach11', 'Sổ khách mua gà', 'khách quen, đã mua, còn nợ', '', 'tien']);   /* [KH11] */
   o.push(['donhang', 'dh12', 'Soạn đơn đặt cám, thuốc', 'kho sắp hết, gửi đại lý', '', 'ngay']);   /* [TGP37] */
@@ -5755,6 +5978,7 @@ function veDuDoan(id, f, L, ngay){
       }).join('') + '</table></div>';
     if(!b.thieu) h += '<p class="nho muted">⭐ = ngày lời nhất. "Lời thêm" = tiền đàn lớn thêm trừ tiền cám, thuốc, điện, công nuôi thêm, so với bán hết hôm nay.</p>';
   }
+  h += leBan79(f, L, ngay, b);   /* [AL79] */
   var nk = [];
   nk.push('⚖️ Cân nặng theo <b>' + TEN_KG[b.nguonKg] + '</b>' + (b.nguonKg === 'mau' ? ' ngày ' + TG.dmy(b.ngayMau) + (Math.abs(b.hs - 1) >= 0.02 ? ' (đàn ' + (b.hs > 1 ? 'nặng hơn' : 'nhẹ hơn') + ' ' + soVN(Math.abs(b.hs - 1) * 100, 0) + '% so với ' + (duong(L) ? 'số đã thu thập' : 'chuẩn') + ')' : '') : '') + (b.nguonKg !== 'mau' ? '. Cân mẫu đàn để app đoán đúng hơn' : '') + '.');
   nk.push('🌾 Cám theo <b>' + TEN_CAM[b.nguonCam] + '</b>' + (b.nguonCam === 'that' ? ' ' + b.ngayCam + ' ngày qua' + (Math.abs(b.hsCam - 1) >= 0.03 ? ' (ăn ' + (b.hsCam > 1 ? 'nhiều hơn' : 'ít hơn') + ' ' + soVN(Math.abs(b.hsCam - 1) * 100, 0) + '%)' : '') : '') + ': hôm nay khoảng ' + soVN(b.camNay, 1) + ' kg' + (b.giaCam > 0 ? ' × ' + soVN(b.giaCam, 0) + 'đ/kg' + (b.giaCamTu === 'kho' ? ' (giá cám trong kho)' : '') : '') + '.');
@@ -8764,6 +8988,8 @@ function bam13(a, id, c){
     case 'ss13Mo': moSoat13(); return true;
     case 'ss13': (function(){ if(!A.lua[id]){ return; } dongSheet(); sauKhiDong(function(){ if(c) moNhatKy(id, c); else moDan11(id); }); })(); return true;
     case 'mua13': moMua13(); return true;
+    case 'al79': moAL79(); return true;   /* [AL79] */
+    case 'al79Doi': doiAL79(c); return true;
     case 'tc13': moTC13(id); return true;
     case 'nhiet13': layNhiet13(); return true;
     case 'sach13': A.cai.sach13 = A.cai.sach13 === 0 ? 1 : 0; luuCai(); ve(); toast(A.cai.sach13 ? 'Phiếu giao gà có ghi thông tin gà sạch' : 'Phiếu giao gà không ghi thông tin gà sạch'); return true;
@@ -11292,7 +11518,8 @@ function ngayHoi28(cau, nay){
   nay = nay || homNay(); var s = ' ' + boDauThuong(String(cau || '')).replace(/[?!,;:]+/g, ' ').replace(/\s+/g, ' ') + ' ', m, d;
   s = s.replace(/ hum (?=nay |qua |kia |wa )/g, ' hom ').replace(/ (hom|bua|toi|dem|sang|chieu|trua|tuan|thang) wa /g, ' $1 qua ');   /* [TGP79] hum qua, hôm wa */
   s = s.replace(/ (chuong|dan|lo|day|khu|nha|trai|tang|nhom) (\d{1,3})(?= )/g, ' $1 x$2');   /* [TGP77] "chuồng 2 tháng 12": số 2 là tên chuồng */
-  s = s.replace(/ ngay (\d{1,3}) tuoi /g, ' luc $1 ngay tuoi ');   /* [TGP79] "ngày 50 tuổi" = lúc 50 ngày tuổi */
+  s = s.replace(/ ngay (\d{1,3}) tuoi /g, ' luc $1 ngay tuoi ');
+  var l79 = leHoi79(cau, nay); if(l79 && l79.ngay) return l79;   /* [AL79] Tết, rằm, ngày lễ, ngày âm lịch */   /* [TGP79] "ngày 50 tuổi" = lúc 50 ngày tuổi */
   var hop = function(y, mo, da){ if(!(mo >= 1 && mo <= 12 && da >= 1 && da <= 31)) return null; var x = y + '-' + String(mo).padStart(2, '0') + '-' + String(da).padStart(2, '0'); return TG.ngayRaDate(x) && TG.congNgay(x, 0) === x ? x : null; };
   if((m = /(?:^|[^\d])(\d{1,2})\s*[\/\-.]\s*(\d{1,2})(?:\s*[\/\-.]\s*(\d{2,4}))?(?!\d)/.exec(s)) || (m = /(?:ngay\s+)?(\d{1,2})\s+thang\s+(\d{1,2})(?!\d)(?!\s+(?:ngay|tuoi|lan))(?:\s+nam\s+(\d{2,4}))?/.exec(s))){
     if(m[3]){ d = hop(+m[3] < 100 ? 2000 + (+m[3]) : +m[3], +m[2], +m[1]); if(d) return { ngay:d }; }
@@ -11451,7 +11678,7 @@ function tangTB28(f, L){   /* tăng trọng thật gần nhất của đàn */
 }
 function nuocUoc28(f, L, d){ var o = soNgay28(f, L, d); return o && !o.loi && o.nuoc != null ? o : null; }
 Wn.TGP = Wn.TGP || {};
-Object.assign(Wn.TGP, { tenLd21:tenLd21, ngayHoi28:ngayHoi28, soNgay28:soNgay28, chuNgay28:chuNgay28, tangTB28:tangTB28, nuocUoc28:nuocUoc28, tenDuong28:tenDuong28 });
+Object.assign(Wn.TGP, { leHoi79:leHoi79, danLe79:danLe79, leSap79:leSap79, amChu79:amChu79, thu79:thu79, caiAL79:caiAL79, tenLd21:tenLd21, ngayHoi28:ngayHoi28, soNgay28:soNgay28, chuNgay28:chuNgay28, tangTB28:tangTB28, nuocUoc28:nuocUoc28, tenDuong28:tenDuong28 });
 /* [TGP69] hỏi việc, thuốc, bán của 1 ngày bất kỳ (không lưu gì thêm) */
 function banNgay69(f, L, d){   /* số con, kg, tiền bán trong ngày d (bán tay + phiếu cân) */
   var o = { con:0, kg:0, tien:0, lan:0 };
@@ -11743,6 +11970,8 @@ var BAI = [
     'Đàn → Chi tiết → ✏️ Sửa thông tin đàn → 🐓 Trống, mái: ghi số trống, số mái khi đã nhìn ra.\n• Thẻ đàn ở Hôm nay hiện số trống, mái và ngày đếm.\n• Hẹn bán có ô "Lái lấy trống hay mái"; hẹn nhiều hơn số đã đếm thì app nhắc.' },
   { id:'tt79', ten:'↕ Đổi thứ tự đàn', tu:'doi thu tu dan thu tu dan dua dan len dau dua dan len tren dua dan xuong duoi di chuyen dan di chuyen the dan sap xep dan xep dan len xuong', nd:
     'Thẻ 🐔 Đàn → bên phải mỗi đàn có nút ▲ ▼ (máy chủ, khi có từ 2 đàn): bấm ▲ đưa đàn lên trên, ▼ đưa xuống dưới. Thứ tự này dùng chung với Gà Nòi (nút ↕ XẾP bên Gà Nòi): xếp bên nào thì bên kia cũng theo. Thẻ Hôm nay và máy thợ cũng theo thứ tự này.' },
+  { id:'al79', ten:'📅 Lịch âm, ngày lễ, Tết', tu:'lich am am lich ngay am ngay le tet nguyen dan ram mung 1 trung thu ong tao doan ngo vu lan le tet xuat ga dip le ban ga dip tet doi ngay am duong', nd:
+    'Bấm vào ngày ở góc trên (có 🌙 ngày âm) hoặc Thêm → 📅 Lịch âm, ngày lễ. Trang này cho biết: hôm nay ngày mấy âm lịch; các ngày lễ, Tết sắp tới (Tết Nguyên Đán, Ông Táo, rằm tháng Giêng, Giỗ Tổ, Đoan Ngọ, rằm tháng Bảy, Trung Thu, 1/1, 30/4, 1/5, 2/9, Thanh Minh) còn mấy ngày; mỗi đàn đang nuôi lúc đó mấy ngày tuổi, nặng khoảng bao nhiêu; muốn gà đủ số ngày nuôi đúng dịp lễ thì nhập gà con ngày nào (số ngày nuôi sửa ở cuối trang, mặc định 120). Có mùng 1, rằm 2 tháng tới và ô đổi ngày âm sang dương, dương sang âm. Khung 📅 Đoán ngày bán trong mỗi đàn cũng ghi ngày lễ nằm trong bảng. Hỏi trợ lý được: "hôm nay âm lịch bao nhiêu", "Tết là ngày nào", "Tết đàn A được mấy ngày tuổi", "Tết đàn A nặng bao nhiêu", "rằm tháng 7 là ngày nào", "15/8 âm là ngày mấy", "xuất gà đúng ngày lễ nào", "trước Tết 5 ngày gà nặng bao nhiêu", "muốn bán đúng Tết thì nhập gà ngày nào".' },
   { id:'gio25', ten:'🕐 Giờ thợ tới và về', tu:'gio toi gio ve tho toi tho ve may gio toi trai toi trai ve nha gio lam', nd:
     'Máy thợ: thẻ ✋ Chấm công hôm nay → 🚶 Tôi tới trại (lúc tới) và 🏠 Tôi về (lúc về).\n• Máy chủ: thẻ 👷 Chấm công hôm nay hiện giờ tới, giờ về từng thợ; 👷 Chấm công → Chấm từng ngày cũng ghi giờ.\n• Giờ được giữ 45 ngày. Người lạ, xe ra vào thì ghi ở sổ 🚪 Người, xe ra vào.' },
   { id:'lt26', ten:'💊 Cho thuốc đủ ngày', tu:'cho thuoc du ngay lieu trinh dung may ngay lien cho tiep thuoc bo do thuoc dung thuoc nhieu ngay', nd:
@@ -11915,6 +12144,40 @@ function traLoi(cau){
   var all79 = P().danDangNuoi(), mD79 = / lua /.test(k12) ? null : (/ (chuong|day|khu|nha|dan) (\d{1,3})(?! (?:tuan|ngay|thang|kg|ky|ki|lan|lit|nam|gio|phut|do|g|gram|ml|trieu|nghin|ngan|dong|k|tr|chuong|dan) )(?= )/.exec(k12) || / (chuong|day|khu|nha|dan) ([a-df-np-tv-xz])(?= )/.exec(k12));   /* [TGP79] hỏi đàn không có: nói rõ, không trả số đàn khác */
   if(mD79 && all79.length && !TG.hieuCau(cau, all79).dan && !all79.some(function(f){ return (' ' + kd(String(f.name || '')).replace(/[^a-z0-9]+/g, ' ') + ' ').indexOf(' ' + mD79[2] + ' ') >= 0; }))
     return 'Không thấy đàn "' + mD79[1].replace('chuong', 'chuồng').replace('day', 'dãy').replace('nha', 'nhà').replace('dan', 'đàn') + ' ' + mD79[2] + '" đang nuôi. Các đàn đang nuôi: ' + all79.map(function(f){ return f.name; }).join(', ') + '. Anh hỏi lại theo tên đàn giúp mình.';
+  /* [AL79] lịch âm, ngày lễ, Tết: ngày nào, còn mấy ngày, đàn lúc đó mấy ngày tuổi; đổi ngày âm dương; nhập gà cho kịp dịp lễ */
+  var le79 = P().leHoi79 ? P().leHoi79(cau, ngay) : null, k79 = k12.replace(/ an tet /g, ' tet ').replace(/ con (?:bao nhieu|may|nhieu) (?=ngay |hom |bua |tuan |thang )/g, ' con_ngay ').replace(/ trung thu /g, ' trungthu ').replace(/ trung (?=voi |tet |ngay |dip |le |vao |ram |lich )/g, ' dung ');
+  var so79 = coTu(k79, [' cam ', ' an ', ' nuoc ', ' uong ', ' chet ', ' loai ', ' thuoc ', ' vaccine ', ' vac xin ', ' vacxin ', ' vacin ', ' benh ', ' nhiet ', ' tien ', ' loi ', ' lo ', ' gia ', ' con bao nhieu ', ' con lai ', ' bao nhieu con ', ' may con ', ' viec ', ' lam gi ', ' nang ', ' can ', ' ky ', ' kg ', ' ki ', ' ban duoc bao nhieu ', ' ban bao nhieu ', ' trung ', ' ghi ', ' tang ']), hoiCho79 = coTu(k79, [' o dau ', ' cho nao ', ' cach xem ', ' mo o dau ', ' xem o dau ', ' nut nao ', ' bam vao dau ', ' bam dau ', ' o muc nao ']);
+  var nhap79 = coTu(k79, [' nhap ga ', ' nhap giong ', ' nhap con ', ' nhap lua ', ' tha ga ', ' dat giong ', ' bat dau nuoi ', ' nuoi tu ngay nao ', ' nuoi tu khi nao ', ' xuong giong ', ' nhap vao ngay nao ', ' nhap ngay nao ', ' nhap khi nao ']);
+  var amH79 = coTu(k79, [' am lich ', ' lich am ', ' ngay am ', ' may am ', ' bao nhieu am ', ' thang am ', ' duong lich ', ' lich duong ', ' ngay duong ', ' may duong ', ' mung may ']);
+  var fmt79 = function(d){ return P().thu79(d) + ', ' + TG.dmy(d); };
+  var cn79 = function(d){ var c = TG.cachNgay(ngay, d); return c > 0 ? 'còn ' + c + ' ngày nữa' : c === 0 ? 'là hôm nay' : 'đã qua ' + (-c) + ' ngày'; };
+  var dl79 = function(d){ var x = P().danLe79(d, ds); return x.length ? '\nLúc đó:\n' + x.map(function(r){ return '▪ ' + r.f.name + ': ' + r.chu; }).join('\n') : ''; };
+  if(le79 && le79.loiAm) return 'Ngày ' + le79.ld + ' tháng ' + le79.lm + ' âm lịch không có trong năm này (tháng đó chỉ có 29 ngày). Anh xem lại ngày giúp mình.';
+  if(!le79 && nhap79 && coTu(k79, [' ban ', ' xuat '])){ var hd79n = P().ngayHoi28(cau, ngay); if(hd79n && hd79n.ngay && hd79n.ngay > ngay) le79 = { ngay:hd79n.ngay, ten:'Ngày ' + TG.dm(hd79n.ngay), am:P().amChu79(hd79n.ngay), le:true }; }
+  if(le79 && le79.ngay && nhap79 && !coTu(k79, [' kho ', ' bao nhieu bao ', ' may bao '])){
+    var n79 = P().caiAL79().n, nh79 = TG.congNgay(le79.ngay, -n79);
+    return le79.ten + ' là ' + fmt79(le79.ngay) + ' (' + le79.am + ' âm lịch).\nMuốn gà đủ ' + n79 + ' ngày tuổi đúng ngày đó thì nhập gà con ngày ' + fmt79(nh79) + '.'
+      + (nh79 < ngay ? '\nNgày đó đã qua. Nếu nhập hôm nay thì tới ' + le79.ten + ' gà được ' + TG.cachNgay(ngay, le79.ngay) + ' ngày tuổi.' : nh79 === ngay ? '\nTức là nhập ngay hôm nay.' : ' ' + 'Còn ' + TG.cachNgay(ngay, nh79) + ' ngày nữa tới ngày nhập.')
+      + '\nSố ngày nuôi ' + n79 + ' ngày: sửa ở Thêm → 📅 Lịch âm, ngày lễ.' + (tho ? '' : ' Lên kế hoạch ở Thêm → 🐣 Kế hoạch nhập lứa.');
+  }
+  if(le79 && le79.ngay && le79.amSpec && !so79)
+    return le79.ten + ' là ' + fmt79(le79.ngay) + ' dương lịch, ' + cn79(le79.ngay) + '.' + (le79.le ? '' : (function(){ var l = TG.AL79.le(le79.ngay, le79.ngay); return l.length ? ' Ngày đó là ' + l.map(function(x){ return x.ten; }).join(', ') + '.' : ''; })()) + dl79(le79.ngay);
+  var ban79 = coTu(k79, [' ban ', ' xuat ', ' kip ']);
+  if(le79 && le79.ngay && le79.le && !so79)
+    return le79.ten + ': ' + fmt79(le79.ngay) + ' (' + le79.am + ' âm lịch), ' + cn79(le79.ngay) + '.' + dl79(le79.ngay) + (ban79 && le79.ngay > ngay && ds.length ? '\nĐàn nào không có dấu ⚠️ thì lúc đó đã qua ngày ngưng thuốc, bán được (nếu từ nay không cho thêm thuốc có ngày ngưng). Ngày bán lời nhất: Đàn → Chi tiết → 📅 Đoán ngày bán.' : '') + '\nXem các ngày lễ khác: Thêm → 📅 Lịch âm, ngày lễ.';
+  if(amH79 && !so79 && !hoiCho79){
+    var h79a = P().ngayHoi28(cau, ngay), d79a = h79a && h79a.ngay ? h79a.ngay : ngay, l79a = TG.AL79.le(d79a, d79a);
+    return (d79a === ngay ? 'Hôm nay ' : '') + fmt79(d79a) + ' là ' + P().amChu79(d79a, true) + ' (âm lịch).' + (l79a.length ? ' Ngày đó là ' + l79a.map(function(x){ return x.ten; }).join(', ') + '.' : '');
+  }
+  if(coTu(k79, [' nam con gi ', ' nam nay la nam gi ', ' nam nay nam gi ', ' nam nay la nam con gi ', ' nam sau la nam gi ', ' nam sau nam con gi ', ' nam sau la nam con gi ', ' nam am lich ', ' nam nay tuoi gi ', ' nam gi ']) && !so79){
+    var a79 = TG.AL79.amIso(ngay), tet79 = TG.AL79.duongIso(1, 1, a79[2] + 1);
+    return 'Năm âm lịch bây giờ là năm ' + TG.AL79.tenNam(a79[2]) + '. Từ Tết ' + TG.dmy(tet79) + ' là năm ' + TG.AL79.tenNam(a79[2] + 1) + '.';
+  }
+  if(coTu(k79, [' ngay le ', ' le tet ', ' cac le ', ' dip le ', ' le sap toi ', ' le nao ', ' le gi ', ' nhung ngay le ', ' cac ngay le ', ' ngay nghi le ']) && !so79){
+    var ds79 = P().leSap79(ngay, 200).filter(function(x){ return !x.phu; }).slice(0, 8);
+    return 'Ngày lễ, Tết sắp tới:\n' + ds79.map(function(x){ return '▪ ' + x.ten + ': ' + TG.dm(x.ngay) + ' (' + x.am + ' âm), ' + cn79(x.ngay) + (coTu(k79, [' ban ', ' xuat ']) ? P().danLe79(x.ngay, ds).map(function(r){ return '\n   ' + r.f.name + ': ' + r.chu; }).join('') : ''); }).join('\n')
+      + '\nHỏi "Tết đàn A được mấy ngày tuổi" hoặc xem Thêm → 📅 Lịch âm, ngày lễ để biết mỗi đàn lúc đó mấy ngày tuổi, nặng khoảng bao nhiêu.';
+  }
   if(coTu(k12, [' chet tu ngay nao ', ' chet tu khi nao ', ' chet tu hom nao ', ' bat dau chet ', ' chet tu bao gio ', ' ngay nao chet ', ' hom nao chet ', ' nhung ngay chet ', ' ngay nao co chet ']) && !coTu(k12, [' nhat ', ' tuan ', ' thang ', ' bao nhieu ', ' may con '])){   /* [TGP79] những ngày có chết */
     moi(function(f, L){ var nk = TG.laObj(L.nk) ? L.nk : {}, ds = Object.keys(nk).filter(function(d){ return nk[d] && +nk[d].chet > 0; }).sort();
       return tieu(f) + (ds.length ? 'có chết ' + ds.length + ' ngày, ngày đầu ' + TG.dm(ds[0]) + ' (' + Math.round(+nk[ds[0]].chet) + ' con); gần nhất: ' + ds.slice(-6).map(function(d){ return TG.dm(d) + ' ' + Math.round(+nk[d].chet) + ' con'; }).join(', ') + '.' : 'chưa ghi ngày nào có gà chết.'); });
@@ -11922,7 +12185,7 @@ function traLoi(cau){
   }
   if(coTu(k12, [' may gio roi ', ' bay gio la may gio ', ' bay gio may gio ', ' hom nay ngay may ', ' hom nay la ngay ', ' hom nay ngay bao nhieu ', ' hom nay thu may ', ' hom nay la thu ', ' nay ngay may ', ' nay thu may ']) || /^ (?:ngay may|thu may|may gio)(?: roi)? $/.test(k12)){   /* [TGP79] */
     var t79 = new Date(), th79 = ['chủ nhật', 'thứ hai', 'thứ ba', 'thứ tư', 'thứ năm', 'thứ sáu', 'thứ bảy'][t79.getDay()];
-    return 'Bây giờ ' + String(t79.getHours()).padStart(2, '0') + ':' + String(t79.getMinutes()).padStart(2, '0') + ', ' + th79 + ' ngày ' + TG.dmy(ngay) + ' (giờ của máy).' + (P().danDangNuoi().length ? '\n' + P().danDangNuoi().map(function(f){ return '▪ ' + f.name + ': ' + TG.tuoi(f.hatch, ngay) + ' ngày tuổi.'; }).join('\n') : '');
+    return 'Bây giờ ' + String(t79.getHours()).padStart(2, '0') + ':' + String(t79.getMinutes()).padStart(2, '0') + ', ' + th79 + ' ngày ' + TG.dmy(ngay) + (TG.AL79 ? ' (âm lịch ' + P().amChu79(ngay) + ')' : '') + ' (giờ của máy).' + (P().danDangNuoi().length ? '\n' + P().danDangNuoi().map(function(f){ return '▪ ' + f.name + ': ' + TG.tuoi(f.hatch, ngay) + ' ngày tuổi.'; }).join('\n') : '');
   }
   if(coTu(k12, [' gia ban ', ' ban gia ', ' ban 1 ky ', ' ban moi ky ', ' ban duoc gia ', ' ban mot ky ', ' 1 ky ban ', ' moi ky ban ', ' ban ky bao nhieu ']) && !coTu(k12, [' thi loi ', ' thi lai ', ' hoa von ', ' thi khong lo ', ' cho ', ' ngoai ', ' cach ', ' o dau ', ' sua ', ' ghi ']) && !kh72Tam79(k12)){   /* [TGP79] giá bán mỗi ký đã bán, giá đang dùng để ước */
     if(tho) return 'Máy thợ không xem tiền.';
@@ -14157,7 +14420,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2027-01-01-TGP102";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2027-01-01-TGP103";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -15039,7 +15302,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2027-01-01-TGP102";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2027-01-01-TGP103";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
