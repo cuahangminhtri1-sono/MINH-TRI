@@ -2,6 +2,12 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+<script>/* [CVT1] đang mở bảng chọn vị trí thì nút Trở về ◁ chỉ lui trong bảng đó (khối nằm cuối trang) */
+window.__cvtNghe=1;window.addEventListener('popstate',function(e){try{
+  var mo=document.getElementById('cvt-nen');if(window.__cvtPop&&window.__cvtPop(e)){e.stopImmediatePropagation();return;}
+  if(mo&&!mo.isConnected){   /* bấm Trở về 2 lần liền trong bảng vị trí: lượt thứ hai chỉ đóng bảng, GIỮ phiếu đang sửa (chữ chưa lưu) + trả lại lượt của phiếu */
+    e.stopImmediatePropagation();var s=document.getElementById('tg-sheet');if(s&&s.classList.contains('mo'))history.pushState({tgsh:1},'');}
+}catch(x){}},true);</script>
 <script id="qtc-tach">
 /* ═════ [QTC-TACH] GÀ NÒI QTC GHI RIÊNG — không dùng chung dữ liệu với Gà Nòi QT (kho GA-NOI) ═════
    Chỉ chạy khi trang nằm trong /MINH-TRI/ (Gà Nòi QTC + Trại của QTC). Ở GA-NOI (QT) khối này tự tắt ⇒ QT y như cũ.
@@ -2730,7 +2736,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2027-01-01-TGP103';
+window.TGP_VER = '2027-01-01-TGP104';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -7200,7 +7206,7 @@ function moXemPg8(id){
   var h = '<div style="background:#fff;color:#111;border-radius:12px;padding:12px;border:1px solid var(--line)">' + htmlPg8(p, false) + '</div>'
     + (nhCai8() ? '' : '<p class="nho muted">Chưa có mã QR: ghi 🏦 Tài khoản nhận tiền ở danh sách phiếu.</p>')
     + '<div class="bar"><button class="btn pri" type="button" data-a="pg8Anh" data-c="' + esc(p.id) + '">🖼 Gửi ảnh phiếu</button><button class="btn" type="button" data-a="pg8In" data-c="' + esc(p.id) + '">🖨 In phiếu</button><button class="btn" type="button" data-a="pg8Chu" data-c="' + esc(p.id) + '">📤 Gửi chữ</button></div>'
-    + '<div class="bar"><button class="btn nhe" type="button" data-a="pg8Sua" data-c="' + esc(p.id) + '">✏️ Sửa</button><button class="btn nhe" type="button" data-a="pg8Xoa" data-c="' + esc(p.id) + '">🗑 Xoá phiếu</button></div>';
+    + '<div class="bar"><button class="btn nhe" type="button" data-a="pg8Sua" data-c="' + esc(p.id) + '">✏️ Sửa</button><button class="btn nhe" type="button" data-a="pg8Xoa" data-c="' + esc(p.id) + '">🗑 Xoá phiếu</button>' + vtNut11(vtKhach11(p.khach)) + '</div>';
   moSheet('🧾 Phiếu giao gà số ' + p.so, h);
   PG8.qr = null; var q = qr8(p);
   if(q) try{ var im = new Image(); im.crossOrigin = 'anonymous'; im.onload = function(){ PG8.qr = { url:q, im:im }; }; im.src = q; }catch(e){}   /* tải sẵn mã QR để gắn vào ảnh phiếu (máy chủ ảnh cho chép mới gắn được) */
@@ -7925,7 +7931,7 @@ Wn.TGP.moKham10 = moKham10; Wn.TGP.khamTinh10 = khamTinh10; Wn.TGP.khamChu10 = k
    15. [BC11] Thợ báo cáo cuối ngày: A.kho.bc [{ id, ngay, ai, ok:[mã việc], la, ghi, anh:[mã ảnh], luc }] · ảnh dùng chung kho ảnh gà bệnh (lua:'bc11').
    16. [LA11] Bảng "Hôm nay có gì lạ": gom mọi cảnh báo + soát quên (nhật ký, việc hôm qua, báo cáo, ra vào chưa sát trùng) · bấm dòng mở đúng chỗ.
    17. [ZL11] Gửi tóm tắt ngày qua Zalo: chữ soạn sẵn (không có tiền), bấm Gửi chọn Zalo, hoặc chép.
-   18. [KH11] Sổ khách mua gà: A.kho.khach [{ id, ten, sdt, dc, ghi, luc }] + gom từ phiếu cân, lần bán tay, phiếu giao (nợ) · nhắc gọi khách khi đàn sắp bán.
+   18. [KH11] Sổ khách mua gà: A.kho.khach [{ id, ten, sdt, dc, ghi, luc, viTri }] (viTri: khối [CVT1], khác A.cai.viTri là vị trí trại để xem trời) + gom từ phiếu cân, lần bán tay, phiếu giao (nợ) · nhắc gọi khách khi đàn sắp bán.
    19. [MT11] Mục tiêu lời mỗi lứa: L.loiMT11 (đ/con) · so với lời ước khi bán · giá bán cần để đạt.
    20. [RV11] Sổ người, xe ra vào: A.kho.rv [{ id, ngay, gio, loai, ten, viec, bien, sat, khac, ai, luc }] · nhắc chưa sát trùng, vừa đi trại khác.
    ═══════════════════════════════════════════════════════════════════════════════════════════ */
@@ -8052,7 +8058,7 @@ function guiChu11(t, td){
 var KH11 = { tim:'' };
 function dsKhachLuu11(){ return (Array.isArray(A.kho.khach) ? A.kho.khach : []).filter(function(x){ return x && x.id && x.ten && !x.xoa; }); }
 function tongKhach11(){
-  var m = {}, them = function(ten){ ten = String(ten || '').trim(); if(!ten) return null; var k = boDauThuong(ten); return m[k] || (m[k] = { k:k, ten:ten, sdt:'', dc:'', ghi:'', id:'', lan:0, con:0, kg:0, tien:0, cuoi:'', no:0 }); };
+  var m = {}, them = function(ten){ ten = String(ten || '').trim(); if(!ten) return null; var k = boDauThuong(ten); return m[k] || (m[k] = { k:k, ten:ten, sdt:'', dc:'', ghi:'', id:'', lan:0, con:0, kg:0, tien:0, cuoi:'', no:0, viTri:null, luc:0 }); };
   var mua = function(ten, ngay, con, kg, tien){ var o = them(ten); if(!o) return; o.lan++; o.con += +con || 0; o.kg += +kg || 0; o.tien += +tien || 0; if(String(ngay) > o.cuoi) o.cuoi = String(ngay); };
   for(var id in A.lua) if(TG.own(A.lua, id)){
     var L = A.lua[id]; if(!L || L.xoa) continue;
@@ -8060,12 +8066,23 @@ function tongKhach11(){
     (Array.isArray(L.ban) ? L.ban : []).forEach(function(b){ if(b) mua(b.khach, b.ngay, b.con, b.kg, b.tien); });
   }
   try{ dsPg8().forEach(function(p){ var o = them(p.khach); if(!o) return; o.no += conTra8(p); if(p.sdt && !o.sdt) o.sdt = p.sdt; if(!o.lan && String(p.ngay) > o.cuoi) o.cuoi = String(p.ngay); }); }catch(e){}
-  dsKhachLuu11().forEach(function(x){ var o = them(x.ten); o.ten = x.ten; o.id = x.id; if(x.sdt) o.sdt = x.sdt; o.dc = x.dc || ''; o.ghi = x.ghi || ''; });
+  dsKhachLuu11().forEach(function(x){ var o = them(x.ten); o.ten = x.ten; o.id = x.id; if(x.sdt) o.sdt = x.sdt; o.dc = x.dc || ''; o.ghi = x.ghi || ''; o.viTri = vtSach11(x.viTri); o.luc = +x.luc || 0; });
   return Object.keys(m).map(function(k){ return m[k]; }).sort(function(a, b){ return (b.tien - a.tien) || String(b.cuoi).localeCompare(String(a.cuoi)); });
 }
+/* [VT1] vị trí khách: nằm trong hồ sơ khách (xoá khách là mất theo). Khách chưa có vị trí mà phiếu Cân Gà trên máy này có (ghi sau lần sửa hồ sơ) ⇒ dùng vị trí trong phiếu, chỉ đọc. */
+function vtSach11(v){ try{ return ChonViTri.sach(v); }catch(e){ return null; } }
+function themVt11(ds){
+  var m = {}, h = ds.some(function(o){ return !o.viTri; }) ? LS(K.hist, []) : []; if(!Array.isArray(h)) return ds;
+  h.forEach(function(r){ var s = r && r.state, v = s && s.viTri ? vtSach11(s.viTri) : null, k = v && s.customer ? boDauThuong(String(s.customer.name || '').trim()) : ''; if(k && (!m[k] || (+r.savedAt || 0) >= m[k].sv)) m[k] = { v:v, sv:+r.savedAt || 0 }; });
+  ds.forEach(function(o){ var x = TG.own(m, o.k) ? m[o.k] : null; if(!o.viTri && x && x.sv > o.luc) o.viTri = x.v; });
+  return ds;
+}
+function vtNut11(v){ try{ return ChonViTri.nut(v, 'Chỉ đường'); }catch(e){ return ''; } }
+function vtKhach11(ten){ var k = boDauThuong(String(ten || '').trim()), o = k ? themVt11(tongKhach11().filter(function(q){ return q.k === k; }))[0] : null; return o ? o.viTri : null; }
+function moKhachTim11(tim){ KH11.tim = tim || ''; moKhach11(); }
 function sdtSach11(s){ return String(s || '').replace(/[^0-9+]/g, '').slice(0, 15); }
 function veKhach11(){
-  var tim = boDauThuong(KH11.tim), ds = tongKhach11().filter(function(o){ return !tim || (o.k + ' ' + o.sdt).indexOf(tim) >= 0; });
+  var tim = boDauThuong(KH11.tim), ds = tongKhach11().filter(function(o){ return !tim || (o.k + ' ' + o.sdt).indexOf(tim) >= 0; }); themVt11(ds);
   var h = '<div class="f"><input id="kh11-tim" value="' + esc(KH11.tim) + '" placeholder="🔎 Tìm tên, số điện thoại…"></div>';
   if(!ds.length) return h + '<div class="rong">' + (tim ? 'Không thấy khách này.' : 'Chưa có khách. Khi bán gà ghi tên khách (phiếu cân, ghi tay) thì khách tự vào sổ. Hoặc bấm ➕ Thêm khách.') + '</div>';
   return h + '<ul class="ds">' + ds.map(function(o){
@@ -8074,7 +8091,7 @@ function veKhach11(){
       + '<div class="nho">' + (o.lan ? 'Mua ' + o.lan + ' lần · ' + soVN(o.con, 0) + ' con' + (o.kg > 0 ? ' · ' + soVN(o.kg, 1) + ' kg' : '') + (o.tien > 0 ? ' · ' + tien(o.tien) : '') : 'Chưa mua lần nào') + '</div>'
       + (o.cuoi ? '<div class="nho muted">Lần gần nhất ' + TG.dmy(o.cuoi) + (o.dc ? ' · ' + esc(o.dc) : '') + '</div>' : o.dc ? '<div class="nho muted">' + esc(o.dc) + '</div>' : '')
       + (o.no > 0 ? '<div class="nho" style="color:var(--bad);font-weight:700">Còn nợ ' + tien(o.no) + '</div>' : '') + (o.ghi ? '<div class="nho muted">' + esc(o.ghi) + '</div>' : '') + '</div>'
-      + (s ? '<a class="btn nho" href="tel:' + esc(s) + '">📞 Gọi</a>' : '') + '</li>';
+      + (s || o.viTri ? '<div style="display:flex;flex-direction:column;gap:6px;align-items:stretch">' + (s ? '<a class="btn nho" href="tel:' + esc(s) + '">📞 Gọi</a>' : '') + vtNut11(o.viTri) + '</div>' : '') + '</li>';
   }).join('') + '</ul>';
 }
 function moKhach11(){
@@ -8082,9 +8099,9 @@ function moKhach11(){
   moSheet('👥 Sổ khách mua gà', '<div class="bar"><button class="btn pri" type="button" data-a="kh11Them">➕ Thêm khách</button><button class="btn" type="button" data-a="kh11Bao">📣 Soạn tin báo có gà bán</button></div><div id="kh11">' + veKhach11() + '</div>');
 }
 function moSuaKhach11(k){
-  var o = k ? tongKhach11().filter(function(q){ return q.k === k; })[0] : null, x = o && o.id ? dsKhachLuu11().filter(function(q){ return q.id === o.id; })[0] : null;
+  var o = k ? themVt11(tongKhach11().filter(function(q){ return q.k === k; }))[0] : null, x = o && o.id ? dsKhachLuu11().filter(function(q){ return q.id === o.id; })[0] : null;
   var h = '<div class="grid2">' + oChu('ten', 'Tên khách', o ? o.ten : '', 'vd Chú Sáu Chợ Lách') + oChu('sdt', 'Số điện thoại', o ? o.sdt : '', 'vd 0912345678') + '</div>'
-    + oChu('dc', 'Ở đâu', o ? o.dc : '', 'vd Chợ Bến Tre') + oChu('ghi', 'Ghi chú (thích gà nào, trả tiền ra sao…)', o ? o.ghi : '', '')
+    + oChu('dc', 'Ở đâu', o ? o.dc : '', 'vd Chợ Bến Tre') + ChonViTri.o('kh11-vt', o ? o.viTri : null, { dc:'#tg-sheet [name="dc"]', nhan:'Vị trí của khách', rong:'Chọn vị trí của khách trên bản đồ' }) + oChu('ghi', 'Ghi chú (thích gà nào, trả tiền ra sao…)', o ? o.ghi : '', '')
     + (o && o.lan ? '<p class="nho muted">Đã mua ' + o.lan + ' lần, ' + soVN(o.con, 0) + ' con' + (o.tien > 0 ? ', ' + tien(o.tien) : '') + '. Sửa tên ở đây không đổi tên trong các phiếu bán cũ.</p>' : '')
     + (x ? '<button class="btn nhe full" type="button" data-a="kh11Xoa" data-c="' + esc(x.id) + '" style="margin:8px 0">🗑 Xoá khỏi sổ</button>' : '');
   moSau8(function(){
@@ -8093,7 +8110,7 @@ function moSuaKhach11(k){
       if(!Array.isArray(A.kho.khach)) A.kho.khach = [];
       var y = x || A.kho.khach.filter(function(q){ return q && !q.xoa && boDauThuong(q.ten) === boDauThuong(ten); })[0] || null;
       if(!y){ y = { id:TG.idMoi('kh') }; A.kho.khach.push(y); }
-      Object.assign(y, { ten:ten, sdt:chuSach8(giaTri(fm, 'sdt'), 20), dc:chuSach8(giaTri(fm, 'dc'), 80), ghi:chuSach8(giaTri(fm, 'ghi'), 150), luc:Date.now() });
+      Object.assign(y, { ten:ten, sdt:chuSach8(giaTri(fm, 'sdt'), 20), dc:chuSach8(giaTri(fm, 'dc'), 80), ghi:chuSach8(giaTri(fm, 'ghi'), 150), viTri:ChonViTri.lay('kh11-vt') || (o ? null : vtSach11(y.viTri)), luc:Date.now() });
       luuKho(); toast('Đã lưu khách ' + ten); laiSau8(moKhach11);
     });
   });
@@ -8325,7 +8342,7 @@ D.addEventListener('input', function(e){
 });
 IC.bc = IC.nay || IC.them; IC.tomtat = IC.bao || IC.them; IC.rv = IC.them; IC.khach = IC.tien || IC.them;
 Wn.TGP.dsBc11 = dsBc11; Wn.TGP.bcNgay11 = bcNgay11; Wn.TGP.moBc11 = moBc11; Wn.TGP.thieu11 = thieu11; Wn.TGP.tomTat11 = tomTat11; Wn.TGP.moTomTat11 = moTomTat11;
-Wn.TGP.tongKhach11 = tongKhach11; Wn.TGP.moKhach11 = moKhach11; Wn.TGP.banSap11 = banSap11; Wn.TGP.uocMT11 = uocMT11; Wn.TGP.mtLua11 = mtLua11; Wn.TGP.moMT11 = moMT11;
+Wn.TGP.tongKhach11 = tongKhach11; Wn.TGP.themVt11 = themVt11; Wn.TGP.moKhachTim11 = moKhachTim11; Wn.TGP.moKhach11 = moKhach11; Wn.TGP.banSap11 = banSap11; Wn.TGP.uocMT11 = uocMT11; Wn.TGP.mtLua11 = mtLua11; Wn.TGP.moMT11 = moMT11;
 Wn.TGP.dsRv11 = dsRv11; Wn.TGP.moRv11 = moRv11; Wn.TGP.canhBaoNay11 = canhBaoNay11; Wn.TGP.canhBao11 = canhBao11; Wn.TGP.LA11 = LA11;
 /* ═══════════════ [TGP37] 7 MÓN ĐỂ APP LÀM THAY NGƯỜI (23/12/2026) — MINH TRÍ chọn cả 7 + nói để ghi ở mọi ô.
    21. [DOC12] App đọc to việc cho thợ (giọng đọc của điện thoại, tiếng Việt) · chuông reo cũng đọc việc.
@@ -11903,8 +11920,8 @@ var BAI = [
     'Hôm nay → 🔔 Hôm nay có gì lạ: gom mọi điều cần để ý của cả trại, dòng đỏ (gấp) lên trước.\n• Soát cả chuyện quên: hôm qua chưa ghi số gà chết, vaccine hay thuốc hôm qua chưa đánh dấu đã cho, chiều rồi chưa ghi số chết, thợ chưa báo cáo.\n• Người, xe vào trại chưa sát trùng; người mới từ trại gà khác, chợ gà vào thì nhắc theo dõi đàn 5 ngày.\n• Bấm vào dòng nào là mở đúng chỗ: đàn, kho, sổ ra vào, báo cáo…\n• Không có gì thì hiện ✅ Chưa thấy gì lạ. App chỉ soát đúng khi mỗi ngày ghi nhật ký và bấm ✓ việc đã làm.' },
   { id:'tomtat11', ten:'📤 Gửi tóm tắt ngày qua Zalo', tu:'tom tat gui zalo gui tom tat bao chu gui cho chu tin nhan tom tat hom nay', chi:'tomtat11', nd:
     'Hôm nay → thẻ 📝 Cuối ngày → 📤 Gửi tóm tắt qua Zalo.\n• App soạn sẵn: từng đàn còn bao nhiêu con, chết bao nhiêu, cám, nước, việc đã làm, điều cần để ý, báo cáo của thợ, người xe vào trại. Không có tiền bạc.\n• Sửa chữ được. Bấm 📤 Gửi rồi chọn Zalo, chọn người nhận. Máy không hiện Zalo thì bấm 📋 Chép rồi dán vào Zalo.\n• Thợ lưu báo cáo cuối ngày xong thì app mở sẵn bảng này để gửi chủ.' },
-  { id:'khach11', ten:'👥 Sổ khách mua gà', tu:'so khach khach mua ga khach quen khach hang so dien thoai khach goi khach bao khach no khach', chi:'khach11', nd:
-    'Thêm → 👥 Sổ khách mua gà (máy chủ).\n• Khách tự vào sổ khi bán gà có ghi tên khách (phiếu cân, bán ghi tay). Mỗi khách: mua mấy lần, bao nhiêu con, ký, tiền, lần gần nhất. Khách còn nợ xem ở ⚖️ Cân → Sổ.\n• ➕ Thêm khách hoặc bấm vào tên để ghi số điện thoại, ở đâu, ghi chú. Có số thì bấm 📞 Gọi.\n• 📣 Soạn tin báo có gà bán: app soạn sẵn số con, ký, ngày bán, bấm 📤 Gửi chọn Zalo gửi khách.\n• Đàn sắp bán (còn 7 ngày) thì Hôm nay nhắc báo khách quen.' },
+  { id:'khach11', ten:'👥 Sổ khách mua gà', tu:'so khach khach mua ga khach quen khach hang so dien thoai khach goi khach bao khach no khach vi tri khach nha khach dia chi khach chi duong google maps ban do', chi:'khach11', nd:
+    'Thêm → 👥 Sổ khách mua gà (máy chủ).\n• Khách tự vào sổ khi bán gà có ghi tên khách (phiếu cân, bán ghi tay). Mỗi khách: mua mấy lần, bao nhiêu con, ký, tiền, lần gần nhất. Khách còn nợ xem ở ⚖️ Cân → Sổ.\n• ➕ Thêm khách hoặc bấm vào tên để ghi số điện thoại, ở đâu, ghi chú. Có số thì bấm 📞 Gọi.\n• 📍 Chọn vị trí của khách: bấm vào tên khách → 📍 Chọn vị trí của khách trên bản đồ → lấy chỗ đang đứng, dán link Google Maps hoặc tự ghim trên bản đồ → Lưu. Có vị trí thì bên cạnh tên khách có nút 📍 Chỉ đường, bấm là Google Maps dẫn đường. Phiếu giao gà của khách đó cũng có nút này. Không chọn vẫn lưu được. Vị trí không in lên phiếu, không gửi cho ai. Xoá khách khỏi sổ là vị trí mất theo.\n• 📣 Soạn tin báo có gà bán: app soạn sẵn số con, ký, ngày bán, bấm 📤 Gửi chọn Zalo gửi khách.\n• Đàn sắp bán (còn 7 ngày) thì Hôm nay nhắc báo khách quen.' },
   { id:'muctieu11', ten:'🎯 Mục tiêu lời mỗi lứa', tu:'muc tieu loi muc tieu loi bao nhieu mong loi dat muc tieu loi moi con', chi:'muctieu11', nd:
     'Chi tiết đàn → 🎯 Mục tiêu lời → Đặt mong lời mỗi con bao nhiêu (máy chủ). App nhân với số con lúc thả ra mục tiêu cả lứa.\n• App so với lời ước khi bán (theo đoán ngày bán lời nhất, cần có giá bán dự kiến hoặc giá gà ngoài chợ): hơn hay kém mục tiêu bao nhiêu, thanh màu cho dễ nhìn.\n• Kém mục tiêu thì app tính giá bán cần khoảng bao nhiêu mỗi ký để đạt. Kém trên 10% thì Hôm nay nhắc.\n• Lứa đã xong thì so bằng lời thật.' },
   { id:'ravao11', ten:'🚪 Sổ người, xe ra vào trại (chống bệnh)', tu:'ra vao nguoi ra vao xe ra vao so ra vao sat trung khach vao trai xe vao trai an toan sinh hoc chong benh', chi:'ravao11', nd:
@@ -12003,7 +12020,7 @@ var BAI = [
     '📦 Kho → 📦 Kiểm kho đếm thật. Ra kho đếm thật từng món (bao cám, chai thuốc…), ghi số đếm được. Món không đếm thì để trống.\n• App so với sổ kho: lệch (thiếu hoặc dư) thì máy chủ thấy dòng nhắc ở 🔔 Hôm nay có gì lạ.\n• Lâu 7 ngày chưa kiểm thì app nhắc.\n• App không tự sửa sổ kho: lệch thì chủ xem lại phiếu nhập, xuất cho đúng.' },
   { id:'ss13', ten:'🔎 Soát số ghi sai', tu:'soat so ghi sai ghi nham so la sai so nhap nham kiem tra so lieu', chi:'ss13', nd:
     'Máy chủ: Thêm → 🔎 Soát số ghi sai. App tự tìm chỗ có vẻ ghi nhầm:\n• Chết + loại cộng lại nhiều hơn số thả.\n• Một ngày chết hơn 1/5 đàn.\n• Ghi vào ngày sau hôm nay.\n• Cám 1 ngày gấp 3 lần ngày thường.\n• Cân mẫu nhỏ hơn lần trước.\n• 3 ngày quên ghi nước.\nBấm từng dòng để mở chỗ sửa. Những dòng này cũng hiện ở 🔔 Hôm nay có gì lạ.' },
-  { id:'tt13', ten:'🌧 Báo bệnh theo thời tiết', tu:'benh theo thoi tiet thoi tiet mua am nom troi tro lanh nong lanh that thuong du bao benh', chi:'tt13', nd:
+  { id:'tt13', ten:'🌧 Báo bệnh theo thời tiết', tu:'benh theo thoi tiet thoi tiet mua am nom troi tro lanh nong lanh that thuong du bao benh vi tri trai luu vi tri trai', chi:'tt13', nd:
     'Chủ trại lưu vị trí trại một lần (Cài đặt → 📍 Lưu vị trí trại). App xem dự báo 4 ngày tới:\n• Mưa nhiều, ẩm cao 2 ngày trở lên: nhắc phòng cầu trùng, nấm phổi (giữ trấu khô, che dột).\n• Nóng lạnh chênh nhiều hoặc trời trở lạnh: nhắc phòng hen khẹc, cảm lạnh (che rèm, giữ ấm gà con).\nDòng nhắc hiện ở 🔔 Hôm nay có gì lạ. App không tự kê thuốc.' },
   { id:'mua13', ten:'📅 Nhớ bệnh theo tháng', tu:'benh theo mua benh theo thang thang nao hay benh mua nao benh nam ngoai', chi:'mua13', nd:
     'Máy chủ: Thêm → 📅 Bệnh theo tháng. App gom sổ 🤒 gà bệnh và những ngày chết nhiều của mọi lứa theo từng tháng.\n• Tới tháng mà các năm trước hay bệnh, app nhắc trước ở 🔔 Hôm nay có gì lạ (nhắc cả tháng sau) để phòng sớm.\n• Ghi gà bệnh và số chết mỗi ngày càng đều thì năm sau nhắc càng đúng.' },
@@ -12080,7 +12097,7 @@ var CHI = {
   baocao11:[{ tab:'nay', sel:'[data-a="bc11"]', chu:'Bấm 📝 Báo cáo: đánh dấu việc đã làm, chụp ảnh chuồng.' }],   /* [TGP36] */
   cogila11:[{ tab:'nay', sel:'[data-a="la11"], .card h2', chu:'Đây là 🔔 Hôm nay có gì lạ: bấm vào dòng nào là mở đúng chỗ cần làm.' }],
   tomtat11:[{ tab:'nay', sel:'[data-a="zl11"]', chu:'Bấm 📤 Gửi tóm tắt qua Zalo, rồi bấm Gửi và chọn Zalo.' }],
-  khach11:[{ tab:'them', sel:'.tg-luoi [data-a="khach11"]', chu:'Bấm 👥 Sổ khách mua gà.' }],
+  khach11:[{ tab:'them', sel:'.tg-luoi [data-a="khach11"]', chu:'Bấm 👥 Sổ khách mua gà. Muốn chọn vị trí khách thì bấm vào tên khách.' }],
   muctieu11:[{ tab:'dan', sel:'[data-a="moLua"], .bam', chu:'Mở một đàn, kéo xuống mục 🎯 Mục tiêu lời, bấm đặt mong lời mỗi con.' }],
   ravao11:[{ tab:'nay', sel:'[data-a="rv11"]', chu:'Bấm 🚪 Người, xe ra vào để ghi ai vào trại, đã sát trùng chưa.' }],
   khambenh:[{ tab:'them', sel:'.tg-luoi [data-a="kham10"]', chu:'Bấm 🩺 Khám bệnh gà, chọn dấu hiệu, app gợi ý bệnh.' }],   /* [TGP31] */
@@ -13041,6 +13058,15 @@ function traLoi(cau){
     return b11.map(function(x){ var th = P().thieu11(x); return '📝 ' + x.ai + ': ' + (th.length ? 'chưa làm ' + th.join(', ') : 'làm đủ việc') + (x.la ? '. ⚠️ Gà lạ: ' + x.la : '') + (x.ghi ? '. ' + x.ghi : '') + ((x.anh || []).length ? ' (' + x.anh.length + ' ảnh)' : ''); }).join('\n');
   }
   if(coTu(k7, [' tom tat ', ' gui zalo ', ' gui cho chu ', ' bao chu '])) return 'Hôm nay → 📝 Cuối ngày → 📤 Gửi tóm tắt qua Zalo. App soạn sẵn, bấm 📤 Gửi rồi chọn Zalo.\n\n' + P().tomTat11(ngay);
+  /* [VT1] khách ở đâu, chỉ đường tới khách */
+  var vt11 = coTu(k7, [' vi tri khach ', ' vi tri cua khach ', ' vi tri nha khach ', ' nha khach ', ' dia chi khach ', ' khach o dau ', ' chi duong ', ' dan duong ', ' duong toi nha ', ' duong di toi ', ' google map ', ' google maps ', ' ghim ban do ', ' ban do ']) && !coTu(k7, [' pha ', ' uong ', ' glucose ', ' vi tri trai ', ' thoi tiet ']);
+  if(vt11){
+    if(tho) return 'Vị trí khách chỉ chủ trại xem được.';
+    var ds11 = P().themVt11(P().tongKhach11()), co11 = ds11.filter(function(o){ return o.viTri; }), hoi11 = ds11.filter(function(o){ return o.k.length > 1 && (' ' + k7.trim() + ' ').indexOf(' ' + o.k.replace(/[^a-z0-9]+/g, ' ').trim() + ' ') >= 0; });
+    var cach11 = 'Thêm → 👥 Sổ khách mua gà → bấm vào tên khách → 📍 Chọn vị trí của khách trên bản đồ → Lưu.';
+    if(hoi11.length) return hoi11.slice(0, 3).map(function(o){ return '📍 ' + o.ten + (o.dc ? ' (' + o.dc + ')' : '') + (o.viTri ? ': đã có vị trí. Mở Thêm → 👥 Sổ khách mua gà, bấm 📍 Chỉ đường bên cạnh tên.' : ': chưa chọn vị trí. ' + cach11); }).join('\n');
+    return '📍 ' + (co11.length ? 'Sổ có ' + co11.length + ' khách đã chọn vị trí: ' + co11.slice(0, 5).map(function(o){ return o.ten; }).join(', ') + (co11.length > 5 ? '…' : '') + '. Mở Thêm → 👥 Sổ khách mua gà, bấm 📍 Chỉ đường bên cạnh tên.\n' : 'Chưa khách nào có vị trí.\n') + 'Chọn vị trí: ' + cach11 + ' Có 3 cách: lấy chỗ đang đứng, dán link Google Maps, tự ghim trên bản đồ.';
+  }
   if(coTu(k7, [' so khach ', ' khach quen ', ' khach mua ', ' khach hang ', ' khach no '])){
     if(tho) return 'Sổ khách chỉ chủ trại xem được.';
     var kh11 = P().tongKhach11();
@@ -13351,6 +13377,11 @@ function lamGiup(cau){
   /* [TGP36] làm giúp: báo cáo · tóm tắt · sổ khách · ra vào */
   if(/bao cao cuoi ngay|tho bao cao/.test(kk)){ setTimeout(function(){ P().moBc11(); }, 50); return { chu:'Đã mở 📝 Báo cáo cuối ngày.' }; }
   if(/tom tat|gui zalo/.test(kk)){ setTimeout(function(){ P().moTomTat11(); }, 50); return { chu:'Đã mở 📤 Gửi tóm tắt hôm nay. Bấm 📤 Gửi rồi chọn Zalo.' }; }
+  if(/chi duong|dan duong|vi tri (cua |nha )?khach|nha khach|dia chi khach/.test(kk)){   /* [VT1] */
+    if(P().laTho()) return { chu:'Vị trí khách chỉ chủ trại xem được.' };
+    var o11 = P().tongKhach11().filter(function(o){ return o.k.length > 1 && (' ' + kk.replace(/[^a-z0-9]+/g, ' ').trim() + ' ').indexOf(' ' + o.k.replace(/[^a-z0-9]+/g, ' ').trim() + ' ') >= 0; })[0];
+    setTimeout(function(){ P().moKhachTim11(o11 ? o11.ten : ''); }, 50); return { chu:'Đã mở 👥 Sổ khách mua gà. Bấm 📍 Chỉ đường bên cạnh tên khách. Chưa có nút đó thì bấm vào tên để chọn vị trí trước.' };
+  }
   if(/so khach|khach quen|khach mua/.test(kk)){ if(P().laTho()) return { chu:'Sổ khách chỉ mở trên máy chủ.' }; setTimeout(function(){ P().moKhach11(); }, 50); return { chu:'Đã mở 👥 Sổ khách mua gà.' }; }
   if(/ra vao|xe vao|nguoi vao/.test(kk)){ setTimeout(function(){ P().moRv11(); }, 50); return { chu:'Đã mở 🚪 Sổ người, xe ra vào.' }; }
   /* [TGP31] làm giúp: mở Khám bệnh, chọn sẵn dấu hiệu nói ra */
@@ -14420,7 +14451,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2027-01-01-TGP103";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2027-01-01-TGP104";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -15302,7 +15333,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2027-01-01-TGP103";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2027-01-01-TGP104";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -16898,5 +16929,430 @@ onAuthStateChanged(auth, u => {
 })();
 </script>
 <!-- ═══ HẾT [MG1] ═══ -->
+<script id="cvt1-js">
+/* ═══ [CVT1] (bản 2) 📍 CHỌN VỊ TRÍ TRÊN BẢN ĐỒ — khối dùng chung mọi app. Cách gắn: xem CACH-GAN.md. Không sửa tay trong từng app. ═══
+   Không khoá, không tốn tiền. 3 cách: lấy chỗ đang đứng · dán link Google Maps · tự ghim trên bản đồ.
+   Dữ liệu: 1 trường trong chính hồ sơ: {lat,lng} hoặc {link,ten} (link rút gọn của Google Maps) · không có vị trí = null.
+   Xoá hồ sơ là vị trí mất theo, không có kho phụ nào. */
+(function(){
+  'use strict';
+  if(window.ChonViTri) return;
+  var D = document, W = window;
+  var LF = [['https://unpkg.com/leaflet@1.9.4/dist/leaflet'], ['https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet']];
+  var SRI_JS = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=', SRI_CSS = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';
+  var O_BAN_DO = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', TIM = 'https://nominatim.openstreetmap.org/search';
+  var ZOOM_LUU = 16;
+
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function so6(n){ return Math.round(n * 1e6) / 1e6; }
+  function okSo(a, b){ return typeof a === 'number' && typeof b === 'number' && isFinite(a) && isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180 && !(a === 0 && b === 0); }
+
+  /* ── chỉ nhận link thật của Google Maps ── */
+  function linkSach(s){
+    var u; try{ u = new URL(String(s)); }catch(e){ return ''; }
+    if(u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+    if(u.username || u.password || u.port) return '';
+    var h = u.hostname.toLowerCase(), p = u.pathname;
+    var ok = (h === 'maps.app.goo.gl' && p.length > 1)
+          || (h === 'goo.gl' && /^\/maps\/./.test(p))
+          || (/^(www\.)?google\.(com|com\.vn|vn)$/.test(h) && /^\/maps(\/|$)/.test(p))
+          || /^maps\.google\.(com|com\.vn|vn)$/.test(h);
+    if(!ok) return '';
+    u.protocol = 'https:';
+    if(h === 'maps.app.goo.gl' || h === 'goo.gl'){ u.search = ''; u.hash = ''; }
+    return u.href.length <= 900 ? u.href : '';
+  }
+  /* ── làm sạch trước khi lưu / trước khi hiện ── */
+  function sach(v){
+    if(typeof v === 'string'){ try{ v = JSON.parse(v); }catch(e){ return null; } }
+    if(!v || typeof v !== 'object') return null;
+    if(okSo(v.lat, v.lng)) return {lat:so6(v.lat), lng:so6(v.lng)};
+    var l = v.link ? linkSach(v.link) : '';
+    if(!l) return null;
+    var r = {link:l}, t = String(v.ten || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    if(t) r.ten = t;
+    return r;
+  }
+
+  /* ── đọc chữ người dùng dán vào: link dài, link rút gọn, toạ độ kiểu nào cũng được ── */
+  function cap(a, b){
+    a = parseFloat(String(a).replace(',', '.')); b = parseFloat(String(b).replace(',', '.'));
+    if(Math.abs(a) > 90 && Math.abs(b) <= 90){ var t = a; a = b; b = t; }   /* dán ngược */
+    return okSo(a, b) ? {lat:so6(a), lng:so6(b)} : null;
+  }
+  function doDMS(s){
+    var re = /(\d{1,3})\s*°\s*(\d{1,2})\s*['′’]\s*(\d{1,2}(?:[.,]\d+)?)\s*(?:["″”]|'')?\s*([NSEWBĐT])?/gi, m, k = [];
+    while((m = re.exec(s)) && k.length < 2){
+      var n = (+m[1]) + (+m[2]) / 60 + parseFloat(m[3].replace(',', '.')) / 3600, c = (m[4] || '').toUpperCase();
+      k.push((c === 'S' || c === 'W' || c === 'T') ? -n : n);
+    }
+    return k.length === 2 ? cap(k[0], k[1]) : null;
+  }
+  function doSo(s){
+    var m = /(-?\d{1,3}\.\d{2,})\s*°?\s*[,; ]\s*(-?\d{1,3}\.\d{2,})/.exec(s);
+    if(!m) m = /(-?\d{1,3},\d{3,})\s*[,;]?\s+(-?\d{1,3},\d{3,})/.exec(s) || /(-?\d{1,3},\d{3,})\s*;\s*(-?\d{1,3},\d{3,})/.exec(s);
+    return m ? cap(m[1], m[2]) : null;
+  }
+  function doc(chu){
+    var s = String(chu == null ? '' : chu).replace(/[\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, '').trim();
+    if(!s) return {loi:'trong'};
+    var g = /^geo:(-?[\d.]+),(-?[\d.]+)(?:\?q=(-?[\d.]+),(-?[\d.]+))?/i.exec(s), r;
+    if(g && (r = (g[3] ? cap(g[3], g[4]) : null) || cap(g[1], g[2]))) return {vt:r};
+    var m = /(?:https?:\/\/)?(?:maps\.app\.goo\.gl|goo\.gl\/maps|(?:www\.|maps\.)?google\.(?:com\.vn|com|vn))[^\s<>"]*/i.exec(s);
+    if(m){
+      var raw = m[0].replace(/[.,;)\]]+$/, ''), l = linkSach(/^https?:/i.test(raw) ? raw : 'https://' + raw);
+      if(!l) return {loi:'link'};
+      var x = l; try{ x = decodeURIComponent(l.replace(/\+/g, ' ')); }catch(e){}
+      var a = null, k, re = /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/g;
+      while((k = re.exec(x))) a = k;
+      if(a && (r = cap(a[1], a[2]))) return {vt:r};
+      if((k = /[?&](?:q|query|ll|destination|daddr|center)=(?:loc:)?\s*(-?\d{1,3}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)(?=$|[&\s(#])/i.exec(x)) && (r = cap(k[1], k[2]))) return {vt:r};
+      if((k = /\/maps\/(?:place|search|dir\/[^\/]*)\/\s*(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/.exec(x)) && (r = cap(k[1], k[2]))) return {vt:r};
+      if(/\/maps\/place\//.test(x) && (r = doDMS(x))) return {vt:r};
+      if(!/\/maps\/(place|dir|search)\//.test(x) && (k = /@(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)/.exec(x)) && (r = cap(k[1], k[2]))) return {vt:r};
+      if(/^https:\/\/((www\.)?google\.[a-z.]+\/maps\/?|maps\.google\.[a-z.]+\/?(maps\/?)?)([?#]|$)/.test(l) && !/[?&](q|query|cid|ftid|daddr|destination)=/.test(l)) return {loi:'link'};   /* chỉ là trang đầu Google Maps */
+      var ten = s.slice(0, m.index).replace(/https?:\/\/\S*/g, '').split(/\n/).map(function(t){ return t.trim(); }).filter(Boolean)[0] || '';
+      if(!ten && (k = /\/maps\/place\/([^\/@]+)/.exec(x))) ten = k[1];
+      if((r = sach({link:l, ten:ten}))) return {vt:r};
+      return {loi:'link'};
+    }
+    if(/https?:\/\//i.test(s)) return {loi:'link'};
+    if((r = doDMS(s) || doSo(s))) return {vt:r};
+    return {loi:'chu'};
+  }
+
+  function url(v){ v = sach(v); return !v ? '' : v.link ? v.link : 'https://www.google.com/maps/dir/?api=1&destination=' + v.lat + ',' + v.lng; }
+  function urlXem(v){ v = sach(v); return !v ? '' : v.link ? v.link : 'https://www.google.com/maps/search/?api=1&query=' + v.lat + ',' + v.lng; }
+  function urlTim(c){ c = String(c || '').replace(/\s+/g, ' ').trim().slice(0, 200); return c ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c) : 'https://www.google.com/maps'; }
+
+  /* ───── kiểu dáng ───── */
+  var CSS = ''
+  + '.cvt-o{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;font-size:15px;line-height:1.35}'
+  + '.cvt-o .cvt-tt{flex:1 1 130px;min-width:0;overflow-wrap:anywhere}'
+  + '.cvt-o button.cvt-b,.cvt-o a.cvt-b,a.cvt-di{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:12px;border:1.5px solid currentColor;font:600 15px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;-webkit-tap-highlight-color:transparent}'
+  + '.cvt-o button.cvt-b.cvt-rong{width:100%}'
+  + 'a.cvt-di{min-height:40px;padding:6px 12px;font-size:14px}'
+  + '.cvt-o button.cvt-b:focus-visible,.cvt-o a.cvt-b:focus-visible,a.cvt-di:focus-visible{outline:3px solid #1a73e8;outline-offset:2px}'
+  + '#cvt-nen{position:fixed;inset:0;z-index:2147483600;background:rgba(0,0,0,.5);display:flex;justify-content:center;align-items:stretch;color-scheme:light}'
+  + 'dialog#cvt-nen{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;flex-direction:row}dialog#cvt-nen::backdrop{background:none}'
+  + '#cvt-nen,#cvt-nen *{box-sizing:border-box}'
+  + '#cvt-to{background:#fff;color:#1c1f23;width:100%;max-width:560px;height:100%;display:flex;flex-direction:column;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:left;letter-spacing:normal;text-transform:none}'
+  + '#cvt-to .cvt-dau{flex:none;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 8px 10px 16px;border-bottom:1px solid #dfe3e8}'
+  + '#cvt-to .cvt-dau b{flex:1;min-width:0;font-size:19px;font-weight:700;color:#1c1f23}'
+  + '#cvt-to .cvt-than{flex:1;min-height:0;overflow:auto;padding:14px 16px;-webkit-overflow-scrolling:touch}'
+  + '#cvt-to .cvt-cuoi{flex:none;display:flex;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid #dfe3e8;background:#fff}'
+  + '#cvt-to button,#cvt-to a.cvt-nut{all:unset;box-sizing:border-box;cursor:pointer;min-height:48px;padding:10px 14px;border-radius:12px;font:600 16px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;color:#1c1f23;background:#eef1f5;-webkit-tap-highlight-color:transparent}'
+  + '#cvt-to a.cvt-nut{display:flex;align-items:center;justify-content:center}#cvt-to [hidden]{display:none!important}'
+  + '#cvt-to button:focus-visible,#cvt-to a.cvt-nut:focus-visible,#cvt-to input:focus-visible{outline:3px solid #8ab4f8;outline-offset:1px}'
+  + '#cvt-to button[disabled]{opacity:.45;cursor:default}'
+  + '#cvt-to button.cvt-x{min-width:48px;padding:8px;background:none;font-size:22px}'
+  + '#cvt-to button.cvt-chinh,#cvt-to a.cvt-chinh{background:#1558b0;color:#fff}'
+  + '#cvt-to button.cvt-bo{color:#b3261e;background:#fdecea}'
+  + '#cvt-to .cvt-cuoi button{flex:1}'
+  + '#cvt-to button.cvt-cach{display:block;width:100%;text-align:left;margin:0 0 10px;padding:14px 16px;background:#f3f6fb;border:1.5px solid #c9d4e4}'
+  + '#cvt-to button.cvt-cach b{display:block;font-size:17px;font-weight:700;color:#123e78}'
+  + '#cvt-to button.cvt-cach span{display:block;font-weight:400;font-size:15px;color:#4a5260;margin-top:2px}'
+  + '#cvt-to .cvt-kq{border-radius:12px;padding:12px 14px;margin:0 0 14px;background:#f5f5f5;color:#4a5260;overflow-wrap:anywhere}'
+  + '#cvt-to .cvt-kq.co{background:#e6f4ea;color:#14532d;font-weight:600}'
+  + '#cvt-to .cvt-kq a.cvt-nut{width:100%;margin-top:10px;background:#fff;border:1.5px solid #14532d;color:#14532d}'
+  + '#cvt-to .cvt-bao{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:#fff4e0;color:#6b4300}'
+  + '#cvt-to .cvt-bao:empty{display:none}'
+  + '#cvt-to ol{margin:0 0 12px;padding:0 0 0 24px;list-style:decimal}#cvt-to li{margin:0 0 10px;display:list-item}'
+  + '#cvt-to li a.cvt-nut{margin-top:8px}'
+  + '#cvt-to input{all:unset;box-sizing:border-box;display:block;width:100%;min-height:48px;padding:10px 12px;border:1.5px solid #9aa5b5;border-radius:12px;background:#fff;color:#1c1f23;font:16px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:text;-webkit-user-select:text;user-select:text}'
+  + '#cvt-to input::placeholder{color:#6b7480}'
+  + '#cvt-to .cvt-hang{display:flex;gap:8px;margin:0 0 10px}#cvt-to .cvt-hang input{flex:1;min-width:0;width:auto}#cvt-to .cvt-hang button{flex:none}'
+  + '#cvt-to .cvt-than.cvt-bd{display:flex;flex-direction:column;overflow:hidden;padding:10px 12px}'
+  + '#cvt-to .cvt-khung{position:relative;flex:1;min-height:180px;border-radius:12px;overflow:hidden;background:#dfe6ee;isolation:isolate}'
+  + '#cvt-to #cvt-map{position:absolute;inset:0;z-index:0}'
+  + '#cvt-to .cvt-ghim{position:absolute;left:50%;top:50%;width:40px;height:52px;margin:-50px 0 0 -20px;z-index:5;pointer-events:none}'
+  + '#cvt-to #cvt-map a{all:revert;text-decoration:none}#cvt-to #cvt-map .leaflet-control-zoom a{width:44px;height:44px;line-height:44px;font-size:24px;display:block;text-align:center;background:#fff;color:#1c1f23;border-bottom:1px solid #ccc}'
+  + '#cvt-to .cvt-ds{flex:none;max-height:34%;overflow:auto;margin:0 0 8px}#cvt-to .cvt-ds button{display:block;width:100%;text-align:left;font-weight:400;font-size:15px;margin:0 0 6px}'
+  + '#cvt-to .cvt-nho{flex:none;margin:0 0 8px;font-size:15px;color:#4a5260}';
+  function kieu(){ if(D.getElementById('cvt-css')) return; var s = D.createElement('style'); s.id = 'cvt-css'; s.textContent = CSS; (D.head || D.documentElement).appendChild(s); }
+
+  /* ───── ô trong form ───── */
+  function ruot(v, rong){
+    if(!v) return '<button type="button" class="cvt-b cvt-rong" data-cvt="mo">📍 ' + esc(rong || 'Chọn vị trí trên bản đồ') + '</button>';
+    return '<span class="cvt-tt">✅ ' + (v.ten ? esc(v.ten) : 'Đã có vị trí') + '</span>'
+      + '<a class="cvt-b" data-cvt="xem" target="_blank" rel="noopener noreferrer" href="' + esc(urlXem(v)) + '">Xem</a>'
+      + '<button type="button" class="cvt-b" data-cvt="mo">Đổi</button>';
+  }
+  function o(id, v, t){
+    kieu(); t = t || {}; v = sach(v);
+    return '<div class="cvt-o" data-cvt-o="' + esc(id) + '" data-cvt-dc="' + esc(t.dc || '') + '" data-cvt-nhan="' + esc(t.nhan || '') + '" data-cvt-rong="' + esc(t.rong || '') + '">'
+      + '<input type="hidden" id="' + esc(id) + '" value="' + esc(v ? JSON.stringify(v) : '') + '"><span class="cvt-r" style="display:contents">' + ruot(v, t.rong) + '</span></div>';
+  }
+  function oCua(id){ return D.getElementById(id); }
+  function lay(id){ var i = oCua(id); return i && i.value ? sach(i.value) : null; }
+  function dat(id, v){
+    var i = oCua(id); if(!i) return; v = sach(v);
+    i.value = v ? JSON.stringify(v) : '';
+    var h = i.parentNode, r = h && h.querySelector('.cvt-r');
+    if(r) r.innerHTML = ruot(v, h.getAttribute('data-cvt-rong'));
+    try{ i.dispatchEvent(new Event('input', {bubbles:true})); i.dispatchEvent(new Event('change', {bubbles:true})); }catch(e){}
+  }
+  function nut(v, chu){ v = sach(v); if(!v) return ''; kieu(); return '<a class="cvt-di" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" href="' + esc(url(v)) + '">📍 ' + esc(chu || 'Chỉ đường') + '</a>'; }
+  W.addEventListener('click', function(e){
+    var t = e.target && e.target.closest ? e.target.closest('.cvt-o [data-cvt="mo"]') : null;
+    if(!t) return;
+    e.preventDefault(); e.stopPropagation();
+    var h = t.closest('.cvt-o'), id = h.getAttribute('data-cvt-o'), sel = h.getAttribute('data-cvt-dc'), dc = '';
+    if(sel) try{ dc = [].map.call(D.querySelectorAll(sel), function(x){ return (x.value != null ? x.value : x.textContent) || ''; }).filter(Boolean).join(', '); }catch(x){}
+    mo({viTri:lay(id), diaChi:dc, tieuDe:h.getAttribute('data-cvt-nhan'), xong:function(v){ dat(id, v); }});
+  }, true);
+
+  /* ───── bảng chọn vị trí ───── */
+  var S = null;      /* phiên đang mở */
+  var LUOT = {co:false, bo:0, ma:'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)};
+  function q(s){ return S && S.el ? S.el.querySelector(s) : null; }
+  function bao(s){ var b = q('.cvt-bao'); if(b) b.textContent = s || ''; if(b && s) try{ b.scrollIntoView({block:'nearest'}); }catch(e){} }
+
+  function coModal(){
+    return [].some.call(D.querySelectorAll('dialog[open]'), function(x){ try{ return typeof x.showModal === 'function' && x.matches(':modal'); }catch(e){ return true; } });
+  }
+  function mo(t){
+    t = t || {}; kieu();
+    if(S) dong();
+    var chong = coModal(), el = D.createElement(chong ? 'dialog' : 'div'); el.id = 'cvt-nen';
+    el.innerHTML = '<div id="cvt-to" role="dialog" aria-modal="true" aria-label="Chọn vị trí"></div>';
+    S = {el:el, xong:t.xong, diaChi:String(t.diaChi || '').trim(), tieuDe:t.tieuDe || 'Chọn vị trí', goc:sach(t.viTri), vt:sach(t.viTri), sai:0, man:'', truoc:D.activeElement, cuon:D.body.style.overflow};
+    D.body.appendChild(el); D.body.style.overflow = 'hidden';
+    if(chong){                                            /* form của app là <dialog> showModal: bảng này phải là <dialog> mở chồng, không thì nằm chìm phía dưới */
+      el.addEventListener('cancel', function(e){ e.preventDefault(); e.stopPropagation(); if(S && S.el === el) lui(); });   /* nút Trở về, phím Esc */
+      el.addEventListener('close', function(e){ e.stopPropagation(); if(S && S.el === el) dong(); });
+      try{ el.showModal(); }catch(x){}
+    }
+    ['click','mousedown','touchstart','pointerdown','input','change','keyup'].forEach(function(k){ el.addEventListener(k, function(e){ e.stopPropagation(); }, {passive:true}); });
+    el.addEventListener('click', bam);
+    D.addEventListener('keydown', phim, true);
+    themLuot(); veChinh();
+  }
+  function phim(e){
+    if(!S) return;
+    if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); lui(); return; }
+    if(e.key === 'Enter' && e.target && e.target.id === 'cvt-tim'){ e.preventDefault(); e.stopPropagation(); timCho(); return; }
+    if(e.key === 'Enter' && e.target && e.target.id === 'cvt-dan'){ e.preventDefault(); e.stopPropagation(); nhanDan(); return; }
+    if(e.key === 'Tab' && S.el){
+      var f = [].filter.call(S.el.querySelectorAll('button,a[href],input'), function(x){ return !x.disabled && x.offsetParent !== null; });
+      if(!f.length) return;
+      var d = D.activeElement;
+      if(!S.el.contains(d)){ e.preventDefault(); f[0].focus(); }
+      else if(e.shiftKey && d === f[0]){ e.preventDefault(); f[f.length - 1].focus(); }
+      else if(!e.shiftKey && d === f[f.length - 1]){ e.preventDefault(); f[0].focus(); }
+    }
+  }
+  function khung(dau, than, cuoi, lop){
+    dungMap();
+    S.el.firstChild.innerHTML = '<div class="cvt-dau"><b>' + esc(dau) + '</b><button type="button" class="cvt-x" data-l="dong" aria-label="Đóng">✕</button></div>'
+      + '<div class="cvt-than ' + (lop || '') + '">' + than + '</div><div class="cvt-cuoi">' + cuoi + '</div>';
+  }
+  function chuKq(){
+    var v = S.vt; if(!v) return 'Chưa có vị trí. Chọn một trong ba cách dưới đây.';
+    return '✅ ' + (v.link ? (v.ten ? 'Đã nhận chỗ: ' + v.ten : 'Đã nhận link Google Maps') : 'Đã có vị trí' + (S.sai ? ' (có thể lệch khoảng ' + S.sai + ' mét)' : ''));
+  }
+  function veChinh(b){
+    S.man = 'chinh';
+    khung(S.tieuDe,
+      '<div class="cvt-kq' + (S.vt ? ' co' : '') + '">' + esc(chuKq()) + (S.vt ? '<a class="cvt-nut" target="_blank" rel="noopener noreferrer" href="' + esc(urlXem(S.vt)) + '">Xem thử trên Google Maps</a>' : '') + '</div>'
+      + '<div class="cvt-bao" role="status">' + esc(b || '') + '</div>'
+      + '<button type="button" class="cvt-cach" data-l="gps"><b>📍 Lấy chỗ tôi đang đứng</b><span>Dùng khi bạn đang ở ngay chỗ đó</span></button>'
+      + '<button type="button" class="cvt-cach" data-l="gg"><b>🔎 Tìm trên Google Maps</b><span>Tìm đúng chỗ rồi dán link về đây</span></button>'
+      + '<button type="button" class="cvt-cach" data-l="ghim"><b>👆 Tự ghim trên bản đồ</b><span>Kéo bản đồ tới đúng chỗ cần ghim</span></button>',
+      (S.goc || S.vt ? '<button type="button" class="cvt-bo" data-l="bo">Bỏ vị trí</button>' : '<button type="button" data-l="dong">Hủy</button>')
+      + '<button type="button" class="cvt-chinh" data-l="luu"' + (S.vt ? '' : ' disabled') + '>Lưu vị trí</button>');
+  }
+  function veGG(){
+    S.man = 'gg';
+    khung('Tìm trên Google Maps',
+      '<div class="cvt-bao" role="status"></div><ol>'
+      + '<li>Mở Google Maps, tìm rồi chạm vào đúng chỗ cho hiện ghim đỏ.<a class="cvt-nut cvt-chinh" target="_blank" rel="noopener noreferrer" href="' + esc(urlTim(S.diaChi)) + '">Mở Google Maps</a></li>'
+      + '<li>Ở Google Maps, bấm <b>Chia sẻ</b>, rồi bấm <b>Sao chép</b>.</li>'
+      + '<li>Quay lại đây, bấm nút <b>Dán</b>.</li></ol>'
+      + '<div class="cvt-hang"><input id="cvt-dan" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Link Google Maps" placeholder="Link Google Maps"><button type="button" class="cvt-chinh" data-l="dan">Dán</button></div>',
+      '<button type="button" data-l="ve">Quay lại</button><button type="button" class="cvt-chinh" data-l="nhan">Lấy vị trí này</button>');
+  }
+  function nhanDan(){
+    var i = q('#cvt-dan'), r = doc(i ? i.value : '');
+    if(r.vt){ S.vt = r.vt; S.sai = 0; veChinh(ngoaiVN(r.vt) ? 'Chỗ này nằm ngoài Việt Nam. Bấm Xem thử để coi lại cho chắc.' : ''); return; }
+    bao(r.loi === 'trong' ? 'Ô link còn trống. Sao chép link ở Google Maps rồi bấm Dán.'
+      : 'Chưa đọc được vị trí. Ở Google Maps, chạm vào đúng chỗ, bấm Chia sẻ, Sao chép, rồi dán lại.');
+  }
+  function dan(){
+    var i = q('#cvt-dan'), s = S, hong = function(){ if(S !== s || !i.isConnected) return; bao('Máy chưa cho dán tự động. Chạm giữ vào ô trống rồi chọn Dán.'); i.focus(); };
+    if(i.value.trim()){ var cu = i.value; i.value = ''; }   /* dán lần nữa là thay cái cũ */
+    if(!navigator.clipboard || !navigator.clipboard.readText){ if(cu) i.value = cu; hong(); return; }
+    navigator.clipboard.readText().then(function(t){ if(S !== s || !i.isConnected) return; i.value = String(t || '').slice(0, 3000); nhanDan(); }, function(){ if(cu) i.value = cu; hong(); });
+  }
+  function ngoaiVN(v){ return !!v && v.lat != null && !(v.lat >= 6 && v.lat <= 23.6 && v.lng >= 102 && v.lng <= 118); }
+
+  /* ── định vị: nghe tối đa 12 giây, lấy lần chính xác nhất ── */
+  function gps(ok, loi, tien){
+    if(!('geolocation' in navigator)){ loi('Máy này không có định vị. Dùng hai cách còn lại.'); return function(){}; }
+    var tot = null, id = null, het = false, h;
+    function thoi(){ if(het) return false; het = true; clearTimeout(h); try{ navigator.geolocation.clearWatch(id); }catch(e){} return true; }
+    function chot(){ if(!thoi()) return; if(tot) ok(tot); else loi('Chưa bắt được vị trí. Bật định vị của điện thoại, ra chỗ thoáng rồi bấm lại.'); }
+    h = setTimeout(chot, 12000);
+    id = navigator.geolocation.watchPosition(function(p){
+      if(het) return; var c = p.coords;
+      if(!okSo(c.latitude, c.longitude)) return;
+      if(!tot || c.accuracy < tot.sai) tot = {lat:so6(c.latitude), lng:so6(c.longitude), sai:Math.max(1, Math.round(c.accuracy || 0))};
+      if(tien) tien(tot);
+      if(tot.sai <= 15) chot();
+    }, function(e){
+      if(het) return;
+      if(e && e.code === 1){ thoi(); loi('Điện thoại đang chặn định vị của app. Mở Cài đặt điện thoại, vào Ứng dụng, chọn Chrome, vào Quyền, bật Vị trí rồi bấm lại.'); }
+      else if(tot) chot();
+      else if(e && e.code === 2){ thoi(); loi('Chưa bắt được vị trí. Bật định vị của điện thoại, ra chỗ thoáng rồi bấm lại.'); }
+    }, {enableHighAccuracy:true, maximumAge:0, timeout:12000});
+    if(het) try{ navigator.geolocation.clearWatch(id); }catch(e){}
+    return thoi;
+  }
+  function layDung(nutEl){
+    var s = S; if(s.gps) return;
+    nutEl.setAttribute('disabled', ''); bao('Đang lấy vị trí, đứng yên chừng 10 giây…');
+    s.gps = gps(function(p){
+      s.gps = null; if(S !== s) return;
+      if(s.man === 'ghim'){ nutEl.removeAttribute('disabled'); bao(''); if(s.map) s.map.setView([p.lat, p.lng], 18); return; }
+      if(s.man !== 'chinh') return;
+      s.vt = {lat:p.lat, lng:p.lng}; s.sai = p.sai;
+      veChinh(p.sai > 100 ? 'Vị trí còn lệch nhiều. Ra chỗ thoáng bấm lại, hoặc bấm Tự ghim trên bản đồ để chỉnh.' : '');
+    }, function(c){ s.gps = null; if(S !== s) return; nutEl.removeAttribute('disabled'); bao(c); });
+  }
+
+  /* ── bản đồ: chỉ tải khi bấm vào ── */
+  var TAI = null, XEM = null;
+  function taiLF(){
+    if(W.L && W.L.map) return Promise.resolve(W.L);
+    if(TAI) return TAI;
+    function mot(i){
+      return new Promise(function(ok, no){
+        var c = D.createElement('link'); c.rel = 'stylesheet'; c.href = LF[i][0] + '.css'; c.integrity = SRI_CSS; c.crossOrigin = ''; 
+        var j = D.createElement('script'); j.src = LF[i][0] + '.js'; j.integrity = SRI_JS; j.crossOrigin = ''; j.async = true;
+        var h = setTimeout(function(){ hong(); }, 12000), xc = false, xj = false;
+        function hong(){ clearTimeout(h); c.remove(); j.remove(); no(new Error('leaflet')); }
+        function du(){ if(xc && xj){ clearTimeout(h); W.L && W.L.map ? ok(W.L) : hong(); } }
+        c.onload = function(){ xc = true; du(); }; j.onload = function(){ xj = true; du(); }; c.onerror = j.onerror = hong;
+        D.head.appendChild(c); D.head.appendChild(j);
+      });
+    }
+    TAI = mot(0).catch(function(){ return mot(1); });
+    TAI.catch(function(){ TAI = null; });
+    return TAI;
+  }
+  function veGhim(){
+    S.man = 'ghim'; var s = S;
+    khung('Tự ghim trên bản đồ',
+      '<div class="cvt-bao" role="status"></div>'
+      + '<div class="cvt-hang"><input id="cvt-tim" type="text" enterkeyhint="search" autocomplete="off" aria-label="Tìm chỗ gần đó" placeholder="Gõ tên xã, chợ gần đó"><button type="button" data-l="tim">Tìm</button></div>'
+      + '<div class="cvt-ds" hidden></div>'
+      + '<p class="cvt-nho">Kéo bản đồ cho <b>mũi ghim đỏ</b> nằm đúng chỗ. Bấm + để phóng to.</p>'
+      + '<div class="cvt-khung"><div id="cvt-map"></div><svg class="cvt-ghim" viewBox="0 0 40 52" aria-hidden="true" hidden><path d="M20 50C20 50 37 30 37 18A17 17 0 1 0 3 18C3 30 20 50 20 50Z" fill="#d93025" stroke="#fff" stroke-width="2"/><circle cx="20" cy="18" r="6.5" fill="#fff"/></svg></div>'
+      + '<button type="button" data-l="gps" style="flex:none;margin-top:10px">📍 Tới chỗ tôi đang đứng</button>',
+      '<button type="button" data-l="ve">Quay lại</button><button type="button" class="cvt-chinh" data-l="chot" disabled>Lấy chỗ này</button>', 'cvt-bd');
+    bao('Đang mở bản đồ…');
+    taiLF().then(function(L){
+      if(S !== s || s.man !== 'ghim' || s.map) return;
+      var v = s.vt && s.vt.lat != null ? s.vt : null;
+      var m = s.map = L.map(q('#cvt-map'), {zoomControl:false, attributionControl:true, maxZoom:19, minZoom:8});
+      m.attributionControl.setPrefix(false);
+      L.control.zoom({position:'bottomright', zoomInTitle:'Phóng to', zoomOutTitle:'Thu nhỏ'}).addTo(m);
+      var lop = L.tileLayer(O_BAN_DO, {maxZoom:19, crossOrigin:'anonymous', referrerPolicy:'strict-origin-when-cross-origin', attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'}).addTo(m), dem = 0, duoc = false;
+      lop.on('tileload', function(){ duoc = true; dem = 0; if(/Bản đồ chưa tải/.test((q('.cvt-bao') || {}).textContent || '')) bao(''); });
+      lop.on('tileerror', function(){ if(S === s && s.man === 'ghim' && !duoc && ++dem > 2) bao('Bản đồ chưa tải được. Xem lại mạng, hoặc quay lại dùng hai cách kia.'); });
+      m.setView(v ? [v.lat, v.lng] : XEM ? XEM.c : [10.35, 105.95], v ? 18 : XEM ? XEM.z : 9);   /* mở sẵn trong đất liền, mức gần; lần sau mở lại chỗ vừa xem (chỉ nhớ trong lúc app đang mở) */
+      var gh = q('.cvt-ghim'); if(gh) gh.removeAttribute('hidden');
+      var n = q('[data-l="chot"]'); if(n) n.removeAttribute('disabled');
+      bao(''); setTimeout(function(){ try{ if(s.map) s.map.invalidateSize(); }catch(e){} }, 60);
+    }, function(){ if(S === s && s.man === 'ghim') bao('Chưa mở được bản đồ. Xem lại mạng, hoặc quay lại dùng hai cách kia.'); });
+  }
+  function dungMap(){ if(S && S.map){ try{ XEM = {c:S.map.getCenter().wrap(), z:Math.min(13, S.map.getZoom())}; }catch(e){} try{ S.map.remove(); }catch(e){} S.map = null; donKho(); } if(S && S.gps){ S.gps(); S.gps = null; } }
+  function chotGhim(){
+    if(!S.map) return;
+    if(S.map.getZoom() < ZOOM_LUU){ bao('Bấm + phóng to thêm, tới khi thấy rõ đường nhỏ, rồi kéo bản đồ cho trúng.'); return; }
+    var c = S.map.getCenter().wrap(); S.vt = {lat:so6(c.lat), lng:so6(c.lng)}; S.sai = 0;
+    veChinh(ngoaiVN(S.vt) ? 'Chỗ này nằm ngoài Việt Nam. Bấm Xem thử để coi lại cho chắc.' : '');
+  }
+  function timCho(){
+    var s = S, i = q('#cvt-tim'), ds = q('.cvt-ds'), c = i ? i.value.trim() : ''; if(!s.map) return;
+    if(c.length < 2){ bao('Gõ tên xã, chợ hay trường học gần đó rồi bấm Tìm.'); return; }
+    var r = doc(c); if(r.vt && r.vt.lat != null){ bao(''); s.map.setView([r.vt.lat, r.vt.lng], 18); return; }
+    if(s.dangTim) return; s.dangTim = true; bao('Đang tìm…'); i.blur();
+    var ac = W.AbortController ? new AbortController() : null, h = setTimeout(function(){ if(ac) ac.abort(); }, 12000);
+    fetch(TIM + '?format=jsonv2&limit=5&countrycodes=vn&accept-language=vi&q=' + encodeURIComponent(c.slice(0, 150)), {signal:ac ? ac.signal : undefined, credentials:'omit', cache:'no-store'})
+      .then(function(x){ if(!x.ok) throw 0; return x.json(); }).then(function(k){
+        if(S !== s || s.man !== 'ghim') return;
+        k = (Array.isArray(k) ? k : []).filter(function(x){ return okSo(+x.lat, +x.lon); });
+        if(!k.length){ ds.hidden = true; bao('Không thấy chỗ này trên bản đồ. Gõ tên xã hoặc huyện thử lại.'); return; }
+        bao('');
+        if(k.length === 1){ ds.hidden = true; s.map.setView([+k[0].lat, +k[0].lon], 16); return; }
+        ds.innerHTML = k.map(function(x){ return '<button type="button" data-l="toi" data-a="' + (+x.lat) + '" data-b="' + (+x.lon) + '">' + esc(String(x.display_name || '').slice(0, 120)) + '</button>'; }).join('');
+        ds.hidden = false; setTimeout(function(){ if(s.map) s.map.invalidateSize(); }, 50);
+      }).catch(function(){ if(S === s && s.man === 'ghim') bao('Chưa tìm được. Xem lại mạng rồi bấm Tìm lần nữa.'); })
+      .then(function(){ clearTimeout(h); s.dangTim = false; donKho(); });
+  }
+  /* mảnh bản đồ và lời tìm không để lại trong kho đệm của app (tránh phình máy) */
+  function donKho(){
+    setTimeout(function(){
+      try{ if(!W.caches) return; caches.keys().then(function(ks){ ks.forEach(function(k){ caches.open(k).then(function(c){ c.keys().then(function(rs){ rs.forEach(function(r){ if(/^https:\/\/([a-c]\.)?(tile|nominatim)\.openstreetmap\.org\//.test(r.url)) c.delete(r); }); }); }).catch(function(){}); }); }).catch(function(){}); }catch(e){}
+    }, 1500);
+  }
+
+  function bam(e){
+    if(!S) return;
+    if(e.target === S.el) return;                         /* chạm nhầm ra ngoài: không đóng, khỏi mất công làm lại */
+    var b = e.target.closest ? e.target.closest('[data-l]') : null; if(!b || b.hasAttribute('disabled')) return;
+    var l = b.getAttribute('data-l');
+    if(l !== 'dong' && l !== 'luu' && l !== 'bo') themLuot();
+    if(l === 'dong') dong();
+    else if(l === 've') veChinh();
+    else if(l === 'gps') layDung(b);
+    else if(l === 'gg') veGG();
+    else if(l === 'dan') dan();
+    else if(l === 'nhan') nhanDan();
+    else if(l === 'ghim') veGhim();
+    else if(l === 'tim') timCho();
+    else if(l === 'toi'){ q('.cvt-ds').hidden = true; if(S.map){ S.map.invalidateSize(); S.map.setView([+b.getAttribute('data-a'), +b.getAttribute('data-b')], 16); } }
+    else if(l === 'chot') chotGhim();
+    else if(l === 'luu'){ if(S.vt) tra(S.vt); }
+    else if(l === 'bo') tra(null);
+  }
+  function tra(v){ var f = S.xong; v = sach(v); dong(); if(typeof f === 'function') f(v); }
+  function lui(){ if(S && S.man !== 'chinh') veChinh(); else dong(); }
+  function dong(tuLuot){
+    if(!S) return; var s = S; dungMap(); S = null;
+    D.removeEventListener('keydown', phim, true);
+    try{ if(s.el.open && s.el.close) s.el.close(); }catch(e){}
+    s.el.remove(); D.body.style.overflow = s.cuon;
+    try{ if(s.truoc && s.truoc.isConnected && s.truoc.focus) s.truoc.focus({preventScroll:true}); }catch(e){}
+    if(!tuLuot) boLuot();
+  }
+  /* ── nút Trở về ◁ của điện thoại: đang ở trang con thì về trang chọn, đang ở trang chọn thì đóng; app không nghe lượt này ── */
+  function cuaTa(){ try{ return !!(history.state && history.state.cvt === LUOT.ma); }catch(e){ return false; } }
+  function themLuot(){ if(LUOT.co || LUOT.bo) return; try{ if(!cuaTa()) history.pushState({cvt:LUOT.ma}, ''); LUOT.co = true; }catch(e){} }
+  function boLuot(){
+    if(!LUOT.co) return; LUOT.co = false;
+    if(cuaTa()){ LUOT.bo++; setTimeout(function(){ LUOT.bo = 0; }, 1500); try{ history.back(); }catch(e){ LUOT.bo = 0; } }
+  }
+  function nghePop(e){                                    /* true = lượt Trở về này của khối, app đừng nghe */
+    if(LUOT.bo > 0){ LUOT.bo--; return true; }
+    if(!S) return false;
+    if(!LUOT.co){ dong(true); return false; }             /* chưa kịp có lượt riêng ⇒ đóng bảng, app vẫn nghe như thường */
+    if(cuaTa()) return false;                             /* lượt của khối khác nằm trên lượt này */
+    LUOT.co = false;
+    if(S.man !== 'chinh') veChinh(); else dong(true);     /* lượt mới thêm lại ở cú chạm kế tiếp (Chrome bỏ qua lượt thêm không do người chạm) */
+    return true;
+  }
+  /* popstate trên window chạy theo thứ tự đăng ký ⇒ phải nghe ở đầu trang: app có sẵn khối nhỏ [MT1] thì nối vào đó; app chưa có thì gắn DAU-TRANG (xem CACH-GAN.md) */
+  W.__cvtPop = nghePop;
+  if(!W.__cvtNghe){
+    if(W.__mtbNghe){ var mtb = W.__mtbPop; W.__mtbPop = function(e){ return nghePop(e) || !!(mtb && mtb.call(W, e)); }; }
+    else W.addEventListener('popstate', function(e){ if(nghePop(e)) e.stopImmediatePropagation(); }, true);
+  }
+
+  W.ChonViTri = {ban:2, o:o, lay:lay, dat:dat, mo:mo, nut:nut, url:url, urlXem:urlXem, sach:sach, doc:doc};
+})();
+/* ═══ HẾT [CVT1] ═══ */
+</script>
 </body>
 </html>
