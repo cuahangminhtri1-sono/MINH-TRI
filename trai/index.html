@@ -2667,7 +2667,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2027-01-01-TGP101';
+window.TGP_VER = '2027-01-01-TGP102';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -9235,6 +9235,18 @@ function donDuLieu15(ep){
     LSet(DON15, nay);
   });
 }
+/* [DON102] 3 ngày 1 lần, máy chủ: rà kho ảnh trên mạng, ảnh không còn ai dùng thì xoá */
+var DON102 = 'tgp_donkho_v1', don102Chay = false;
+function donKho102(ep){
+  if(don102Chay || !A.uid || laTho() || !dongBoXong15() || navigator.onLine === false || !Wn.TGP_SYNC || typeof Wn.TGP_SYNC.donKhoAnh !== 'function') return Promise.resolve(null);
+  var u = A.uid, c = TG.laObj(LS(DON102, null)) ? LS(DON102, null) : {}, x = c.u === u ? c : { u:u, t:0, ds:[] };
+  if(!ep && Date.now() - (+x.t || 0) < 3 * 864e5 && Date.now() >= (+x.t || 0)) return Promise.resolve(null);
+  don102Chay = true;
+  return Wn.TGP_SYNC.donKhoAnh(function(){ return A.uid === u && !laTho() && dongBoXong15() ? anhDangDung15() : null; }, Array.isArray(x.ds) ? x.ds : [])
+    .then(function(ds){ don102Chay = false; if(ds && A.uid === u) LSet(DON102, { u:u, t:Date.now(), ds:ds }); return ds; }, function(){ don102Chay = false; return null; });
+}
+setTimeout(function(){ try{ donKho102(); }catch(e){} }, 75000);
+Wn.TGP.donKho102 = donKho102;
 setTimeout(function(){ try{ donDuLieu15(); }catch(e){} }, 45000);
 /* [GON19] bỏ Phiếu giao gà (đã có trong Cân gà) ⇒ dọn phiếu cũ, tài khoản nhận tiền, khung gà sạch */
 function donPg19(){
@@ -11689,7 +11701,7 @@ var BAI = [
     'Đàn nào 7 ngày chưa chụp thì Hôm nay hiện thẻ 📷 Ảnh đàn tuần này, bấm tên đàn để chụp. Nên đứng cùng chỗ mỗi tuần.\n• Xem lại ở Chi tiết đàn → 📷 Ảnh đàn mỗi tuần, mỗi ảnh ghi ngày tuổi.\n• Chụp lại trong ngày thì ảnh cũ tự bỏ.' },
   /* [TGP42] app tự dọn dữ liệu thừa */
   { id:'don15', ten:'🧹 App tự dọn dữ liệu thừa', tu:'don du lieu du lieu thua phinh nang bo nho day anh thua xoa anh dung luong nang app nhe app kho luu tru chua duoc bao nhieu lua lua cu o dau may day', chi:'don15', nd:
-    'App tự dọn để không phình dữ liệu:\n• Ảnh chụp mà không bấm Lưu thì không gửi lên mạng, hôm sau app tự xoá khỏi máy.\n• Mỗi ngày 1 lần, ảnh không còn dùng (báo cáo, hóa đơn, gà bệnh đã xoá hoặc đã bỏ ảnh khi sửa) được xoá trên máy và trên mạng.\n• 🗑 Xoá hẳn lứa: app bỏ hết nhật ký, cân, bệnh, ảnh của lứa đó, chỉ giữ tên và ngày.\n• Kế hoạch nhập lứa đã xong quá 6 tháng tự bỏ.\n• Lứa đã kết thúc được cất vào kho riêng trên máy: nuôi bao nhiêu lứa app vẫn nhẹ, xem lại lúc nào cũng được.\n• Ảnh cất ở kho ảnh trên mạng, máy khác mở xem mới tải về cho đỡ tốn mạng.\nSố liệu đang dùng (nhật ký, kho, bán, lứa đã nuôi) app giữ nguyên.' },
+    'App tự dọn để không phình dữ liệu:\n• Ảnh chụp mà không bấm Lưu thì không gửi lên mạng, hôm sau app tự xoá khỏi máy.\n• Xoá gà bệnh, bỏ ảnh, xoá lứa: ảnh trên mạng được xoá ngay. Lúc đó mất mạng thì có mạng lại app xoá tiếp.\n• Vài ngày 1 lần app rà cả kho ảnh trên mạng, tấm nào không còn ai dùng thì xoá.\n• Mỗi ngày 1 lần, ảnh không còn dùng (báo cáo, hóa đơn, gà bệnh đã xoá hoặc đã bỏ ảnh khi sửa) được xoá trên máy và trên mạng.\n• 🗑 Xoá hẳn lứa: app bỏ hết nhật ký, cân, bệnh, ảnh của lứa đó, chỉ giữ tên và ngày.\n• Kế hoạch nhập lứa đã xong quá 6 tháng tự bỏ.\n• Lứa đã kết thúc được cất vào kho riêng trên máy: nuôi bao nhiêu lứa app vẫn nhẹ, xem lại lúc nào cũng được.\n• Ảnh cất ở kho ảnh trên mạng, máy khác mở xem mới tải về cho đỡ tốn mạng.\nSố liệu đang dùng (nhật ký, kho, bán, lứa đã nuôi) app giữ nguyên.' },
   /* [TGP40] mã QR chuồng · chụp hóa đơn · báo cáo tuần · so lứa tốt nhất · chuẩn bị trước lứa */
   { id:'hb21', ten:'📅 Hẹn bán gà với lái', tu:'hen ban hen lai lai toi bat bat ga ngay ban lai buon hen bat', nd:
     'Đàn → Chi tiết → 🧺 Bán → ➕ Hẹn lái tới bắt (máy chủ). Ghi ngày, tên lái (chọn trong Sổ khách), số con, giá đã chịu, ghi chú.\n• Ngày mai có hẹn: Hôm nay có gì lạ báo vàng để chuẩn bị lồng, cân, người bắt. Đúng ngày: báo đỏ.\n• Ngày hẹn mà gà chưa hết ngưng thuốc: app báo đỏ, nên hẹn lại.\n• Bấm vào hẹn để sửa hoặc bỏ. Hẹn đã qua 7 ngày app tự xoá.' },
@@ -14145,7 +14157,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2027-01-01-TGP101";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2027-01-01-TGP102";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -15027,7 +15039,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2027-01-01-TGP101";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2027-01-01-TGP102";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -16023,25 +16035,43 @@ async function lenKho(x){
 }
 async function xoaTep(p){ try{ const { m, st } = await khoSt(); await hetGio(m.deleteObject(m.ref(st, p)), 20000); return true; }catch(e){ return /object-not-found/.test((e && e.code) || ""); } }
 function choXoa(p){ const a = json(LS(K_XANH)), b = Array.isArray(a) ? a : []; if(b.indexOf(p) < 0) b.push(p); LSet(K_XANH, JSON.stringify(b.slice(-300))); }
+function thoiXoa(p){ const c = json(LS(K_XANH)); if(Array.isArray(c)) LSet(K_XANH, JSON.stringify(c.filter(q => q !== p))); }
 async function xoaAnhCho(){   /* ảnh xoá lúc mạng yếu ⇒ lần nối sau xoá nốt trong kho ảnh */
   const a = json(LS(K_XANH)); if(!Array.isArray(a) || !a.length) return; const u = S.uid; let ds = null;
   for(const p of a.slice()){ if(S.uid !== u) return; let duoc = false;
     if(String(p).indexOf("ma:") === 0){   /* chỉ nhớ mã ảnh ⇒ tìm trong kho ảnh rồi xoá */
       if(!ds){ ds = []; try{ const { m, st } = await khoSt(); for(const g of ["trai", "ganoi", "qtc", "canga"]) (await m.listAll(m.ref(st, "u/" + u + "/" + C_ANH + "/" + g))).items.forEach(f => ds.push(f.fullPath)); }catch(e){ return; } }
       duoc = true; for(const f of ds) if(f.split("/").pop().indexOf(p.slice(3) + "_") === 0) duoc = (await xoaTep(f)) && duoc;
+      if(duoc) duoc = await boDoc102(p.slice(3));   /* [DON102] xoá lúc mất mạng ⇒ bản ghi của ảnh cũng phải dọn, không chỉ tệp ảnh */
     }else if(String(p).indexOf("u/" + u + "/") === 0) duoc = await xoaTep(p); else continue;
     if(duoc){ const c = json(LS(K_XANH)) || []; LSet(K_XANH, JSON.stringify(c.filter(q => q !== p))); } }
+}
+async function boDoc102(ma){
+  try{ const cu = await layDoc(ma); if(!cu || cu.bo) return true;
+    await hetGio(setDoc(doc(db, C_TG, S.uid, "lua", ma), goi(JSON.stringify({ loai:"anh", ma, lua:String(cu.lua || ""), bo:1, xoa:1 }), { xong:true, xoa:true })), 30000); return true; }catch(e){ return false; }
+}
+/* [DON102] RÀ KHO ẢNH: ảnh trên kho mà không bản ghi nào còn dùng (máy chụp đã hư / mất, xoá dở lúc mạng yếu) ⇒ xoá.
+   layDung() trả danh sách mã ảnh đang dùng, hoặc null khi số liệu chưa về đủ (thì thôi). Phải thừa ở 2 lần rà liền nhau mới xoá. */
+async function donKhoAnh(layDung, lanTruoc){
+  const u = S.uid; if(!u) return null; const { m, st } = await khoSt(), ds = {}, nay = Date.now();
+  for(const g of ["trai", "ganoi", "qtc", "canga"]) (await hetGio(m.listAll(m.ref(st, "u/" + u + "/" + C_ANH + "/" + g)), 40000)).items.forEach(f => {
+    const ma = f.name.replace(/_[a-z0-9]+\.(?:jpg|png)$/, ""), t = parseInt(ma.slice(4, 12), 36); if(ANH6.test(ma) && t > 1735e9 && t < nay - 3 * 864e5) ds[ma] = 1; });
+  const giu = [], dung = S.uid === u ? layDung() : null; if(!dung) return null;
+  for(const ma of Object.keys(ds)){ if(dung[ma]) continue;
+    if(lanTruoc.indexOf(ma) < 0){ giu.push(ma); continue; } choXoa("ma:" + ma); }
+  xoaAnhCho(); return giu;
 }
 async function guiAnh(x){
   if(!S.uid){ const e = new Error("chua-dang-nhap"); e.code = "het-gio"; throw e; }
   if(!x || !ANH6.test(String(x.ma || ""))) throw new Error("ma-anh-hong");
-  const uid = S.uid; let cu = null, kho = null;
+  const uid = S.uid; let cu = null, kho = null; if(x.bo) choXoa("ma:" + x.ma);   /* [DON102] ghi lại TRƯỚC: tắt app giữa chừng thì lần sau xoá tiếp */
   if(x.bo) cu = await layDoc(x.ma).catch(() => { choXoa("ma:" + x.ma); return null; });
   else{ try{ kho = await lenKho(x); }catch(e){ if(!/^storage\//.test((e && e.code) || "")){ if(e && !e.code) e.code = "het-gio"; throw e; } } }   /* mạng rớt giữa chừng ⇒ để đó, lát gửi lại */
   if(S.uid !== uid){ const e = new Error("doi-tk"); e.code = "het-gio"; throw e; }
   const R = x.bo ? { loai:"anh", ma:x.ma, lua:String(x.lua || ""), bo:1, xoa:1 } : Object.assign({ loai:"anh", ma:x.ma, lua:String(x.lua || ""), ngay:String(x.ngay || ""), xoa:1 }, kho || { d:String(x.d || "") });
   const s = JSON.stringify(R); if(s.length > MAX_S){ const e = new Error("qua-lon-anh"); e.code = "qua-lon"; throw e; }
   await hetGio(setDoc(doc(db, C_TG, S.uid, "lua", x.ma), goi(s, { xong:true, xoa:true })), 30000).catch(e => { if(kho) choXoa(kho.p); throw e; });
+  if(x.bo) thoiXoa("ma:" + x.ma);
   if(cu && typeof cu.p === "string" && cu.p.indexOf("u/" + uid + "/") === 0){ choXoa(cu.p); xoaAnhCho(); }
 }
 async function layDoc(ma){ const sn = await hetGio(getDoc(doc(db, C_TG, S.uid, "lua", ma)), 20000), R = sn.exists() ? json((sn.data() || {}).s) : null; return laObj(R) && R.loai === "anh" ? R : null; }
@@ -16369,7 +16399,7 @@ async function khamAi(parts){
   let t = ""; try{ t = (j.candidates[0].content.parts || []).map(p => p.text || "").join(""); }catch(e){}
   return { st:200, j:{ t:String(t).slice(0, 20000) } };
 }
-Wn.TGP_SYNC = { doi, trangThai:() => ({ uid:S.uid, cho:Object.keys(S.cho), chan:S.chan }), laAdmin, dangChung, goChung, guiAnh, layAnh, layAi, khamAi };
+Wn.TGP_SYNC = { doi, trangThai:() => ({ uid:S.uid, cho:Object.keys(S.cho), chan:S.chan }), laAdmin, dangChung, goChung, guiAnh, donKhoAnh, layAnh, layAi, khamAi };
 Wn.addEventListener("storage", e => { if(e && e.key === K_GN) kiemDanKhac(); });
 Wn.addEventListener("online", () => { if(S.uid){ S.loMang = false; henGui(300); } });
 let qtcPh = 0;   /* [QTC-TACH] QTC: lần đầu chờ chép y nguyên dữ liệu cũ sang kho riêng rồi mới nối (đã chép ⇒ nối ngay như cũ) */
