@@ -2737,7 +2737,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2027-01-01-TGP105';
+window.TGP_VER = '2027-01-01-TGP106';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -3515,7 +3515,11 @@ function leGoc79(cau, nay){   /* ngày lễ, Tết, rằm, ngày âm lịch tron
     }
   }
   /* [LE80] ngày riêng anh tự ghi: gọi đúng tên */
-  var rg = dsRieng80().map(function(x){ return { x:x, k:' ' + boDauThuong(x.ten).replace(/[^a-z0-9]+/g, ' ').trim() + ' ' }; }).filter(function(o){ return o.k.length >= 5 && s.replace(/[^a-z0-9]+/g, ' ').indexOf(o.k) >= 0; }).sort(function(a, b){ return b.k.length - a.k.length; })[0];
+  var thuong = ' ' + c0.toLowerCase().replace(/[?!,;:.]+/g, ' ').replace(/\s+/g, ' ') + ' ', hoiNgay = / (?:ngay nao|khi nao|bao gio|la ngay|ngay may|con may ngay|con bao nhieu ngay|toi|den|dip|vao|luc|truoc|sau|dung|trung) /.test(s);
+  var rg = dsRieng80().map(function(x){ var k = ' ' + boDauThuong(x.ten).replace(/[^a-z0-9]+/g, ' ').trim() + ' '; return { x:x, k:k, mot:k.trim().indexOf(' ') < 0 }; }).filter(function(o){   /* [LE81] tên 1 chữ (vd "Giỗ"): phải đúng dấu và có hỏi ngày, để "mấy giờ" không bị hiểu là "Giỗ" */
+    if(o.k.length < 5) return false;
+    if(o.mot) return hoiNgay && thuong.indexOf(' ' + String(o.x.ten).toLowerCase().trim() + ' ') >= 0;
+    return s.replace(/[^a-z0-9]+/g, ' ').indexOf(o.k) >= 0; }).sort(function(a, b){ return b.k.length - a.k.length; })[0];
   if(rg){ var dr = ngayRieng80(rg.x, TG.congNgay(nay, -30), TG.congNgay(nay, 800)), tr = dr.filter(function(d){ return d >= nay; })[0] || dr[dr.length - 1]; if(tr) return ra(tr, rg.x.ten); }
   /* 3. ngày lễ có tên */
   var L = [
@@ -14511,7 +14515,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2027-01-01-TGP105";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2027-01-01-TGP106";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -15393,7 +15397,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2027-01-01-TGP105";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2027-01-01-TGP106";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
