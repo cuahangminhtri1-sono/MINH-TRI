@@ -2737,7 +2737,7 @@ return { gopDS:gopDS, giong:giong };
 if(typeof module !== 'undefined' && module.exports) module.exports = GN_GOP;
 </script>
 <script id="tg-app-js">
-window.TGP_VER = '2027-01-01-TGP106';
+window.TGP_VER = '2027-01-01-TGP107';
 /* ═══════════════════════════════════════════════════════════════════════════════════════════
    TRẠI GÀ PRO — PHẦN APP (giao diện + dữ liệu trên máy). Chạy được không cần mạng.
    Nối liền:
@@ -3629,7 +3629,9 @@ function ve(){
     else if(A.tab === 'ai') h = (Wn.TGP_AI && Wn.TGP_AI.ve) ? Wn.TGP_AI.ve() : '<div class="card">Trợ lý đang nạp…</div>';
     else if(A.tab === 'cai') h = veCai();
     else if(A.tab === 'them') h = veThem();
+    var ae80 = D.activeElement, g80 = ae80 && ae80.id === 'tim80-o' ? (ae80.selectionStart || 0) : -1;
     m.innerHTML = h;
+    if(A.tab === 'nay') try{ apTim80(); if(g80 >= 0){ var o80 = D.getElementById('tim80-o'); if(o80){ o80.focus(); try{ o80.setSelectionRange(g80, g80); }catch(er80){} } } }catch(e80){}   /* [TIM80] đang tìm đàn thì giữ kết quả và ô đang gõ khi app tự vẽ lại */
     try{ napAnhTrang(); }catch(e6){}   /* [BENH] ảnh gà bệnh */
     khungHien();
     if(A.tab === 'ai' && Wn.TGP_AI && Wn.TGP_AI.sauVe) Wn.TGP_AI.sauVe();
@@ -3670,6 +3672,7 @@ function veNay(){
   cb = cb.concat(canhBao13(ngay), canhBao14(ngay), canhBao16(ngay));   /* [TGP40][TGP44] */   /* [TGP38] kiểm kho · soát số · thời tiết · mùa · trống chuồng · ngưng thuốc */
   cb = cb.concat(canhBao12(ngay));   /* [GAP12] chuyện gấp · [AIC12] AI xem ảnh chuồng · [DH12] kho sắp hết */
   var thuTu = { do:0, vang:1, xanh:2 }; cb.sort(function(a, b){ return thuTu[a.muc] - thuTu[b.muc]; });
+  h += veTim80(ds);   /* [TIM80] ô tìm đàn */
   h += veLn25(ngay);   /* [LN25] lời nhắn cho thợ */
   h += veLa11(cb, ds);   /* [LA11] hôm nay có gì lạ: bấm dòng mở đúng chỗ */
   if(!ds.length){
@@ -3685,7 +3688,7 @@ function veNay(){
   h += veBc11Nay(ngay);   /* [BC11] báo cáo cuối ngày · tóm tắt Zalo · ra vào */
   h += veCongNay(ngay);   /* [CONG] chấm công hôm nay */
   h += veViecNay(ds, ngay);   /* [TGP8] chủ xem việc hôm nay của thợ */
-  ds.forEach(function(f){ h += theDanNay(f, ngay); });
+  h += '<div id="tim80-nha">'; ds.forEach(function(f, i){ h += '<div class="tim80-the" data-i="' + i + '" data-ten="' + esc(tenTim80(f)) + '">' + theDanNay(f, ngay) + '</div>'; }); h += '</div>';   /* [TIM80] */
   if(gon13()) return h;   /* [GON13] */
   h += '<p class="nho muted" style="text-align:center">Liều thuốc lịch 120 ngày tính theo cân nặng của từng đàn: có cân mẫu thì theo cân mẫu, chưa cân thì theo bộ nhớ giống, chưa có số nào thì theo bảng cân chuẩn của Gà Nòi. Số trên lịch chỉ để tham khảo: cho uống thật bao nhiêu thì ghi bấy nhiêu (bấm ✓ rồi ghi số, hoặc 💊 Dùng thuốc). Cám thì mỗi lần đổ một đợt ghi 1 lần ở 🌾 Nhập cám.</p>';
   return h;
@@ -8770,6 +8773,30 @@ function canhBaoAi12(ngay){
 
 /* ─────────── nút trên Hôm nay + gom cảnh báo ─────────── */
 function tron19(){ try{ return typeof caiNc17 === 'function' && caiNc17().bat && coNc17(); }catch(e){ return false; } }   /* [GON19] */
+/* [TIM80] TÌM ĐÀN Ở THẺ HÔM NAY: gõ tên đàn ⇒ thẻ đàn đó hiện ngay dưới ô tìm, đàn khác ẩn. Chỉ nhớ trong lúc mở app, không lưu. */
+function tenTim80(f){ return ' ' + boDauThuong(f && f.name).replace(/[^a-z0-9]+/g, ' ').trim() + ' '; }
+function khopTim80(ten, q){   /* mỗi chữ gõ phải là đầu 1 chữ trong tên; số phải đúng nguyên số: "3" ra "Chuồng 3", không ra "Chuồng 13" hay "Chuồng 30" */
+  var w = boDauThuong(q).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean); if(!w.length) return true;
+  return w.every(function(x){ return /^\d+$/.test(x) ? ten.indexOf(' ' + x + ' ') >= 0 : ten.indexOf(' ' + x) >= 0; });
+}
+function veTim80(ds){
+  if(!ds || ds.length < 2) return '';
+  return '<div class="card" id="tim80" style="padding:10px 12px"><div class="row" style="gap:8px;align-items:center"><input id="tim80-o" type="text" enterkeyhint="search" autocomplete="off" placeholder="🔍 Tìm đàn: gõ tên đàn" value="' + esc(A.tim80 || '') + '" style="flex:1;min-width:0">'
+    + '<button class="btn nho" type="button" data-a="tim80Xoa" aria-label="Xoá chữ tìm"' + (A.tim80 ? '' : ' hidden') + '>✕</button></div><div id="tim80-kq"><div id="tim80-chu"></div><div id="tim80-ds"></div></div></div>';
+}
+function apTim80(){
+  var chu = D.getElementById('tim80-chu'), dsk = D.getElementById('tim80-ds'), nha = D.getElementById('tim80-nha'); if(!chu || !dsk || !nha) return;
+  var q = String(A.tim80 || '').trim(), the = [].slice.call(D.querySelectorAll('#tg-main .tim80-the')), nut = D.querySelector('#tim80 [data-a="tim80Xoa"]'); if(nut) nut.hidden = !q;
+  the.sort(function(a, b){ return (+a.getAttribute('data-i')) - (+b.getAttribute('data-i')); }).forEach(function(x){ x.hidden = false; nha.appendChild(x); });   /* trả mọi thẻ về chỗ cũ, đúng thứ tự, rồi mới lọc: gọi bao nhiêu lần cũng không mất thẻ */
+  if(!q){ chu.innerHTML = ''; return; }
+  var co = the.filter(function(x){ return khopTim80(x.getAttribute('data-ten') || '', q); });
+  chu.innerHTML = '<div class="nho muted" style="margin:6px 0 2px">' + (co.length ? 'Thấy ' + co.length + '/' + the.length + ' đàn. Bấm ✕ để xem lại hết.' : 'Không thấy đàn nào tên "' + esc(q) + '". Các đàn: ' + esc(danDangNuoi().map(function(f){ return f.name; }).join(', ')) + '.') + '</div>';
+  co.forEach(function(x){ dsk.appendChild(x); });   /* đưa thẻ đàn tìm thấy lên ngay dưới ô tìm */
+  the.forEach(function(x){ if(co.indexOf(x) < 0) x.hidden = true; });
+}
+function doiTim80(e){ var t = e.target; if(!t || t.id !== 'tim80-o') return; A.tim80 = t.value; apTim80(); }   /* lọc ngay cả khi bàn phím đang ghép chữ tiếng Việt; không vẽ lại, không đụng vào ô đang gõ */
+D.addEventListener('input', doiTim80); D.addEventListener('compositionend', doiTim80);
+D.addEventListener('keydown', function(e){ var t = e.target; if(t && t.id === 'tim80-o' && e.key === 'Enter'){ e.preventDefault(); try{ t.blur(); }catch(er){} } });
 function veNut12(){
   var tr = tron19();
   return '<div class="bar" style="margin:0 0 10px"><button class="btn do" type="button" data-a="gap12Mo" style="font-weight:800">🚨 Có chuyện gấp</button>' + (danDangNuoi().length ? '<button class="btn" type="button" data-a="quet14">📷 Quét mã chuồng</button>' : '')   /* [QR14] */
@@ -9070,6 +9097,7 @@ function bam13(a, id, c){
     case 'al79': moAL79(); return true;   /* [AL79] */
     case 'al79Doi': doiAL79(c); return true;
     case 'al80Them': themRieng80(); return true;   /* [LE80] */
+    case 'tim80Xoa': (function(){ A.tim80 = ''; var o = D.getElementById('tim80-o'); if(o) o.value = ''; apTim80(); })(); return true;   /* [TIM80] */
     case 'al80Xoa': xoaRieng80(c); return true;
     case 'tc13': moTC13(id); return true;
     case 'nhiet13': layNhiet13(); return true;
@@ -12049,6 +12077,8 @@ var BAI = [
     '➕ Thêm đàn → ô "Lấy thông tin từ lứa trước": chọn 1 lứa, app điền sẵn giá giống, giống, loài, chuồng, nguồn giống.\n• Lưu xong app chép thêm diện tích chuồng, số máng, lịch thuốc, mục tiêu cân như lứa đó.\n• Anh chỉ cần ghi tên, ngày vào gà và số con.' },
   { id:'tm25', ten:'🐓 Đếm trống mái trong đàn', tu:'trong mai so trong so mai dem trong mai ga trong ga mai lay trong lay mai', nd:
     'Đàn → Chi tiết → ✏️ Sửa thông tin đàn → 🐓 Trống, mái: ghi số trống, số mái khi đã nhìn ra.\n• Thẻ đàn ở Hôm nay hiện số trống, mái và ngày đếm.\n• Hẹn bán có ô "Lái lấy trống hay mái"; hẹn nhiều hơn số đã đếm thì app nhắc.' },
+  { id:'tim80', ten:'🔍 Tìm đàn ở Hôm nay', tu:'tim dan tim kiem dan tim chuong tim kiem tim ten dan loc dan xem 1 dan xem mot dan o tim', nd:
+    'Thẻ Hôm nay (khi có từ 2 đàn) có ô 🔍 Tìm đàn ngay dưới các nút trên cùng. Gõ tên đàn, vd "chuồng 3" hay chỉ "3": thẻ của đàn đó hiện ngay dưới ô tìm, các đàn khác tạm ẩn. Bấm ✕ hoặc xoá hết chữ là hiện lại đủ các đàn. Chạm vào ô tìm thì nói tên đàn bằng 🎤 cũng được. Chữ tìm không lưu lại: đóng app mở lại là hiện đủ các đàn.' },
   { id:'tt79', ten:'↕ Đổi thứ tự đàn', tu:'doi thu tu dan thu tu dan dua dan len dau dua dan len tren dua dan xuong duoi di chuyen dan di chuyen the dan sap xep dan xep dan len xuong', nd:
     'Thẻ 🐔 Đàn → bên phải mỗi đàn có nút ▲ ▼ (máy chủ, khi có từ 2 đàn): bấm ▲ đưa đàn lên trên, ▼ đưa xuống dưới. Thứ tự này dùng chung với Gà Nòi (nút ↕ XẾP bên Gà Nòi): xếp bên nào thì bên kia cũng theo. Thẻ Hôm nay và máy thợ cũng theo thứ tự này.' },
   { id:'al79', ten:'📅 Lịch âm, ngày lễ, Tết', tu:'lich am am lich ngay am ngay le ngay rieng o dau ghi ngay rieng cach them ngay le rieng xoa ngay rieng them ngay le ngay le rieng le hoi dam gio than tai han thuc trung cuu tet nguyen dan ram mung 1 trung thu ong tao doan ngo vu lan le tet xuat ga dip le ban ga dip tet doi ngay am duong', nd:
@@ -14515,7 +14545,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimesta
   from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 window.__cgpChay = true;
-const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2027-01-01-TGP106";
+const APP = "trai", TEN = "Trại Gà Pro", APP_VER = "2027-01-01-TGP107";
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
@@ -15397,7 +15427,7 @@ setInterval(() => { if(!document.hidden && G.u){ danhGia(); if(Date.now() - (G.l
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const APP_ID = "qtc", APP_VERSION =   /* [TACHQT] lỗi của Trại QTC ghi cùng nhóm Gà Nòi QTC */
-  "2027-01-01-TGP106";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
+  "2027-01-01-TGP107";   /* = APP_VER của cổng tài khoản (số bản app Quản Trị đọc) */
 const FB = { apiKey:"AIzaSyA_kjQ-CdASRkf50Glz3kQajlkD5qGWC4k", authDomain:"so-no-cc57a.firebaseapp.com",
   projectId:"so-no-cc57a", storageBucket:"so-no-cc57a.firebasestorage.app",
   messagingSenderId:"571694791559", appId:"1:571694791559:web:8e409728a520e2d370b122" };
